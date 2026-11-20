@@ -1,0 +1,2882 @@
+@import 'tailwindcss';
+
+/* Tokens semánticos de la interfaz. Aquí van los valores de NOXARA, el tema predeterminado;
+   src/theme/themes.ts es la fuente de verdad y al arrancar escribe los del tema activo sobre
+   <html>. Una prueba comprueba que coinciden. El tema de Tailwind no ofrece otros colores. */
+@theme static {
+  --color-*: initial;
+  --color-ground: #000000;
+  --color-raised: #111111;
+  --color-surface: #181818;
+  --color-field: #000000;
+  --color-tint: #140926;
+  --color-tint-strong: #28134c;
+
+  --color-content: #ffffff;
+  --color-muted: #a1a1aa;
+  --color-soft: #ddd6fe;
+  --color-highlight: #a78bfa;
+  --color-disabled: #a1a1aa;
+
+  --color-line: #292929;
+  --color-control: #a78bfa;
+  --color-focus: #ddd6fe;
+
+  --color-accent: #7c3aed;
+  --color-on-accent: #ffffff;
+  --color-accent-hover: #a78bfa;
+  --color-on-accent-hover: #000000;
+
+  --color-invert: #ffffff;
+  --color-on-invert: #000000;
+  --color-invert-accent: #7c3aed;
+  --color-invert-hover: #ddd6fe;
+
+  --color-rail-from: #7c3aed;
+  --color-rail-to: #28134c;
+  --color-hero-end: #140926;
+  --color-on-rail: #ffffff;
+  --color-rail-soft: #ddd6fe;
+  --color-rail-hover: #28134c;
+  --color-rail-active: #ffffff;
+  --color-on-rail-active: #7c3aed;
+
+  --color-mark-a: #a78bfa;
+  --color-mark-b: #7c3aed;
+  --color-mark-deep: #33087f;
+  --color-glow: #7c3aed6b;
+  --color-stage-glow: #7c3aed85;
+  --color-scrim: #28134c;
+  --color-check-light: #ffffff;
+  --color-check-dark: #d4d4d8;
+
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Sora Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Mejora, bloque 3: menús, diálogos y avisos aparecen solo con un pequeño desplazamiento,
+     sin transparencia: nunca se ve lo de debajo a través de ellos, ni a mitad de la animación. */
+  --animate-rise: rise 180ms ease-out;
+  --animate-pop: pop 140ms ease-out;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* Símbolo de las pantallas de carga: solo escala, nunca transparencia. */
+@keyframes breathe {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-accent) var(--color-ground);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-content);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* El foco se ve aunque el elemento tenga el corte diagonal: usa el color de su texto,
+     que ya contrasta con su fondo. */
+  .fold:focus-visible {
+    outline-color: currentColor;
+    outline-offset: -4px;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  dialog {
+    color: inherit;
+    background: transparent;
+    margin: auto;
+  }
+
+  dialog::backdrop {
+    background: color-mix(in srgb, var(--color-scrim) 82%, transparent);
+  }
+
+  select,
+  input,
+  button {
+    font: inherit;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Sobre las barras el foco toma el color de su texto. */
+  .rail,
+  .editor-bar,
+  .hero-panel {
+    --color-focus: var(--color-on-rail);
+  }
+
+  /* En las barras el acento se confundiría con el fondo. */
+  .rail ::selection,
+  .editor-bar ::selection,
+  .hero-panel ::selection {
+    background: var(--color-on-rail);
+    color: var(--color-rail-to);
+  }
+
+  /* Firma visual: el pliegue de la N convertido en corte diagonal. */
+  .fold {
+    --fold: 10px;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--fold)),
+      calc(100% - var(--fold)) 100%,
+      0 100%
+    );
+  }
+
+  /* Etiqueta de sección con filete, como STUDIO en el logo. */
+  .rule-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--color-highlight);
+  }
+
+  .rule-label::before {
+    content: '';
+    width: 1.75rem;
+    height: 1px;
+    flex: none;
+    background: var(--color-accent);
+  }
+
+  /* Elemento de la navegación: el activo lleva la esquina plegada. */
+  .nav-item {
+    position: relative;
+    display: flex;
+    transition: color 140ms ease;
+  }
+
+  /* Hoja de un formato: se dibuja con su proporción real. */
+  .sheet {
+    border: 1px solid var(--color-line);
+    transition:
+      transform 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .sheet-button:hover .sheet,
+  .sheet-button:focus-visible .sheet {
+    border-color: var(--color-highlight);
+    transform: translateY(-4px);
+  }
+
+  .sheet-button:disabled {
+    cursor: not-allowed;
+  }
+
+  .sheet-button:disabled .sheet {
+    opacity: 0.5;
+  }
+
+  /* Fondo de damero muy sutil para imágenes con transparencia. */
+  .checker {
+    background-color: var(--color-raised);
+    background-image:
+      linear-gradient(45deg, var(--color-surface) 25%, transparent 25%, transparent 75%, var(--color-surface) 75%),
+      linear-gradient(45deg, var(--color-surface) 25%, transparent 25%, transparent 75%, var(--color-surface) 75%);
+    background-size: 16px 16px;
+    background-position:
+      0 0,
+      8px 8px;
+  }
+
+  .tile-actions {
+    transition: opacity 140ms ease;
+  }
+
+  @media (hover: hover) {
+    .tile:not(:hover):not(:focus-within) .tile-actions[data-idle='true'] {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Una animación que se repite no puede quedarse en 1 ms (parpadearía): con «reducir
+   movimiento» el símbolo de carga se queda quieto. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-mark {
+    animation: none !important;
+  }
+}
+
+html[data-reduce-motion='true'] .loading-mark {
+  animation: none !important;
+}
+
+/* El color del tema en toda la interfaz. Sobre las barras el texto siempre es `on-rail`. */
+@layer components {
+  .rail {
+    background: linear-gradient(180deg, var(--color-rail-from) 0%, var(--color-rail-to) 100%);
+  }
+
+  .rail .nav-item {
+    color: var(--color-on-rail);
+  }
+
+  .rail .nav-item:hover {
+    background: var(--color-rail-hover);
+  }
+
+  .rail .nav-item[aria-current='page'] {
+    color: var(--color-on-rail-active);
+    background: var(--color-rail-active);
+  }
+
+  .rail .nav-item[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    background: var(--color-accent-hover);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+
+  .app-bar {
+    background: linear-gradient(90deg, var(--color-tint-strong), var(--color-tint));
+    border-bottom: 1px solid var(--color-accent);
+  }
+
+  /* El degradado queda fijo mientras el contenido se desplaza. */
+  .app-main {
+    background:
+      radial-gradient(900px 420px at 88% -8%, var(--color-glow), transparent 72%),
+      linear-gradient(180deg, var(--color-tint), var(--color-ground) 640px);
+  }
+
+  .hero-panel {
+    --fold: 28px;
+    background: linear-gradient(100deg, var(--color-rail-from) 0%, var(--color-rail-from) 42%, var(--color-rail-to) 72%, var(--color-hero-end) 100%);
+    color: var(--color-on-rail);
+  }
+
+  .hero-panel .rule-label {
+    color: var(--color-on-rail);
+  }
+
+  .hero-panel .rule-label::before {
+    background: var(--color-on-rail);
+  }
+
+  /* Logo (mejora, bloque 3): SVG propio; el nombre va en el color del texto y STUDIO en el
+     acento claro. En la portada el nombre usa el texto de las barras. */
+  .logo-name {
+    fill: var(--color-content);
+  }
+
+  .logo-studio {
+    stroke: var(--color-highlight);
+  }
+
+  .logo-rules {
+    fill: var(--color-highlight);
+  }
+
+  .hero-panel .logo-name {
+    fill: var(--color-on-rail);
+  }
+
+  /* El símbolo y STUDIO de la portada toman los colores de las barras, salvo en NOXARA, donde
+     el morado de la marca ya contrasta con el final del degradado (medido en pairs.ts). */
+  html:not([data-theme='noxara']) .hero-panel {
+    --color-mark-a: var(--color-on-rail);
+    --color-mark-b: var(--color-rail-soft);
+    --color-mark-deep: var(--color-rail-to);
+  }
+
+  html:not([data-theme='noxara']) .hero-panel .logo-studio {
+    stroke: var(--color-rail-soft);
+  }
+
+  html:not([data-theme='noxara']) .hero-panel .logo-rules {
+    fill: var(--color-rail-soft);
+  }
+
+  .gradient-title {
+    background: linear-gradient(90deg, var(--color-content) 20%, var(--color-highlight));
+    background-clip: text;
+    color: transparent;
+    width: fit-content;
+  }
+
+  .sheet {
+    background: linear-gradient(135deg, var(--color-accent), var(--color-tint-strong));
+    border-color: var(--color-accent);
+  }
+
+  .brand-logo {
+    display: block;
+    height: auto;
+  }
+
+  /* Estado vacío (bloque 3): panel teñido con el símbolo; el texto va sobre el degradado de
+     tinte fuerte a tinte suave, ya medido en pairs.ts («barra general»). */
+  .empty-state {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    max-width: 44rem;
+    padding: 1.25rem 1.5rem;
+    background: linear-gradient(100deg, var(--color-tint-strong), var(--color-tint));
+    border: 1px solid var(--color-line);
+    border-left: 3px solid var(--color-accent);
+  }
+
+  .empty-state-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    background: var(--color-ground);
+    border: 1px solid var(--color-accent);
+  }
+
+  @media (max-width: 30rem) {
+    .empty-state {
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1rem;
+    }
+
+    .empty-state-mark {
+      width: 3.5rem;
+      height: 3.5rem;
+    }
+  }
+
+  .loading-state {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  .loading-mark {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+
+  /* Estados coherentes (bloque 3): todos los controles pequeños cambian de color con la misma
+     transición corta. Con «reducir movimiento» la regla general la deja en 1 ms. */
+  .panel-icon,
+  .panel-action,
+  .panel-link,
+  .chip,
+  .timeline-tool,
+  .timeline-icon,
+  .timeline-play,
+  .timeline-head-menu,
+  .timeline-head-toggle,
+  .layer-row,
+  .page-chip,
+  .page-add,
+  .helper-toggle,
+  .element-tile,
+  .swatch-tile,
+  .library-tab,
+  .context-menu-item,
+  .present-button,
+  .theme-option {
+    transition:
+      color 120ms ease,
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  /* Menú del clic derecho en pantallas angostas: los atajos de teclado dejan sitio al nombre. */
+  @media (max-width: 30rem) {
+    .context-menu kbd {
+      display: none;
+    }
+  }
+}
+
+/* Selector de temas. */
+@layer components {
+  .theme-popover {
+    position: fixed;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-accent);
+    color: var(--color-content);
+  }
+
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 0.5rem;
+  }
+
+  .theme-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.375rem;
+    border: 1px solid var(--color-control);
+    font-size: 0.75rem;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .theme-option:hover {
+    border-color: var(--color-content);
+  }
+
+  .theme-option:has(input:checked) {
+    border-color: var(--color-highlight);
+    box-shadow: inset 0 0 0 1px var(--color-highlight);
+  }
+
+  .theme-option:has(input:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .theme-option-kind {
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+  }
+
+  .theme-option-check {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    box-shadow: 0 0 0 1px var(--color-on-accent);
+  }
+
+  /* Muestra: una interfaz en miniatura pintada con los colores reales de cada tema. */
+  .theme-swatch {
+    display: flex;
+    height: 3.5rem;
+    overflow: hidden;
+    border-width: 1px;
+    border-style: solid;
+  }
+
+  .theme-swatch-rail {
+    flex: none;
+    width: 0.875rem;
+  }
+
+  .theme-swatch-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1875rem;
+    min-width: 0;
+    padding: 0 0.375rem;
+  }
+
+  .theme-swatch-text {
+    height: 0.25rem;
+    width: 70%;
+  }
+
+  .theme-swatch-text-short {
+    width: 45%;
+  }
+
+  .theme-swatch-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 0.875rem;
+    margin-top: 0.125rem;
+  }
+
+  .theme-swatch-label {
+    width: 1rem;
+    height: 0.1875rem;
+  }
+}
+
+/* Editor: la interfaz va en el color del tema. La página del diseño nunca se tiñe. */
+@layer components {
+  .editor-bar {
+    background: linear-gradient(90deg, var(--color-rail-from) 0%, var(--color-rail-to) 70%);
+    border-bottom: 1px solid var(--color-accent-hover);
+    color: var(--color-on-rail);
+  }
+
+  .editor-stage {
+    background:
+      radial-gradient(75% 95% at 50% 45%, var(--color-stage-glow), transparent 80%),
+      var(--color-tint);
+  }
+
+  .editor-panel {
+    background: linear-gradient(180deg, var(--color-tint-strong), var(--color-tint) 40%);
+    border-left: 1px solid var(--color-accent);
+    transition: transform 180ms ease;
+  }
+
+  .editor-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: color-mix(in srgb, var(--color-scrim) 70%, transparent);
+  }
+
+  .editor-strip {
+    background: var(--color-tint-strong);
+    border-top: 1px solid var(--color-accent);
+  }
+
+  .editor-rulers {
+    grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-rows: 22px minmax(0, 1fr);
+  }
+
+  .ruler {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--color-tint-strong);
+    touch-action: none;
+  }
+
+  .ruler-x {
+    cursor: ns-resize;
+    border-bottom: 1px solid var(--color-accent);
+  }
+
+  .ruler-y {
+    cursor: ew-resize;
+    border-right: 1px solid var(--color-accent);
+  }
+
+  .ruler-corner {
+    background: var(--color-accent);
+  }
+
+  /* Guías: línea de acento con filo a contratono, y una franja invisible para agarrarlas. */
+  .guide {
+    position: absolute;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  .guide::after {
+    content: '';
+    position: absolute;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 1px var(--color-on-accent);
+  }
+
+  .guide-x {
+    top: 0;
+    bottom: 0;
+    left: -4px;
+    width: 9px;
+    cursor: ew-resize;
+  }
+
+  .guide-x::after {
+    top: 0;
+    bottom: 0;
+    left: 4px;
+    width: 1px;
+  }
+
+  .guide-y {
+    left: 0;
+    right: 0;
+    top: -4px;
+    height: 9px;
+    cursor: ns-resize;
+  }
+
+  .guide-y::after {
+    left: 0;
+    right: 0;
+    top: 4px;
+    height: 1px;
+  }
+
+  .guide:focus-visible::after,
+  .guide-preview::after {
+    background: var(--color-on-accent);
+    box-shadow: 0 0 0 1px var(--color-accent);
+  }
+
+  .guide-preview {
+    pointer-events: none;
+  }
+
+  /* Herramientas sobre el riel: el texto va siempre en `on-rail`. */
+  .tool-button {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 60px;
+    height: 54px;
+    color: var(--color-on-rail);
+    transition: background-color 140ms ease;
+  }
+
+  .tool-button:hover:not(:disabled) {
+    background: var(--color-rail-hover);
+  }
+
+  /* Desactivado: se atenúa el icono y la etiqueta sigue legible; el trazo discontinuo avisa. */
+  .tool-button:disabled {
+    outline: 1px dashed currentColor;
+    outline-offset: -4px;
+    cursor: not-allowed;
+  }
+
+  .tool-button:disabled svg {
+    opacity: 0.5;
+  }
+
+  .tool-button-label {
+    font-size: 0.625rem;
+    line-height: 1;
+  }
+
+  .helper-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2.25rem;
+    color: var(--color-rail-soft);
+  }
+
+  .helper-toggle:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .helper-toggle[aria-pressed='true'] {
+    background: var(--color-rail-active);
+    color: var(--color-on-rail-active);
+  }
+
+  .save-badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.75rem;
+    color: var(--color-on-rail);
+  }
+
+  .save-badge-alert {
+    background: var(--color-rail-active);
+    color: var(--color-on-rail-active);
+    font-weight: 600;
+  }
+
+  /* Pestañas del panel derecho: cada una ocupa lo que mide su nombre (bloque 3: «Propiedades y
+     capas» ya no se corta a 1440 px) y el espacio que sobra se reparte. */
+  .panel-tabs {
+    display: flex;
+    flex: none;
+  }
+
+  .panel-tab {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3125rem;
+    padding: 0.5rem 0.375rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    color: var(--color-soft);
+    border-bottom: 2px solid var(--color-tint-strong);
+    transition:
+      color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .panel-tab:hover {
+    color: var(--color-content);
+    border-bottom-color: var(--color-highlight);
+  }
+
+  .panel-tab-active,
+  .panel-tab-active:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    border-bottom-color: var(--color-on-accent);
+  }
+
+  .panel-heading {
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .panel-heading-bar {
+    flex: none;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-tint-strong);
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
+    color: var(--color-soft);
+  }
+
+  .panel-input {
+    width: 100%;
+    height: 1.875rem;
+    padding: 0 0.5rem;
+    background: var(--color-field);
+    border: 1px solid var(--color-control);
+    font-size: 0.75rem;
+    color: var(--color-content);
+  }
+
+  .panel-input:hover:not(:disabled) {
+    border-color: var(--color-content);
+  }
+
+  .panel-input:focus {
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 1px var(--color-focus);
+    outline: none;
+  }
+
+  .panel-input:disabled {
+    border-style: dashed;
+    color: var(--color-disabled);
+    cursor: not-allowed;
+  }
+
+  .color-swatch {
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--color-control);
+    cursor: pointer;
+  }
+
+  .panel-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2rem;
+    min-width: 1.75rem;
+    color: var(--color-soft);
+  }
+
+  .panel-icon:hover:not(:disabled) {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .panel-icon[aria-pressed='true'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .panel-icon:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .panel-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    padding: 0 0.5rem;
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-control);
+    font-size: 0.75rem;
+    color: var(--color-content);
+  }
+
+  .panel-action:hover:not(:disabled) {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .panel-action:disabled {
+    background: transparent;
+    border-style: dashed;
+    color: var(--color-disabled);
+    cursor: not-allowed;
+  }
+
+  .panel-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.25rem;
+    font-size: 0.75rem;
+    color: var(--color-soft);
+  }
+
+  .panel-link:hover:not(:disabled) {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .panel-link:disabled {
+    color: var(--color-disabled);
+    cursor: not-allowed;
+  }
+
+  .layer-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.25rem;
+    padding-right: 0.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .layer-row:hover {
+    background: var(--color-tint-strong);
+  }
+
+  .layer-row:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .layer-row-active,
+  .layer-row-active:hover {
+    --color-focus: var(--color-on-accent);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .layer-chevron {
+    color: var(--color-soft);
+  }
+
+  .layer-chevron:hover {
+    color: var(--color-content);
+  }
+
+  .layer-row-active .panel-icon,
+  .layer-row-active .layer-grip,
+  .layer-row-active .layer-chevron {
+    color: var(--color-on-accent);
+  }
+
+  .layer-row-active .panel-icon:hover:not(:disabled) {
+    background: var(--color-on-accent);
+    color: var(--color-accent);
+  }
+
+  .layer-icon {
+    height: 1.75rem;
+    min-width: 1.5rem;
+  }
+
+  .layer-grip {
+    flex: none;
+    padding: 0.25rem 0;
+    color: var(--color-soft);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .layer-hidden-name {
+    color: var(--color-disabled);
+    text-decoration: line-through;
+  }
+
+  .layer-row-active .layer-hidden-name {
+    color: inherit;
+  }
+
+  .layer-detail {
+    padding: 0.25rem 0.75rem 0.5rem;
+    background: var(--color-tint-strong);
+    list-style: none;
+  }
+
+  .layer-drop {
+    box-shadow: inset 0 2px 0 var(--color-content);
+  }
+
+  /* Panel izquierdo del editor: elementos y biblioteca, sin tapar el lienzo en pantalla grande. */
+  .left-panel {
+    position: fixed;
+    inset-block: 3rem 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: min(320px, 88vw);
+    background: linear-gradient(180deg, var(--color-tint-strong), var(--color-tint) 40%);
+    border-right: 1px solid var(--color-accent);
+  }
+
+  @media (min-width: 48rem) {
+    .left-panel {
+      position: static;
+      flex: none;
+      min-height: 0;
+    }
+  }
+
+  .element-tile {
+    display: block;
+    width: 100%;
+    padding: 0.25rem;
+    background: var(--color-field);
+    border: 1px solid var(--color-tint-strong);
+  }
+
+  .element-tile:hover:not(:disabled) {
+    border-color: var(--color-highlight);
+  }
+
+  .element-tile:disabled {
+    cursor: default;
+  }
+
+  .element-actions {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    display: flex;
+    gap: 0.125rem;
+  }
+
+  .element-star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .tile > .element-star {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+  }
+
+  .chip {
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--color-control);
+    font-size: 0.6875rem;
+    color: var(--color-soft);
+  }
+
+  .chip:hover {
+    color: var(--color-content);
+  }
+
+  .chip-active,
+  .chip-active:hover {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .swatch-tile {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--color-control);
+  }
+
+  .swatch-tile:hover:not(:disabled) {
+    border-color: var(--color-content);
+  }
+
+  .swatch-tile-active {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .stage-drop {
+    position: absolute;
+    inset-inline: 1rem;
+    bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 0.875rem;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .library-tab {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+    border-bottom: 2px solid transparent;
+  }
+
+  .library-tab:hover {
+    color: var(--color-content);
+  }
+
+  .library-tab-active,
+  .library-tab-active:hover {
+    color: var(--color-content);
+    border-bottom-color: var(--color-highlight);
+  }
+
+  /* Activo manda también con el puntero encima: el fondo de «al pasar» no contrasta con su texto. */
+  .tool-button[aria-pressed='true'],
+  .tool-button[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--color-rail-active);
+    color: var(--color-on-rail-active);
+  }
+
+  /* Etapa 8: panel de páginas. */
+  .page-strip-counter {
+    flex: none;
+    align-self: center;
+    min-width: 2.75rem;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--color-soft);
+  }
+
+  .page-strip-list {
+    padding: 2px 2px 4px;
+    scrollbar-width: thin;
+  }
+
+  .page-strip-dragging {
+    cursor: grabbing;
+  }
+
+  .page-chip-item {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 128px;
+  }
+
+  .page-chip {
+    position: relative;
+    display: block;
+    padding: 2px;
+    border: 2px solid var(--color-control);
+    background: var(--color-field);
+  }
+
+  .page-chip:hover {
+    border-color: var(--color-soft);
+  }
+
+  .page-chip-active,
+  .page-chip-active:hover {
+    border-color: var(--color-content);
+  }
+
+  .page-chip-number {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    padding: 0 0.25rem;
+    background: var(--color-accent);
+    font-size: 0.625rem;
+    color: var(--color-on-accent);
+  }
+
+  .page-chip-name {
+    max-width: 100%;
+    padding-top: 2px;
+    overflow: hidden;
+    font-size: 0.625rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-soft);
+  }
+
+  .page-chip-grip {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: var(--color-tint-strong);
+    color: var(--color-content);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .page-chip-menu {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+
+  .page-chip-lifted .page-chip {
+    border-style: dashed;
+  }
+
+  .page-drop-before::before,
+  .page-drop-after::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--color-content);
+  }
+
+  .page-drop-before::before {
+    left: -6px;
+  }
+
+  .page-drop-after::after {
+    right: -6px;
+  }
+
+  .page-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.25rem;
+    border: 1px dashed var(--color-control);
+    color: var(--color-content);
+  }
+
+  .page-add:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .page-add-small {
+    height: 1.75rem;
+  }
+
+  /* Etapa 8: modo presentación. El negro de la proyección va en línea (es contenido, no tema). */
+  .present-root {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-ground);
+    color: var(--color-content);
+    outline: none;
+  }
+
+  .present-root-idle {
+    cursor: none;
+  }
+
+  .present-main {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .present-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .present-layer {
+    position: absolute;
+    inset: 0;
+  }
+
+  .present-layer[hidden] {
+    display: none;
+  }
+
+  .present-slide {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .present-end {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+    max-width: calc(100% - 2rem);
+    padding: 0.75rem 1rem;
+    transform: translate(-50%, -50%);
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-accent);
+    color: var(--color-content);
+    text-align: center;
+  }
+
+  .present-controls {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    transform: translateX(-50%);
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-accent);
+    transition: opacity 200ms ease;
+  }
+
+  .present-controls-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .present-root-presenter .present-controls {
+    position: static;
+    transform: none;
+    justify-content: center;
+  }
+
+  .present-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--color-content);
+  }
+
+  .present-button:hover:not(:disabled),
+  .present-button[aria-pressed='true'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .present-button:disabled {
+    color: var(--color-disabled);
+    cursor: not-allowed;
+  }
+
+  .present-counter {
+    min-width: 4.5rem;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--color-content);
+  }
+
+  .present-root-presenter {
+    flex-direction: row;
+  }
+
+  .present-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 1rem;
+    width: min(360px, 40vw);
+    padding: 1rem;
+    background: var(--color-tint);
+    border-left: 1px solid var(--color-accent);
+  }
+
+  .present-side-label {
+    margin-bottom: 0.375rem;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .present-next {
+    display: block;
+    width: 100%;
+    max-height: 30vh;
+    object-fit: contain;
+    border: 1px solid var(--color-control);
+  }
+
+  @media (max-width: 47.99rem) {
+    .present-root-presenter {
+      flex-direction: column;
+    }
+
+    .present-side {
+      width: auto;
+      height: 55%;
+      gap: 0.625rem;
+      border-top: 1px solid var(--color-accent);
+      border-left: 0;
+    }
+
+    /* En el teléfono la siguiente se ve pequeña: las notas necesitan el espacio. */
+    .present-next {
+      width: auto;
+      max-width: 100%;
+      max-height: 14vh;
+    }
+  }
+}
+
+/* Etapa 4: modo de edición de foto. Sus ayudas siguen al tema; la foto nunca se tiñe. */
+@layer components {
+  .photo-stage {
+    position: relative;
+    background:
+      radial-gradient(75% 95% at 50% 45%, var(--color-stage-glow), transparent 80%),
+      var(--color-tint);
+    touch-action: none;
+    user-select: none;
+  }
+
+  .photo-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    background: var(--color-tint-strong);
+    border-bottom: 1px solid var(--color-accent);
+  }
+
+  .photo-status {
+    position: absolute;
+    left: 50%;
+    bottom: 0.75rem;
+    transform: translateX(-50%);
+    padding: 0.25rem 0.625rem;
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-accent);
+    font-size: 0.75rem;
+    color: var(--color-content);
+    pointer-events: none;
+  }
+
+  .photo-badge {
+    position: absolute;
+    top: 0.5rem;
+    padding: 0.125rem 0.5rem;
+    background: var(--color-accent);
+    font-size: 0.6875rem;
+    color: var(--color-on-accent);
+    pointer-events: none;
+  }
+
+  /* Lo que queda fuera del recorte se oscurece con el velo del tema. */
+  .crop-shade {
+    position: absolute;
+    background: color-mix(in srgb, var(--color-scrim) 72%, transparent);
+    pointer-events: none;
+  }
+
+  .crop-box {
+    position: absolute;
+    outline: 1px solid var(--color-accent);
+    box-shadow:
+      0 0 0 1px var(--color-on-accent),
+      inset 0 0 0 1px var(--color-on-accent);
+    cursor: move;
+    touch-action: none;
+  }
+
+  .crop-box:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Tercios: ayudan a componer al recortar. */
+  .crop-thirds {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to right, transparent 33.2%, var(--color-on-accent) 33.2%, var(--color-on-accent) 33.5%, transparent 33.5%, transparent 66.5%, var(--color-on-accent) 66.5%, var(--color-on-accent) 66.8%, transparent 66.8%),
+      linear-gradient(to bottom, transparent 33.2%, var(--color-on-accent) 33.2%, var(--color-on-accent) 33.5%, transparent 33.5%, transparent 66.5%, var(--color-on-accent) 66.5%, var(--color-on-accent) 66.8%, transparent 66.8%);
+    opacity: 0.6;
+  }
+
+  .photo-handle {
+    position: absolute;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: -0.6875rem 0 0 -0.6875rem;
+    background: var(--color-accent);
+    border: 2px solid var(--color-on-accent);
+    touch-action: none;
+  }
+
+  .photo-handle:hover,
+  .photo-handle:focus-visible {
+    background: var(--color-on-accent);
+    border-color: var(--color-accent);
+  }
+
+  .photo-handle:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .persp-line {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 2;
+  }
+
+  .persp-line-edge {
+    fill: none;
+    stroke: var(--color-on-accent);
+    stroke-width: 4;
+  }
+
+  .split-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-on-accent);
+    box-shadow: 0 0 0 1px var(--color-accent);
+    pointer-events: none;
+  }
+
+  .split-grip {
+    position: absolute;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.875rem 0 0 -0.875rem;
+    background: var(--color-accent);
+    border: 2px solid var(--color-on-accent);
+    color: var(--color-on-accent);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  .photo-number {
+    width: 3.5rem;
+    height: 1.5rem;
+    padding: 0 0.25rem;
+    text-align: right;
+  }
+
+  .photo-slider {
+    padding: 0.25rem 0;
+  }
+
+  .brush-layer {
+    position: absolute;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  /* Vértices del polígono de selección: dos tonos, se ven sobre cualquier foto. */
+  .retouch-vertex {
+    fill: var(--color-accent);
+    stroke: var(--color-on-accent);
+    stroke-width: 2;
+  }
+
+  /* ---- Etapa 9: línea de tiempo, vista previa y medios ---- */
+
+  .chip[aria-pressed='true'],
+  .chip[aria-pressed='true']:hover {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .timeline {
+    /* Mejora, bloque 2: la columna de las cabeceras de pista (nombre y botones). */
+    --timeline-head: 10rem;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    max-height: 46vh;
+    min-height: 0;
+    background: var(--color-tint);
+    border-top: 1px solid var(--color-accent);
+    color: var(--color-content);
+  }
+
+  @media (max-width: 40rem) {
+    .timeline {
+      --timeline-head: 2.5rem;
+      max-height: 42vh;
+    }
+  }
+
+  /* Mejora, bloque 3: alto a gusto, plegar y ajustes plegables. */
+  .timeline {
+    position: relative;
+  }
+
+  .timeline-collapsed {
+    max-height: none;
+  }
+
+  .timeline-resize {
+    position: absolute;
+    top: -6px;
+    left: 0;
+    right: 0;
+    z-index: 4;
+    height: 12px;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  /* Asa visible en el centro del borde. */
+  .timeline-resize::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 2.5rem;
+    height: 4px;
+    margin-left: -1.25rem;
+    background: var(--color-control);
+    transition: background-color 140ms ease;
+  }
+
+  .timeline-resize:hover::after,
+  .timeline-resize:focus-visible::after {
+    background: var(--color-focus);
+  }
+
+  .timeline-resize:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    .timeline-resize {
+      top: -10px;
+      height: 20px;
+    }
+
+    .timeline-resize::after {
+      top: 8px;
+    }
+  }
+
+  .timeline-settings {
+    display: contents;
+  }
+
+  .timeline-icon.timeline-settings-toggle {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    .timeline-icon.timeline-settings-toggle {
+      display: inline-flex;
+    }
+
+    .timeline-settings {
+      display: none;
+    }
+
+    .timeline-settings.timeline-settings-open {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.5rem;
+      width: 100%;
+    }
+  }
+
+  .timeline-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border-bottom: 1px solid var(--color-tint-strong);
+  }
+
+  .timeline-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .timeline-play:hover {
+    background: var(--color-accent-hover);
+    color: var(--color-on-accent-hover);
+  }
+
+  .timeline-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--color-content);
+  }
+
+  .timeline-icon:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .timeline-time {
+    align-self: center;
+    min-width: 6.5rem;
+    font-size: 0.8125rem;
+  }
+
+  .timeline-duration {
+    width: 7.5rem;
+  }
+
+  .timeline-scroll {
+    min-height: 0;
+    overflow: auto;
+    padding: 0 0.5rem 0.5rem;
+  }
+
+  .timeline-grid {
+    position: relative;
+    min-width: 100%;
+  }
+
+  .timeline-row {
+    display: grid;
+    grid-template-columns: var(--timeline-head) minmax(0, 1fr);
+    align-items: center;
+    min-height: 1.875rem;
+  }
+
+  .timeline-row-selected .timeline-label {
+    color: var(--color-content);
+    font-weight: 600;
+  }
+
+  .timeline-label {
+    overflow: hidden;
+    min-width: 0;
+    flex: 1;
+    font-size: 0.75rem;
+    color: var(--color-soft);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Cabecera de pista: queda fija a la izquierda al desplazar la línea de tiempo. */
+  .timeline-head {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: 0.25rem;
+    min-width: 0;
+    padding-right: 0.25rem;
+    background: var(--color-tint);
+  }
+
+  .timeline-head-ruler {
+    background: var(--color-tint);
+  }
+
+  .timeline-head-menu,
+  .timeline-head-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--color-highlight);
+  }
+
+  .timeline-head-toggle {
+    width: 1.5rem;
+    color: var(--color-soft);
+  }
+
+  .timeline-head-menu:hover,
+  .timeline-head-toggle:hover:not(:disabled),
+  .timeline-head-toggle[aria-pressed='true'] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .timeline-head-toggle:disabled {
+    color: var(--color-disabled);
+  }
+
+  .timeline-head-tools {
+    display: flex;
+    flex: none;
+  }
+
+  /* En pantallas angostas el nombre va dentro de la barra: la cabecera solo deja el botón de opciones. */
+  @media (max-width: 40rem) {
+    .timeline-label,
+    .timeline-head-tools {
+      display: none;
+    }
+  }
+
+  .timeline-row-track .timeline-track {
+    height: 2.125rem;
+    border-bottom: 1px solid var(--color-tint-strong);
+  }
+
+  .timeline-lane-target {
+    outline: 2px dashed var(--color-focus);
+    outline-offset: -2px;
+  }
+
+  .timeline-lane-empty {
+    position: absolute;
+    top: 50%;
+    left: 0.5rem;
+    transform: translateY(-50%);
+    font-size: 0.6875rem;
+    color: var(--color-soft);
+    pointer-events: none;
+  }
+
+  /* Barra de herramientas de clips. */
+  .timeline-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-bottom: 1px solid var(--color-tint-strong);
+  }
+
+  .timeline-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--color-tint-strong);
+    font-size: 0.75rem;
+    color: var(--color-content);
+  }
+
+  .timeline-tool:hover:not(:disabled) {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .timeline-tool:disabled {
+    border-style: dashed;
+    color: var(--color-disabled);
+  }
+
+  .timeline-tool-label {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 64rem) {
+    .timeline-tool-label {
+      display: none;
+    }
+  }
+
+  .timeline-tools-sep {
+    width: 1px;
+    height: 1.5rem;
+    margin: 0 0.125rem;
+    background: var(--color-tint-strong);
+  }
+
+  .timeline-speed {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--color-highlight);
+  }
+
+  .timeline-speed-select {
+    width: 4.75rem;
+    height: 2rem;
+  }
+
+  .timeline-format {
+    width: 9.5rem;
+  }
+
+  .timeline-zoom {
+    display: flex;
+    align-items: center;
+  }
+
+  .timeline-zoom-value {
+    min-width: 3rem;
+    font-size: 0.75rem;
+    color: var(--color-soft);
+    text-align: center;
+  }
+
+  .timeline-icon:disabled {
+    color: var(--color-disabled);
+  }
+
+  .timeline-icon:disabled:hover {
+    background: transparent;
+  }
+
+  .timeline-icon-on {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .timeline-snap-guide {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px dashed var(--color-highlight);
+    pointer-events: none;
+  }
+
+  .timeline-section {
+    padding: 0.375rem 0 0.125rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-soft);
+  }
+
+  .timeline-empty {
+    font-size: 0.75rem;
+    color: var(--color-soft);
+  }
+
+  .timeline-track {
+    position: relative;
+    height: 1.625rem;
+  }
+
+  .timeline-row-ruler {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-tint);
+  }
+
+  .timeline-ruler {
+    position: absolute;
+    inset: 0;
+    background: var(--color-tint-strong);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .timeline-ruler:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .timeline-tick {
+    position: absolute;
+    top: 0.125rem;
+    padding-left: 0.1875rem;
+    border-left: 1px solid var(--color-soft);
+    font-size: 0.625rem;
+    line-height: 1;
+    color: var(--color-soft);
+    pointer-events: none;
+  }
+
+  .timeline-knob {
+    position: absolute;
+    bottom: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-left: -0.375rem;
+    background: var(--color-focus);
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+    pointer-events: none;
+  }
+
+  .timeline-playhead-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: var(--timeline-head) minmax(0, 1fr);
+    pointer-events: none;
+  }
+
+  .timeline-playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-focus);
+  }
+
+  .timeline-bar {
+    position: absolute;
+    top: 0.1875rem;
+    bottom: 0.1875rem;
+    min-width: 0.5rem;
+    border: 1px solid var(--color-control);
+  }
+
+  .timeline-bar-animated {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .timeline-bar-still {
+    background: var(--color-tint-strong);
+    color: var(--color-content);
+  }
+
+  .timeline-bar-audio {
+    background: var(--color-invert);
+    border-color: var(--color-invert);
+    color: var(--color-on-invert);
+  }
+
+  .timeline-bar-selected {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  /* Clip oculto o silenciado: sin relleno y con borde a rayas (no solo color). */
+  .timeline-bar-hidden {
+    background: var(--color-tint);
+    border-style: dashed;
+    border-color: var(--color-control);
+    color: var(--color-muted);
+  }
+
+  .timeline-bar-locked .timeline-bar-body {
+    cursor: not-allowed;
+  }
+
+  .timeline-bar-badge {
+    font-weight: 400;
+  }
+
+  /* Tramo de la transición desde el clip anterior: franja fina arriba. */
+  .timeline-bar-transition {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: currentColor;
+    pointer-events: none;
+  }
+
+  .timeline-transition {
+    position: absolute;
+    top: -0.4375rem;
+    left: -0.4375rem;
+    z-index: 3;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-control);
+    transform: rotate(45deg);
+  }
+
+  .timeline-transition-on {
+    background: var(--color-highlight);
+    border-color: var(--color-tint);
+  }
+
+  .timeline-transition:hover:not(:disabled) {
+    background: var(--color-accent);
+  }
+
+  .timeline-transition:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .timeline-transition {
+      width: 1.125rem;
+      height: 1.125rem;
+      top: -0.5625rem;
+      left: -0.5625rem;
+    }
+  }
+
+  .timeline-bar-body {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    padding: 0 0.75rem;
+    color: inherit;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .timeline-bar-body:active {
+    cursor: grabbing;
+  }
+
+  .timeline-bar-body:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .timeline-bar-name {
+    overflow: hidden;
+    font-size: 0.6875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Entrada y salida: franjas finas abajo, sin texto encima. */
+  .timeline-bar-enter,
+  .timeline-bar-exit {
+    position: absolute;
+    bottom: 0;
+    height: 3px;
+    background: currentColor;
+    pointer-events: none;
+  }
+
+  .timeline-bar-enter {
+    left: 0;
+  }
+
+  .timeline-bar-exit {
+    right: 0;
+  }
+
+  .timeline-handle {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    z-index: 1;
+    width: 0.625rem;
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-control);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  .timeline-handle:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .timeline-handle-start {
+    left: -1px;
+  }
+
+  .timeline-handle-end {
+    right: -1px;
+  }
+
+  @media (pointer: coarse) {
+    .timeline-handle {
+      width: 1rem;
+    }
+  }
+
+  .timeline-key {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: -0.4375rem 0 0 -0.4375rem;
+    background: var(--color-highlight);
+    border: 1px solid var(--color-tint);
+    transform: rotate(45deg);
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  .timeline-key-active {
+    background: var(--color-focus);
+  }
+
+  .timeline-key:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .timeline-key {
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: -0.5625rem 0 0 -0.5625rem;
+    }
+  }
+
+  .preview-canvas {
+    position: absolute;
+    z-index: 5;
+    cursor: pointer;
+  }
+
+  .preview-canvas[hidden] {
+    display: none;
+  }
+
+  .preview-badge {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: calc(100% - 1rem);
+    padding: 0.25rem 0.25rem 0.25rem 0.625rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 0.75rem;
+    transform: translateX(-50%);
+  }
+
+  .preview-badge-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--color-invert);
+    color: var(--color-on-invert);
+  }
+
+  .preview-badge-button:hover {
+    background: var(--color-invert-hover);
+    color: var(--color-on-invert);
+  }
+
+  .media-sample {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    background: var(--color-tint-strong);
+    color: var(--color-soft);
+  }
+
+  .present-motion {
+    position: absolute;
+    inset: 0;
+  }
+
+  .present-motion[hidden] {
+    display: none;
+  }
+}
+
+/* ---- Mejora, bloque 4: correcciones tras la prueba de usuario ---- */
+@layer components {
+  /* Formato para crear: «+ Nuevo» sobre la hoja, para no confundirlo con un proyecto reciente. */
+  .sheet-new {
+    position: absolute;
+    bottom: 0.25rem;
+    left: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.0625rem 0.375rem 0.0625rem 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    background: var(--color-invert);
+    color: var(--color-on-invert);
+  }
+
+  /* Sección plegable del inspector. */
+  .panel-fold {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    text-align: left;
+  }
+
+  .panel-fold:hover .panel-heading {
+    color: var(--color-content);
+  }
+
+  .panel-fold-icon {
+    flex: none;
+    color: var(--color-soft);
+    transition: transform 150ms ease;
+  }
+
+  /* Acciones fijas al pie de un panel con desplazamiento (Aceptar / Descartar). */
+  .panel-sticky-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-tint-strong);
+    border-top: 1px solid var(--color-accent);
+  }
+
+  /* Diálogo con pie fijo: el contenido se desplaza dentro y el pie (botón Exportar) queda siempre
+     a la vista, sin tapar nada de lo que se desplaza. */
+  .dialog-frame {
+    display: flex;
+    max-height: calc(100dvh - 2.5rem);
+    flex-direction: column;
+  }
+
+  .dialog-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+  }
+
+  .dialog-foot {
+    flex: none;
+    padding: 0.75rem 1.25rem;
+    background: var(--color-tint-strong);
+    border-top: 1px solid var(--color-line);
+  }
+
+  /* Tablero de transparencia claro (Borrador, eliminar objetos): lo transparente no parece negro. */
+  .checker-paper {
+    background-color: var(--color-check-light);
+    background-image:
+      linear-gradient(45deg, var(--color-check-dark) 25%, transparent 25%, transparent 75%, var(--color-check-dark) 75%),
+      linear-gradient(45deg, var(--color-check-dark) 25%, transparent 25%, transparent 75%, var(--color-check-dark) 75%);
+    background-size: 16px 16px;
+    background-position:
+      0 0,
+      8px 8px;
+  }
+
+  /* Etiqueta con el nombre de los botones de solo icono. */
+  .app-tooltip {
+    position: fixed;
+    z-index: 80;
+    max-width: 16rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--color-invert);
+    color: var(--color-on-invert);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    pointer-events: none;
+  }
+
+  /* Nombres visibles en la barra del editor, donde caben. */
+  .bar-label {
+    display: none;
+  }
+
+  @media (min-width: 80rem) {
+    .editor-bar .bar-label {
+      display: inline;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    /* El texto lleva el color de texto de la barra (el de los iconos, `rail-soft`, solo llega a 3:1). */
+    .editor-bar .helper-toggle .bar-label {
+      color: var(--color-on-rail);
+    }
+
+    .editor-bar .helper-toggle:hover .bar-label {
+      color: var(--color-on-accent);
+    }
+
+    .editor-bar .helper-toggle[aria-pressed='true'] .bar-label {
+      color: var(--color-on-rail-active);
+    }
+
+    .editor-bar .bar-labelled {
+      width: auto !important;
+      gap: 0.375rem;
+      padding-inline: 0.5rem;
+    }
+  }
+
+  /* Celular: Exportar con su nombre bajo el icono y nombre del proyecto en dos líneas. */
+  .export-narrow {
+    display: inline-flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    height: 2.5rem;
+    padding: 0 0.375rem;
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1;
+    background: var(--color-invert);
+    color: var(--color-invert-accent);
+  }
+
+  .export-narrow:hover {
+    background: var(--color-invert-hover);
+    color: var(--color-on-invert);
+  }
+
+  @media (min-width: 48rem) {
+    .export-narrow {
+      display: none;
+    }
+  }
+
+  .project-name-narrow {
+    display: -webkit-box;
+    width: 100%;
+    overflow: hidden;
+    padding: 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: left;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--color-on-rail);
+  }
+
+  /* Celular: el panel de propiedades es una hoja inferior y el lienzo sigue a la vista encima. */
+  @media (max-width: 47.99rem) {
+    .editor-sheet {
+      flex: none;
+      height: min(46dvh, 26rem);
+      min-height: 0;
+      border-left: 0;
+      border-top: 2px solid var(--color-accent);
+    }
+  }
+
+  .editor-sheet-grip {
+    width: 2.5rem;
+    height: 0.25rem;
+    margin-right: auto;
+    margin-left: calc(50% - 1.25rem);
+    background: var(--color-highlight);
+  }
+
+  /* Nombre de una pista mientras se escribe. */
+  .timeline-rename {
+    min-width: 0;
+    flex: 1;
+    padding: 0.125rem 0.25rem;
+    font-size: 0.75rem;
+    background: var(--color-field);
+    color: var(--color-content);
+    border: 1px solid var(--color-control);
+  }
+
+  /* Barra de clips: los nombres se ven cuando la barra es ancha. */
+  .timeline-body {
+    container-type: inline-size;
+  }
+
+  .timeline-tool-label-wide {
+    display: none;
+  }
+
+  @container (min-width: 60rem) {
+    .timeline-tool-label-wide {
+      display: inline;
+    }
+  }
+
+  /* Zonas seguras de historias y videos verticales: rayado donde suelen tapar las redes. */
+  .safe-zones {
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .safe-band {
+    position: absolute;
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 30%, transparent) 0 6px, transparent 6px 12px);
+  }
+
+  .safe-frame {
+    position: absolute;
+    border: 1px dashed var(--color-highlight);
+    outline: 1px dashed var(--color-ground);
+    outline-offset: 1px;
+  }
+
+  .safe-tag {
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    padding: 0 0.25rem;
+    font-size: 0.625rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+}
+
+/* ---- Mejora, bloque 5: herramientas para redes ---- */
+@layer components {
+  /* Textos listos: muestras de títulos animados y estilos de subtítulo. */
+  .preset-tile {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 2.75rem;
+    background: var(--color-field);
+    border: 1px solid var(--color-tint-strong);
+    text-align: left;
+    transition: border-color 120ms ease;
+  }
+
+  .preset-tile:hover:not(:disabled) {
+    border-color: var(--color-highlight);
+  }
+
+  .preset-tile:disabled {
+    cursor: default;
+  }
+
+  .preset-sample {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.5rem;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  .preset-sample-title {
+    min-height: 3rem;
+    background: var(--color-tint-strong);
+    color: var(--color-content);
+    font-size: 0.9375rem;
+  }
+
+  .preset-name {
+    display: block;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.6875rem;
+    color: var(--color-soft);
+  }
+
+  /* Colores del documento y del kit en el selector de color. */
+  .palette-pop {
+    padding: 0.5rem;
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-control);
+  }
+
+  .palette-swatch {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--color-control);
+    outline-offset: 1px;
+  }
+
+  .palette-swatch:hover,
+  .palette-swatch:focus-visible {
+    outline: 2px solid var(--color-focus);
+  }
+
+  /* Kit de marca. */
+  .brand-color {
+    position: relative;
+  }
+
+  .brand-swatch {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--color-control);
+  }
+
+  .brand-swatch:hover:not(:disabled),
+  .brand-swatch:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  .brand-remove {
+    position: absolute;
+    top: -0.375rem;
+    right: -0.375rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    background: var(--color-invert);
+    color: var(--color-on-invert);
+    border-radius: 999px;
+  }
+
+  .brand-remove:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  /* Barra flotante junto al objeto elegido. */
+  .float-bar {
+    position: absolute;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    overflow-x: auto;
+    background: var(--color-tint-strong);
+    border: 1px solid var(--color-accent);
+    box-shadow: 0 6px 18px var(--color-glow);
+    color: var(--color-content);
+    scrollbar-width: thin;
+  }
+
+  .float-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--color-content);
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+
+  .float-button:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .float-button-on,
+  .float-button-on:hover {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .float-select,
+  .float-number {
+    flex: none;
+    height: 2rem;
+    padding: 0 0.375rem;
+    background: var(--color-field);
+    border: 1px solid var(--color-control);
+    font-size: 0.75rem;
+    color: var(--color-content);
+  }
+
+  .float-select {
+    width: 8.5rem;
+  }
+
+  /* En el celular la tipografía ocupa menos: caben más botones sin desplazar la barra. */
+  @media (max-width: 30rem) {
+    .float-select {
+      width: 6.25rem;
+    }
+  }
+
+  .float-number {
+    width: 3.25rem;
+    text-align: center;
+  }
+
+  .float-color {
+    display: inline-flex;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .float-color input {
+    width: 1.625rem;
+    height: 1.625rem;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--color-control);
+    cursor: pointer;
+  }
+
+  .float-range {
+    flex: none;
+    width: 6.5rem;
+  }
+
+  .float-sep {
+    flex: none;
+    width: 1px;
+    height: 1.5rem;
+    margin: 0 0.125rem;
+    background: var(--color-line);
+  }
+
+  /* Cambiar de formato. */
+  .format-choice {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--color-line);
+    cursor: pointer;
+  }
+
+  .format-choice:hover {
+    border-color: var(--color-highlight);
+  }
+
+  .format-choice-on {
+    border-color: var(--color-accent);
+    background: var(--color-tint-strong);
+  }
+
+  .format-choice-current {
+    border-style: dashed;
+    cursor: default;
+  }
+
+  /* Filtros con miniatura de la foto. */
+  .filter-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.1875rem;
+    border: 1px solid var(--color-control);
+    font-size: 0.6875rem;
+    color: var(--color-soft);
+    text-align: center;
+  }
+
+  .filter-tile:hover:not(:disabled) {
+    color: var(--color-content);
+    border-color: var(--color-highlight);
+  }
+
+  .filter-tile-on,
+  .filter-tile-on:hover:not(:disabled) {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .filter-thumb {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+  }
+
+  .filter-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Fotogramas y onda dentro de los clips de la línea de tiempo. */
+  .clip-frames {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .clip-frames img {
+    flex: none;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .clip-frame-empty {
+    flex: none;
+    height: 100%;
+  }
+
+  .timeline-bar:has(.clip-frames img) .timeline-bar-name {
+    padding: 0 0.25rem;
+    background: var(--color-tint-strong);
+    color: var(--color-content);
+  }
+
+  .clip-wave {
+    position: absolute;
+    inset: 0.125rem 0;
+    display: block;
+    color: color-mix(in srgb, var(--color-on-invert) 32%, transparent);
+    pointer-events: none;
+  }
+
+  /* Vista previa de videos y audios en la biblioteca. */
+  .media-poster {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .media-scrub {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: var(--color-accent);
+  }
+
+  .media-wave {
+    position: absolute;
+    inset: 20% 8%;
+    width: 84%;
+    height: 60%;
+    color: var(--color-highlight);
+  }
+
+  .media-sample-badge {
+    position: absolute;
+    bottom: 0.25rem;
+    left: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.0625rem 0.375rem;
+    background: var(--color-tint-strong);
+    color: var(--color-content);
+  }
+
+  /* Marca «Animada» o «4 páginas» en las tarjetas de plantillas. */
+  .template-badge {
+    position: absolute;
+    top: 0.375rem;
+    left: 0.375rem;
+    padding: 0.0625rem 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+}

@@ -1,0 +1,73 @@
+// Errores propios: cada código tiene un mensaje amable en i18n/es-MX.ts.
+export type ErrorCode =
+  | 'not-found'
+  | 'folder-not-found'
+  | 'name-required'
+  | 'name-too-long'
+  | 'storage-unavailable'
+  | 'storage-full'
+  | 'noxara-too-large'
+  | 'noxara-not-zip'
+  | 'noxara-unknown-format'
+  | 'noxara-newer-version'
+  | 'noxara-unsafe-path'
+  | 'noxara-unknown-file'
+  | 'noxara-damaged'
+  | 'noxara-missing-asset'
+  | 'asset-too-large'
+  | 'asset-unsupported'
+  | 'asset-damaged'
+  | 'export-failed'
+  | 'export-cancelled'
+  | 'photo-failed'
+  | 'font-too-large'
+  | 'font-unsupported'
+  | 'font-damaged'
+  | 'svg-unusable'
+  | 'retouch-empty'
+  | 'retouch-cancelled'
+  | 'ai-no-cache'
+  | 'ai-no-model'
+  | 'ai-bad-model'
+  | 'ai-model-mismatch'
+  | 'ai-download-failed'
+  | 'ai-download-cancelled'
+  | 'ai-failed'
+  | 'ai-bad-sr-model'
+  | 'upscale-cancelled'
+  | 'upscale-memory'
+  | 'upscale-failed'
+  | 'upscale-svg'
+  | 'upscale-source-too-large'
+  | 'upscale-asset-too-large'
+  | 'ai-bad-matte-model'
+  | 'matte-empty'
+  | 'matte-cancelled'
+  | 'matte-failed'
+  | 'matte-svg'
+  | 'expand-cancelled'
+  | 'expand-failed'
+  | 'expand-svg'
+  | 'templates-full'
+  | 'pdf-failed'
+  | 'video-too-large'
+  | 'audio-too-large'
+  | 'media-unsupported'
+  | 'media-damaged'
+  | 'video-unreadable'
+  | 'video-no-track'
+  | 'audio-unreadable'
+  | 'video-export-failed'
+  | 'video-codec-unsupported'
+  | 'gif-failed'
+  | 'audio-limit';
+
+export class NoxaraError extends Error {
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode) {
+    super(code);
+    this.name = 'NoxaraError';
+    this.code = code;
+  }
+}

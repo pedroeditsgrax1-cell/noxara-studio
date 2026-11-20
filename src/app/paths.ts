@@ -1,0 +1,22 @@
+// Rutas de la app, en español porque se ven en la barra de direcciones.
+export const paths = {
+  home: '/',
+  create: '/nuevo',
+  projects: '/proyectos',
+  templates: '/plantillas',
+  library: '/biblioteca',
+  tools: '/herramientas',
+  upscale: '/herramientas/ampliar',
+  upscaleAsset: (id: string) => `/herramientas/ampliar?recurso=${encodeURIComponent(id)}`,
+  /** «Recortar, mejorar y ampliar» con la superresolución ya elegida (2x) o a 1x (restaurar). */
+  upscaleAi: '/herramientas/ampliar?metodo=ia',
+  restore: '/herramientas/ampliar?metodo=ia&factor=1',
+  aiTools: '/herramientas/ia',
+  background: '/herramientas/ia/quitar-fondo',
+  backgroundAsset: (id: string) => `/herramientas/ia/quitar-fondo?recurso=${encodeURIComponent(id)}`,
+  expand: '/herramientas/ia/expandir',
+  expandAsset: (id: string) => `/herramientas/ia/expandir?recurso=${encodeURIComponent(id)}`,
+  trash: '/papelera',
+  settings: '/configuracion',
+  project: (id: string) => `/proyecto/${encodeURIComponent(id)}`,
+};

@@ -1,0 +1,42 @@
+// Tamaños predefinidos. Los nombres visibles están en i18n, bajo `sizes`.
+import type { DesignKind } from './model';
+import { DPI_PRINT, DPI_SCREEN, toPixels, type Unit } from './units';
+
+export interface SizePreset {
+  id: string;
+  kind: DesignKind;
+  /** Grupo con el que se muestra en la pantalla de crear. */
+  group: 'social' | 'video' | 'slides' | 'print';
+  value: { width: number; height: number; unit: Unit };
+  dpi: number;
+}
+
+export const SIZE_PRESETS: readonly SizePreset[] = [
+  { id: 'square', kind: 'square', group: 'social', value: { width: 1080, height: 1080, unit: 'px' }, dpi: DPI_SCREEN },
+  // Mejora, bloque 4: publicación vertical 4:5 y videos vertical y horizontal.
+  { id: 'post-portrait', kind: 'post', group: 'social', value: { width: 1080, height: 1350, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'story', kind: 'story', group: 'social', value: { width: 1080, height: 1920, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'social-cover', kind: 'cover', group: 'social', value: { width: 1584, height: 396, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'video-vertical', kind: 'video', group: 'video', value: { width: 1080, height: 1920, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'video-horizontal', kind: 'video', group: 'video', value: { width: 1920, height: 1080, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'youtube-thumb', kind: 'thumbnail', group: 'video', value: { width: 1280, height: 720, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'channel-cover', kind: 'cover', group: 'video', value: { width: 2560, height: 1440, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'slides-16-9', kind: 'presentation', group: 'slides', value: { width: 1920, height: 1080, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'slides-4-3', kind: 'presentation', group: 'slides', value: { width: 1600, height: 1200, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'poster-a3', kind: 'poster', group: 'print', value: { width: 297, height: 420, unit: 'mm' }, dpi: DPI_PRINT },
+  { id: 'poster-tabloid', kind: 'poster', group: 'print', value: { width: 11, height: 17, unit: 'in' }, dpi: DPI_PRINT },
+  { id: 'doc-letter', kind: 'document', group: 'print', value: { width: 8.5, height: 11, unit: 'in' }, dpi: DPI_PRINT },
+  { id: 'doc-a4', kind: 'document', group: 'print', value: { width: 210, height: 297, unit: 'mm' }, dpi: DPI_PRINT },
+];
+
+/** Formatos destacados en inicio. */
+export const HOME_PRESET_IDS = ['square', 'post-portrait', 'story', 'video-vertical', 'video-horizontal', 'youtube-thumb', 'slides-16-9', 'poster-a3', 'doc-letter'] as const;
+
+export function presetPixels(preset: SizePreset): { width: number; height: number } {
+  const { width, height, unit } = preset.value;
+  return { width: toPixels(width, unit, preset.dpi), height: toPixels(height, unit, preset.dpi) };
+}
+
+export function findPreset(id: string): SizePreset | undefined {
+  return SIZE_PRESETS.find((preset) => preset.id === id);
+}

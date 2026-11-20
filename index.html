@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Suite creativa local en español. Tus diseños se guardan en tu computadora." />
+    <link rel="icon" type="image/png" sizes="32x32" href="/marca/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/marca/favicon.svg" />
+    <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+    <title>NOXARA STUDIO</title>
+    <style>
+      html {
+        background: #000000;
+        color-scheme: dark;
+      }
+    </style>
+    <script>
+      // Evita el destello del tema incorrecto: pinta el fondo guardado antes de que cargue la
+      // app. Lo escribe src/theme/apply.ts; si algo falla, se queda el fondo de NOXARA.
+      try {
+        var tema = JSON.parse(localStorage.getItem('noxara-tema'));
+        if (tema && /^#[0-9a-f]{6}$/i.test(tema.ground) && /^(dark|light)$/.test(tema.kind)) {
+          document.documentElement.style.backgroundColor = tema.ground;
+          document.documentElement.style.colorScheme = tema.kind;
+          document.querySelector('meta[name="theme-color"]').content = tema.ground;
+        }
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
