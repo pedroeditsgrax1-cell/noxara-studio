@@ -6,7 +6,9 @@ import { pageImageUses, type NoxaraDocument, type Page } from '../core/document/
 import { NoxaraError } from '../core/errors';
 import { imageKey } from '../core/photo/keys';
 import { effectiveEdit } from '../core/photo/types';
-import { createNode, type ConvertContext } from './convert';
+import { createNode, nodeId, type ConvertContext } from './convert';
+import { hasPixelWork, type PixelFx } from '../core/video/effects';
+import { applyPixelFx, fxMargin } from '../core/video/fx-pixels';
 import { loadFonts } from './fonts';
 import { ImageStore } from './image-store';
 import { paintPage, type PageLook } from './stage-canvas';
@@ -19,6 +21,79 @@ const EDIT_EXPORT_CAP = 6000;
 
 export class PageCanvas extends StaticCanvas {
   look: PageLook | null = null;
+  /**
+   * Mejora, bloque 7: efectos de píxeles y recortes (barridos) por objeto de primer nivel en este
+   * fotograma. Los pone `FrameRenderer` con lo que dice el evaluador; vacío, se dibuja como siempre.
+   */
+  fx: ReadonlyMap<string, PixelFx> | null = null;
+  private fxLayer: HTMLCanvasElement | null = null;
+
+  override _renderObjects(ctx: CanvasRenderingContext2D, objects: FabricObject[]): void {
+    const looks = this.fx;
+    if (!looks || looks.size === 0) {
+      super._renderObjects(ctx, objects);
+      return;
+    }
+    for (const object of objects) {
+      if (!object) continue;
+      const id = nodeId(object);
+      const fx = id ? looks.get(id) : undefined;
+      if (fx) this.renderWithFx(ctx, object, fx);
+      else object.render(ctx);
+    }
+  }
+
+  /** Dibuja un objeto en una capa aparte, le pinta sus efectos y la pone encima (dentro del recorte). */
+  private renderWithFx(ctx: CanvasRenderingContext2D, object: FabricObject, fx: PixelFx): void {
+    const docWidth = this.look?.width ?? this.width;
+    const docHeight = this.look?.height ?? this.height;
+    ctx.save();
+    if (fx.clip) {
+      ctx.beginPath();
+      ctx.rect(fx.clip.left * docWidth, fx.clip.top * docHeight, Math.max(0, fx.clip.right - fx.clip.left) * docWidth, Math.max(0, fx.clip.bottom - fx.clip.top) * docHeight);
+      ctx.clip();
+    }
+    if (!hasPixelWork(fx)) {
+      object.render(ctx);
+      ctx.restore();
+      return;
+    }
+    const v = this.viewportTransform;
+    const width = ctx.canvas.width;
+    const height = ctx.canvas.height;
+    const layer = (this.fxLayer ??= document.createElement('canvas'));
+    if (layer.width !== width || layer.height !== height) {
+      layer.width = width;
+      layer.height = height;
+    }
+    const layerCtx = layer.getContext('2d', { willReadFrequently: true });
+    if (!layerCtx) {
+      object.render(ctx);
+      ctx.restore();
+      return;
+    }
+    layerCtx.setTransform(1, 0, 0, 1, 0, 0);
+    layerCtx.clearRect(0, 0, width, height);
+    layerCtx.setTransform(v[0], v[1], v[2], v[3], v[4], v[5]);
+    object.render(layerCtx);
+    // Solo se procesa la caja del objeto (más lo que los efectos pintan fuera).
+    const coords = object.getCoords();
+    const xs = coords.map((point) => point.x * v[0] + point.y * v[2] + v[4]);
+    const ys = coords.map((point) => point.x * v[1] + point.y * v[3] + v[5]);
+    const margin = fxMargin(fx) * Math.abs(v[0]);
+    const x0 = Math.max(0, Math.floor(Math.min(...xs) - margin));
+    const y0 = Math.max(0, Math.floor(Math.min(...ys) - margin));
+    const x1 = Math.min(width, Math.ceil(Math.max(...xs) + margin));
+    const y1 = Math.min(height, Math.ceil(Math.max(...ys) + margin));
+    if (x1 > x0 && y1 > y0) {
+      const image = layerCtx.getImageData(x0, y0, x1 - x0, y1 - y0);
+      applyPixelFx(image, fx, Math.abs(v[0]), { x: v[4] - x0, y: v[5] - y0, width: docWidth * v[0], height: docHeight * v[3] });
+      layerCtx.putImageData(image, x0, y0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(layer, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    }
+    ctx.restore();
+  }
 
   override _renderBackground(ctx: CanvasRenderingContext2D): void {
     if (!this.look) return;

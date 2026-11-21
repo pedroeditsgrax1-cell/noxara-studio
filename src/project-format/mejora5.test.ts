@@ -48,7 +48,7 @@ describe('.noxara con estilos de subtítulo', () => {
     const meta = await createProject(doc);
     const { blob } = await exportProject(meta.id);
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    expect(parseNoxara(bytes).document.schemaVersion).toBe(12);
+    expect(parseNoxara(bytes).document.schemaVersion).toBeGreaterThanOrEqual(12);
     const imported = await importProjectBytes(bytes);
     const copy = (await getDocument(imported.id))?.pages[0]?.objects[0] as TextObject;
     expect(copy.id).not.toBe('subtitulo');

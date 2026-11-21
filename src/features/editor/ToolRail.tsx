@@ -1,5 +1,5 @@
 // Herramientas de inserción. Elementos y Biblioteca abren su panel junto al lienzo.
-import { Circle, FolderOpen, Image, Keyboard, Palette, Shapes, Sparkles, Square, Type, type LucideIcon } from 'lucide-react';
+import { Circle, FolderOpen, Image, Keyboard, Music, Palette, Shapes, Sparkles, Square, Type, type LucideIcon } from 'lucide-react';
 import { t } from '../../i18n/es-MX';
 import { insertShape, insertText } from '../../state/editor/actions';
 import { useEditor, type LeftPanel } from '../../state/editor/store';
@@ -14,11 +14,13 @@ interface ToolProps {
   onClick: () => void;
   disabled?: boolean;
   pressed?: boolean;
+  /** Marca para los recorridos guiados del asistente (mejora, bloque 8). */
+  guide?: string;
 }
 
-function Tool({ icon: Icon, label, onClick, disabled, pressed }: ToolProps) {
+function Tool({ icon: Icon, label, onClick, disabled, pressed, guide }: ToolProps) {
   return (
-    <button type="button" aria-label={label} aria-pressed={pressed} title={label} disabled={disabled} className="tool-button" onClick={onClick}>
+    <button type="button" aria-label={label} aria-pressed={pressed} title={label} disabled={disabled} className="tool-button" onClick={onClick} data-guia={guide}>
       <Icon size={20} aria-hidden />
       <span className="tool-button-label">{label}</span>
     </button>
@@ -31,14 +33,16 @@ export function ToolRail() {
   return (
     <nav
       aria-label={t.editor.tools.label}
+      data-guia="herramientas-editor"
       className="rail flex flex-none flex-row items-center gap-1 overflow-x-auto p-1 md:w-[72px] md:flex-col md:overflow-x-visible md:overflow-y-auto"
     >
       <Tool icon={Square} label={t.editor.tools.rect} disabled={readOnly} onClick={() => insertShape('rect')} />
       <Tool icon={Circle} label={t.editor.tools.ellipse} disabled={readOnly} onClick={() => insertShape('ellipse')} />
-      <Tool icon={Type} label={t.editor.tools.text} disabled={readOnly} onClick={insertText} />
+      <Tool icon={Type} label={t.editor.tools.text} disabled={readOnly} onClick={insertText} guide="texto" />
       <Tool
         icon={Image}
         label={t.editor.tools.image}
+        guide="imagen"
         disabled={readOnly}
         onClick={() => useEditor.setState({ imagePicker: { mode: 'insert' } })}
       />
@@ -56,7 +60,9 @@ export function ToolRail() {
       />
       {/* Mejora, bloque 5: títulos animados y estilos de subtítulo, y el kit de marca. */}
       <Tool icon={Sparkles} label={t.redes.panelTexts} pressed={leftPanel === 'texts'} onClick={() => togglePanel('texts')} />
-      <Tool icon={Palette} label={t.redes.brand.tool} pressed={leftPanel === 'brand'} onClick={() => togglePanel('brand')} />
+      <Tool icon={Palette} label={t.redes.brand.tool} pressed={leftPanel === 'brand'} onClick={() => togglePanel('brand')} guide="marca" />
+      {/* Mejora, bloque 7: música y efectos de sonido propios. */}
+      <Tool icon={Music} label={t.pro.audioTool} pressed={leftPanel === 'audio'} onClick={() => togglePanel('audio')} guide="musica" />
       <div className="md:mt-auto">
         <Tool
           icon={Keyboard}

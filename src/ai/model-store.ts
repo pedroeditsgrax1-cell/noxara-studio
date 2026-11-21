@@ -143,10 +143,12 @@ const MAX_FILE_MODEL = 1024 * 1024 * 1024;
  */
 export async function importModelFile(model: ModelInfo, file: File): Promise<StoredModel> {
   if (!cacheAvailable()) throw new NoxaraError('ai-no-cache');
-  if (!/\.onnx$/i.test(file.name) || file.size < 1024 || file.size > MAX_FILE_MODEL) throw new NoxaraError('ai-bad-model');
-  // Un ONNX es un protobuf que empieza por el campo 1 (versión): el byte 0x08.
+  // Mejora, bloque 7: los archivos de texto del reconocimiento de voz son JSON.
+  const json = /\.json$/i.test(model.fileName);
+  if (!(json ? /\.json$/i : /\.onnx$/i).test(file.name) || file.size < 1024 || file.size > MAX_FILE_MODEL) throw new NoxaraError('ai-bad-model');
+  // Un ONNX es un protobuf que empieza por el campo 1 (versión): el byte 0x08. Un JSON, por «{».
   const head = new Uint8Array(await file.slice(0, 1).arrayBuffer());
-  if (head[0] !== 0x08) throw new NoxaraError('ai-bad-model');
+  if (head[0] !== (json ? 0x7b : 0x08)) throw new NoxaraError('ai-bad-model');
   const hash = await sha256Hex(await file.arrayBuffer());
   await put(model, file, 'file', hash, file.name);
   return (await storedModel(model)) as StoredModel;

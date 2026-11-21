@@ -1,6 +1,8 @@
 // Raíz común a todas las pantallas: datos, avisos y diálogos.
 import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
+import { AssistantHosts } from '../features/assistant/AssistantButton';
+import { UpdateBanner } from '../features/pwa/InstallApp';
 import { startDataSync } from '../state/data';
 import { DialogHost } from '../ui/DialogHost';
 import { TaskProgress } from '../ui/TaskProgress';
@@ -13,9 +15,11 @@ export function Root() {
     <>
       <Outlet />
       <Toasts />
+      <UpdateBanner />
       <TaskProgress />
       <DialogHost />
       <Tooltips />
+      <AssistantHosts />
     </>
   );
 }

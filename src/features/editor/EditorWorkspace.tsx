@@ -1,6 +1,7 @@
 // Distribución del editor a pantalla completa, fuera del marco general de la app.
 import { RotateCcw, X } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { isVideoProject } from '../../core/video/video-mode';
 import { t } from '../../i18n/es-MX';
 import { resetAnimationState, useAnimation } from '../../state/animation';
 import { resetInspector } from '../../state/editor/inspector';
@@ -30,6 +31,8 @@ const LibraryPanel = lazy(() => import('./panels/LibraryPanel'));
 // Mejora, bloque 5: textos listos y kit de marca, también en su propio trozo.
 const TextPresetsPanel = lazy(() => import('./panels/TextPresetsPanel'));
 const BrandPanel = lazy(() => import('../brand/BrandPanel'));
+// Mejora, bloque 7: música y efectos de sonido propios.
+const AudioLibraryPanel = lazy(() => import('../audio/AudioLibraryPanel'));
 // La edición de foto se descarga al abrirla por primera vez.
 const PhotoStage = lazy(() => import('../photo/PhotoStage').then((module) => ({ default: module.PhotoStage })));
 const PhotoPanel = lazy(() => import('../photo/PhotoPanel').then((module) => ({ default: module.PhotoPanel })));
@@ -76,6 +79,7 @@ const LEFT_TITLES: Record<NonNullable<LeftPanel>, string> = {
   library: t.libraryPanel.title,
   texts: t.redes.panelTexts,
   brand: t.redes.brand.title,
+  audio: t.pro.audioTitle,
 };
 
 function LeftDrawer() {
@@ -95,6 +99,7 @@ function LeftDrawer() {
         {panel === 'library' && <LibraryPanel />}
         {panel === 'texts' && <TextPresetsPanel />}
         {panel === 'brand' && <BrandPanel />}
+        {panel === 'audio' && <AudioLibraryPanel />}
       </Suspense>
     </aside>
   );
@@ -131,6 +136,7 @@ function PanelDrawer({ meta }: { meta: ProjectMeta }) {
           open ? 'md:translate-x-0' : 'max-md:hidden md:translate-x-full',
         )}
         data-hoja-panel={open || undefined}
+        data-guia="panel"
       >
         <div className="editor-sheet-head flex items-center justify-end lg:hidden">
           <span aria-hidden className="editor-sheet-grip md:hidden" />
@@ -150,8 +156,33 @@ function PanelDrawer({ meta }: { meta: ProjectMeta }) {
   );
 }
 
+/**
+ * Mejora, bloque 7, «modo video»: al abrir un proyecto de video (formato de video o con clips de
+ * video o audio), la línea de tiempo se abre amplia y, en pantallas anchas, la música y los sonidos
+ * quedan a mano. Solo al abrirlo: después cada quien lo acomoda como quiera.
+ */
+function useVideoMode(projectId: string): void {
+  const ready = useEditor((state) => state.doc?.id === projectId);
+  const done = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || done.current === projectId) return;
+    done.current = projectId;
+    const doc = useEditor.getState().doc;
+    if (!doc || !isVideoProject(doc)) return;
+    const tall = Math.round(window.innerHeight * (window.innerWidth < 768 ? 0.3 : 0.4));
+    useAnimation.setState((state) => ({ open: true, collapsed: false, height: state.height ?? tall, videoMode: true }));
+    if (window.innerWidth >= 1280) useEditor.setState((state) => ({ leftPanel: state.leftPanel ?? 'audio' }));
+    // En desarrollo React monta, desmonta y vuelve a montar: al desmontar se reinicia la línea de
+    // tiempo, así que la marca se quita para volver a abrirla en el segundo montaje.
+    return () => {
+      done.current = null;
+    };
+  }, [ready, projectId]);
+}
+
 export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
   useShortcuts();
+  useVideoMode(meta.id);
   const trashed = meta.trashedAt !== null;
   const saveStatus = useEditor((state) => state.saveStatus);
   const photo = usePhoto((state) => state.target !== null);

@@ -12,7 +12,7 @@ import { defaultChroma, neutralLook } from '../../../core/video/look';
 import { t } from '../../../i18n/es-MX';
 import { useAnimation } from '../../../state/animation';
 import { useEditor } from '../../../state/editor/store';
-import { freezeAtPlayhead, separateAudioOf, setFraming, setFramingCrop, setLook, setReverse, setSpeed } from '../../../state/editor/video';
+import { freezeAtPlayhead, separateAudioOf, setFraming, setFramingCrop, setKeepPitch, setLook, setReverse, setSpeed } from '../../../state/editor/video';
 import { toastErrorText } from '../../../state/toasts';
 import { cn } from '../../../ui/cn';
 import { PhotoSlider } from '../../photo/PhotoSlider';
@@ -57,7 +57,11 @@ export function VideoClipFields({ object, disabled }: { object: VideoObject; dis
               {t.video.reverse}
             </label>
             {object.reverse && <p className="text-xs text-soft">{t.video.reverseNote}</p>}
-            {speed !== 1 && <p className="text-xs text-soft">{t.video.speedNote}</p>}
+            <label className="flex items-center gap-2 text-xs" title={t.video.keepPitchNote}>
+              <input type="checkbox" className="size-4 accent-accent" checked={object.keepPitch !== false} disabled={disabled} onChange={(event) => setKeepPitch(object.id, event.target.checked)} data-conservar-tono="" />
+              {t.video.keepPitch}
+            </label>
+            {speed !== 1 && <p className="text-xs text-soft">{object.keepPitch === false ? t.video.speedNote : t.video.keepPitchNote}</p>}
           </>
         )}
         <div className="grid grid-cols-2 gap-1">

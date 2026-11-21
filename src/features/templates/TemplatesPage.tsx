@@ -59,7 +59,7 @@ export function TemplatesPage() {
           className="max-w-xs"
           onChange={(event) => setParams(event.target.value ? { q: event.target.value } : {}, { replace: true })}
         />
-        <ul aria-label={t.redes.categoryFilter} className="flex flex-wrap gap-1">
+        <ul aria-label={t.redes.categoryFilter} className="flex flex-wrap gap-1" data-guia="categorias-plantillas">
           {filterButton(null, t.common.all)}
           {CATEGORIES.map((value) => filterButton(value, t.redes.categories[value]))}
         </ul>

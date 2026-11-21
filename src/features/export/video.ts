@@ -14,6 +14,7 @@ import {
   gifSize,
   keyframeInterval,
   needsSoftwareEncoder,
+  outOfOrder,
   videoBitrate,
   videoSize,
   webmCandidates,
@@ -74,6 +75,8 @@ export type VideoSupport =
       muxerCodec: string;
       audio: AudioCodec | null;
       hardware: HardwareAcceleration;
+      /** Codificador sin reordenar (Baseline y tiempo real): el de High daba fotogramas B (bloque 6). */
+      realtime?: boolean;
     }
   | { ok: false; reason: 'no-webcodecs' | 'no-h264' | 'no-webm' };
 
@@ -84,6 +87,57 @@ async function supported(config: VideoEncoderConfig): Promise<boolean> {
     return (await VideoEncoder.isConfigSupported(config)).supported === true;
   } catch {
     return false;
+  }
+}
+
+const reorderCache = new Map<string, Promise<boolean>>();
+
+/**
+ * ¿Este codificador entrega los fotogramas fuera de orden? Se codifican 8 fotogramas distintos y
+ * se mira el orden de salida. Se recuerda por configuración (el diálogo pregunta a menudo).
+ */
+function reorders(config: VideoEncoderConfig): Promise<boolean> {
+  const key = JSON.stringify(config);
+  let entry = reorderCache.get(key);
+  if (!entry) {
+    entry = probeReorder(config);
+    reorderCache.set(key, entry);
+  }
+  return entry;
+}
+
+async function probeReorder(config: VideoEncoderConfig): Promise<boolean> {
+  if (typeof OffscreenCanvas === 'undefined') return false;
+  const stamps: number[] = [];
+  const encoder = new VideoEncoder({ output: (chunk) => stamps.push(chunk.timestamp), error: () => undefined });
+  try {
+    encoder.configure(config);
+    const canvas = new OffscreenCanvas(config.width, config.height);
+    const context = canvas.getContext('2d');
+    if (!context) return false;
+    const frameUs = Math.round(1e6 / (config.framerate ?? 30));
+    for (let index = 0; index < 8; index += 1) {
+      // Fotogramas que cambian (franjas que se desplazan): con imágenes iguales no hay nada que reordenar.
+      const pixels = context.createImageData(config.width, config.height);
+      const data = pixels.data;
+      for (let offset = 0; offset < data.length; offset += 4) {
+        const level = ((offset / 4) % config.width) + index * 40;
+        data[offset] = level % 256;
+        data[offset + 1] = (level * 3) % 256;
+        data[offset + 2] = 255 - (level % 256);
+        data[offset + 3] = 255;
+      }
+      context.putImageData(pixels, 0, 0);
+      const frame = new VideoFrame(canvas, { timestamp: index * frameUs, duration: frameUs });
+      encoder.encode(frame, { keyFrame: index === 0 });
+      frame.close();
+    }
+    await encoder.flush();
+    return outOfOrder(stamps);
+  } catch {
+    return false;
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
   }
 }
 
@@ -110,12 +164,17 @@ async function audioFor(container: VideoContainer): Promise<AudioCodec | null> {
 export async function videoSupport(container: VideoContainer, width: number, height: number, fps: number, bitrate: number): Promise<VideoSupport> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return { ok: false, reason: 'no-webcodecs' };
   if (container === 'mp4') {
-    const codec = avcCodec(width, height, fps);
-    const base: VideoEncoderConfig = { codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' } };
     const order: HardwareAcceleration[] = needsSoftwareEncoder(width, height) ? ['prefer-software', 'no-preference'] : ['no-preference'];
-    for (const hardware of order) {
-      if (await supported({ ...base, hardwareAcceleration: hardware })) {
-        return { ok: true, container, codec, video: 'h264', muxerCodec: 'avc', audio: await audioFor(container), hardware };
+    // Primero High (mejor calidad). Si ese codificador reordena los fotogramas (fotogramas B, como
+    // el de Firefox), Constrained Baseline en tiempo real, que no puede hacerlo (bloque 6).
+    for (const baseline of [false, true]) {
+      const codec = avcCodec(width, height, fps, baseline);
+      const base: VideoEncoderConfig = { codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' }, ...(baseline ? { latencyMode: 'realtime' as const } : {}) };
+      for (const hardware of order) {
+        const config = { ...base, hardwareAcceleration: hardware };
+        if (!(await supported(config))) continue;
+        if (!baseline && (await reorders(config))) break;
+        return { ok: true, container, codec, video: 'h264', muxerCodec: 'avc', audio: await audioFor(container), hardware, ...(baseline ? { realtime: true } : {}) };
       }
     }
     return { ok: false, reason: 'no-h264' };
@@ -414,7 +473,7 @@ function encoderConfig(support: Extract<VideoSupport, { ok: true }>, size: { wid
     height: size.height,
     bitrate,
     framerate: fps,
-    latencyMode: 'quality',
+    latencyMode: support.realtime ? 'realtime' : 'quality',
     hardwareAcceleration: support.hardware,
     ...(support.video === 'h264' ? { avc: { format: 'avc' as const } } : {}),
   };
@@ -526,7 +585,20 @@ export async function exportVideo(doc: NoxaraDocument, request: VideoRequest): P
       if (mix && support.audio) await encodeAudio(mix, support.audio, (chunk, meta) => packager.addAudio(chunk, meta), job.signal);
 
       let failure: unknown = null;
-      const encoder = new VideoEncoder({ output: (chunk, meta) => packager.addVideo(chunk, meta), error: (error) => (failure = error) });
+      // Cada fotograma que el empaquetador acepta se cuenta: si rechaza alguno (por ejemplo,
+      // reordenado), el video no se da por bueno (bloque 6: antes Firefox perdía fotogramas sin avisar).
+      let written = 0;
+      const encoder = new VideoEncoder({
+        output: (chunk, meta) => {
+          try {
+            packager.addVideo(chunk, meta);
+            written += 1;
+          } catch (error) {
+            failure ??= new NoxaraError('video-frames-lost');
+          }
+        },
+        error: (error) => (failure = error),
+      });
       const keyEvery = keyframeInterval(request.fps);
       const frameUs = 1e6 / request.fps;
       try {
@@ -542,6 +614,7 @@ export async function exportVideo(doc: NoxaraDocument, request: VideoRequest): P
         updateTask(t.exporting.packing);
         await encoder.flush();
         if (failure) throw failure;
+        if (written !== total) throw new NoxaraError('video-frames-lost');
       } finally {
         if (encoder.state !== 'closed') encoder.close();
       }

@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "NOXARA STUDIO",
+  "short_name": "NOXARA",
+  "description": "Suite creativa local en español: diseño, fotos y video. Tus proyectos se guardan en tu dispositivo.",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["design", "photo", "productivity"],
+  "icons": [
+    { "src": "/marca/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/marca/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/marca/icono-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/marca/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/marca/icono-app.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

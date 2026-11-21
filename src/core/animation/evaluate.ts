@@ -10,7 +10,8 @@ import {
   type ObjectAnimation,
   type Page,
 } from '../document/model';
-import { clipTransitionPoses, transitionLinks } from '../video/clip-transitions';
+import { clipTransitionFrame, transitionLinks } from '../video/clip-transitions';
+import { clipEffectsAt, isEmptyFx, mergeFx, NO_FX, type PixelFx } from '../video/effects';
 import { ease } from './easing';
 
 /** Cómo se ve un objeto en un instante, respecto a como está en el diseño. */
@@ -199,27 +200,57 @@ export function isRestPose(pose: Pose): boolean {
  * su último instante y los dos se mueven o funden según la transición.
  */
 export function pagePoses(page: Page, t: number, context: Omit<EvaluateContext, 'pageDuration'> & { pageDuration?: number }): Map<string, Pose> {
+  return pageFrame(page, t, context).poses;
+}
+
+/** Pose de un objeto con sus efectos de movimiento (sacudida, zoom de impacto; mejora, bloque 7). */
+function posedWithEffects(object: DocumentObject, t: number, full: EvaluateContext, fxOut: Map<string, PixelFx>): Pose {
+  const pose = objectPose(object, t, full);
+  if (!object.effects || object.effects.length === 0) return pose;
+  const start = object.animation?.start ?? 0;
+  const end = Math.min(full.pageDuration, object.animation?.end ?? full.pageDuration);
+  const { motion, fx } = clipEffectsAt(object.effects, t - start, Math.max(0, end - start), full);
+  if (!isEmptyFx(fx)) fxOut.set(object.id, fx);
+  return { ...pose, dx: pose.dx + motion.dx, dy: pose.dy + motion.dy, scale: pose.scale * motion.scale, rotation: pose.rotation + motion.rotation };
+}
+
+/** Lo que el evaluador da en un instante: poses y, para algunos objetos, píxeles que pintar. */
+export interface PageFrame {
+  poses: Map<string, Pose>;
+  /** Efectos de píxeles por objeto de primer nivel (solo los que tienen algo). */
+  looks: Map<string, PixelFx>;
+}
+
+/**
+ * Evaluador único de una página en t (mejora, bloque 7): animaciones, fotogramas clave,
+ * transiciones entre clips y efectos de video. Lo usan la vista previa, la presentación y la
+ * exportación a través de `FrameRenderer`.
+ */
+export function pageFrame(page: Page, t: number, context: Omit<EvaluateContext, 'pageDuration'> & { pageDuration?: number }): PageFrame {
   const full: EvaluateContext = { ...context, pageDuration: context.pageDuration ?? pageDuration(page) };
   const poses = new Map<string, Pose>();
+  const looks = new Map<string, PixelFx>();
   for (const object of page.objects) {
-    if (!object.animation) continue;
-    poses.set(object.id, objectPose(object, t, full));
+    if (!object.animation && !(object.effects && object.effects.length > 0)) continue;
+    poses.set(object.id, posedWithEffects(object, t, full, looks));
   }
   for (const link of transitionLinks(page)) {
     if (t < link.start || t >= link.start + link.duration) continue;
     const incoming = page.objects.find((object) => object.id === link.to);
     const outgoing = page.objects.find((object) => object.id === link.from);
     if (!incoming || !outgoing) continue;
-    const looks = clipTransitionPoses(link.type, (t - link.start) / link.duration, full.pageWidth, full.reducedMotion);
-    poses.set(incoming.id, compose(objectPose(incoming, t, full), looks.incoming));
-    poses.set(outgoing.id, compose(objectPose(outgoing, link.start - 1, full), looks.outgoing));
+    const frame = clipTransitionFrame(link.type, (t - link.start) / link.duration, full.pageWidth, full.pageHeight, full.reducedMotion);
+    poses.set(incoming.id, compose(posedWithEffects(incoming, t, full, looks), frame.incoming));
+    poses.set(outgoing.id, compose(posedWithEffects(outgoing, link.start - 1, full, looks), frame.outgoing));
+    if (frame.incomingFx) looks.set(incoming.id, mergeFx(looks.get(incoming.id) ?? { ...NO_FX }, frame.incomingFx));
+    if (frame.outgoingFx) looks.set(outgoing.id, mergeFx(looks.get(outgoing.id) ?? { ...NO_FX }, frame.outgoingFx));
   }
-  return poses;
+  return { poses, looks };
 }
 
 /** ¿Cambia la página con el tiempo? (objetos animados o vídeos). */
 export function pageIsAnimated(page: Page): boolean {
-  return page.objects.some((object) => Boolean(object.animation) || object.type === 'video' || (object.type === 'group' && groupHasVideo(object.children)));
+  return page.objects.some((object) => Boolean(object.animation) || Boolean(object.effects?.length) || object.type === 'video' || (object.type === 'group' && groupHasVideo(object.children)));
 }
 
 function groupHasVideo(objects: readonly DocumentObject[]): boolean {

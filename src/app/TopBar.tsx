@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AssistantButton } from '../features/assistant/AssistantButton';
 import { OpenProjectButton } from '../features/projects/OpenProjectButton';
 import { ThemeGear } from '../features/themes/ThemeGear';
 import { t } from '../i18n/es-MX';
@@ -16,11 +17,12 @@ export function TopBar() {
       </Link>
       <GlobalSearch />
       <div className="ml-auto flex flex-none items-center gap-2">
+        <AssistantButton className="text-muted hover:text-content" />
         <ThemeGear className="px-1.5 text-muted hover:text-content" labelClassName="hidden text-sm lg:inline" />
         <div className="hidden sm:block">
           <OpenProjectButton />
         </div>
-        <ButtonLink variant="primary" to={paths.create} aria-label={t.top.create} className="px-3! sm:px-5!">
+        <ButtonLink variant="primary" to={paths.create} aria-label={t.top.create} className="px-3! sm:px-5!" data-guia="crear">
           <Plus size={16} aria-hidden />
           <span className="hidden sm:inline">{t.top.create}</span>
         </ButtonLink>

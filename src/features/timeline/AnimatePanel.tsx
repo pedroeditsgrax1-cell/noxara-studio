@@ -4,7 +4,7 @@ import { CopyCheck, Diamond, Music, Play, Plus, SlidersHorizontal, Trash2, Uploa
 import { resolveAudioTracks } from '../../core/video/audio-tracks';
 import { speedOf } from '../../core/video/clip-media';
 import { previousClip, resolveTracks } from '../../core/video/tracks';
-import { moveAudioTo, moveClipTo, patchAudio, setAudioClipSpeed, setTransition } from '../../state/editor/video';
+import { moveAudioTo, moveClipTo, patchAudio, setAudioClipKeepPitch, setAudioClipSpeed, setTransition } from '../../state/editor/video';
 import { useRef, useState } from 'react';
 import { isAudioMime } from '../../core/assets/types';
 import { emphasisEffect, motionEffect } from '../../core/animation/edit';
@@ -48,6 +48,7 @@ import { toastError } from '../../state/toasts';
 import { importFiles } from '../library/actions';
 import { NumberField, PanelSection, RangeField, SmallSelect } from '../editor/panels/fields';
 import { playFromStart } from './controller';
+import { AudioProFields, ClipEffectsSection, KeyPresetButtons } from './ProFields';
 
 const seconds = (ms: number) => ms / 1000;
 
@@ -198,6 +199,7 @@ function KeyframeFields({ object, animation, disabled }: { object: DocumentObjec
   return (
     <PanelSection title={t.animation.keyframes}>
       <p className="mb-2 text-xs text-soft">{t.animation.keyframesHint}</p>
+      <KeyPresetButtons object={object} disabled={disabled} />
       <button type="button" className="panel-action w-full" disabled={disabled} onClick={() => addKeyframeAtPlayhead(object.id)} data-anadir-fotograma="">
         <Plus size={15} aria-hidden />
         {t.animation.addKeyframe(formatTime(time))}
@@ -324,6 +326,7 @@ function ObjectAnimationFields({ object, disabled }: { object: DocumentObject; d
         </button>
       </div>
       <ClipSection object={object} disabled={disabled} />
+      <ClipEffectsSection object={object} disabled={disabled} />
       <MotionFields object={object} which="enter" effect={animation.enter} disabled={disabled} />
       <EmphasisFields object={object} animation={animation} disabled={disabled} />
       <MotionFields object={object} which="exit" effect={animation.exit} disabled={disabled} />
@@ -376,6 +379,12 @@ function ClipFields({ clip, disabled }: { clip: AudioClip; disabled: boolean }) 
           <input type="checkbox" className="size-4 accent-accent" checked={Boolean(clip.reverse)} disabled={disabled} onChange={(event) => patchAudio(clip.id, { reverse: event.target.checked })} />
           {t.video.reverse}
         </label>
+        <label className="col-span-2 flex items-center gap-2 text-xs" title={t.video.keepPitchNote}>
+          <input type="checkbox" className="size-4 accent-accent" checked={clip.keepPitch !== false} disabled={disabled} onChange={(event) => setAudioClipKeepPitch(clip.id, event.target.checked)} data-conservar-tono-audio="" />
+          {t.video.keepPitch}
+        </label>
+        {speedOf(clip) !== 1 && <p className="col-span-2 text-xs text-soft">{clip.keepPitch === false ? t.video.speedNote : t.video.keepPitchNote}</p>}
+        <AudioProFields clip={clip} disabled={disabled} />
         <button type="button" className="panel-action col-span-2" disabled={disabled} onClick={() => deleteAudioClip(clip.id)}>
           <Trash2 size={15} aria-hidden />
           {t.animation.removeClip}

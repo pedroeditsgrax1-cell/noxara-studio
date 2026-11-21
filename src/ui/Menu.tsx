@@ -14,12 +14,14 @@ interface MenuProps {
   items: MenuItem[];
   trigger: ReactNode;
   triggerClassName?: string;
+  /** Marca para los recorridos guiados del asistente (mejora, bloque 8). */
+  guide?: string;
 }
 
 const MENU_WIDTH = 240;
 const GAP = 4;
 
-export function Menu({ label, items, trigger, triggerClassName }: MenuProps) {
+export function Menu({ label, items, trigger, triggerClassName, guide }: MenuProps) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -85,6 +87,7 @@ export function Menu({ label, items, trigger, triggerClassName }: MenuProps) {
         aria-controls={open ? id : undefined}
         className={cn('inline-flex items-center justify-center', triggerClassName)}
         onClick={() => setOpen((value) => !value)}
+        data-guia={guide}
       >
         {trigger}
       </button>

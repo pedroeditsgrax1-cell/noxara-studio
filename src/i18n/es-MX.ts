@@ -3,6 +3,8 @@ import type { AssetCategory } from '../core/assets/types';
 import type { DesignKind } from '../core/document/model';
 import type { ErrorCode } from '../core/errors';
 import { redes } from './redes.es-MX';
+import { pro } from './pro.es-MX';
+import { asistente } from './asistente.es-MX';
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
@@ -54,6 +56,12 @@ const errors: Record<ErrorCode, string> = {
     'Ese archivo no es un modelo de recorte compatible. Debe tener una sola entrada de imagen de 1 × 3 × 1024 × 1024 y devolver una máscara de 1024 × 1024.',
   'matte-empty': 'El modelo no encontró un sujeto claro en esta foto. Prueba con otra o pinta la máscara a mano.',
   'matte-cancelled': 'Proceso cancelado. La foto no cambió.',
+  'ai-bad-speech-model':
+    'Esos archivos no son el modelo de reconocimiento de voz esperado (codificador y decodificador de Whisper en ONNX, con su vocabulario y configuración). Vuelve a descargarlo.',
+  'speech-cancelled': 'Subtítulos cancelados. No se añadió nada.',
+  'speech-no-audio': 'Esta página no tiene sonido que escuchar: añade un video con sonido o un audio con voz.',
+  'moments-no-video': 'Para recomendar momentos hace falta un clip de video en esta página.',
+  'music-failed': 'No se pudo crear el sonido. Cierra otras pestañas e inténtalo de nuevo.',
   'matte-failed': 'No se pudo quitar el fondo. Cierra otras pestañas e inténtalo de nuevo.',
   'matte-svg': 'Los SVG son dibujos vectoriales: su fondo ya se puede quitar o cambiar en el editor, sin IA.',
   'expand-cancelled': 'Expansión cancelada. No cambió nada.',
@@ -71,6 +79,7 @@ const errors: Record<ErrorCode, string> = {
   'audio-unreadable': 'Tu navegador no pudo leer el sonido de este archivo.',
   'video-export-failed': 'No se pudo crear el video. Prueba con menos resolución o menos fotogramas por segundo, o cierra otras pestañas.',
   'video-codec-unsupported': 'Este navegador no puede codificar video MP4 (H.264). Prueba con Chrome, Edge o Brave actualizados.',
+  'video-frames-lost': 'El codificador de este navegador perdió fotogramas y el video saldría incompleto, así que no se guardó. Prueba a exportar en WebM o usa Chrome o Edge.',
   'gif-failed': 'No se pudo crear el GIF. Prueba con un tamaño menor o menos fotogramas por segundo.',
   'audio-limit': 'Un diseño admite hasta 200 clips de audio y 50 pistas de audio.',
 };
@@ -1087,7 +1096,9 @@ export const t = {
     cannotSplit: 'Pon el cabezal dentro del clip (a más de 0.1 s de sus bordes) para cortarlo.',
     speed: 'Velocidad',
     speedValue: (value: number) => `${String(value)}x`,
-    speedNote: 'El sonido cambia de tono con la velocidad.',
+    speedNote: 'El sonido cambia de tono con la velocidad (más agudo al acelerar, más grave al frenar).',
+    keepPitch: 'Conservar el tono',
+    keepPitchNote: 'La voz y la música suenan con su tono de siempre a cualquier velocidad.',
     reverse: 'Al revés',
     reverseBadge: 'al revés',
     reverseNote: 'Al revés: en la vista previa puede ir a saltos (el navegador no reproduce video hacia atrás y se busca cada fotograma); en el video exportado va fluido.',
@@ -1111,7 +1122,22 @@ export const t = {
     transitionDuration: 'Duración de la transición',
     transitionHint: (name: string) => `Funde o mueve este clip sobre «${name}», que se queda quieto en su último instante mientras dura.`,
     needAdjacent: 'Para usar una transición, pega este clip justo detrás de otro en la misma pista.',
-    transitions: { fade: 'Fundido cruzado', dip: 'Fundido pasando por el fondo', slide: 'Deslizar', push: 'Empujar', zoom: 'Acercar' },
+    transitions: {
+      fade: 'Fundido cruzado',
+      dip: 'Fundido pasando por el fondo',
+      slide: 'Deslizar',
+      push: 'Empujar',
+      zoom: 'Acercar',
+      'wipe-left': 'Barrido hacia la izquierda',
+      'wipe-right': 'Barrido hacia la derecha',
+      'wipe-up': 'Barrido hacia arriba',
+      'wipe-down': 'Barrido hacia abajo',
+      spin: 'Giro',
+      blur: 'Desenfoque',
+      flash: 'Destello',
+      'zoom-in': 'Zoom rápido',
+      bounce: 'Deslizar con rebote',
+    },
     seconds: (value: number) => `${value} s`,
     framing: 'Encuadre en la página',
     framings: { free: 'Libre (como en el diseño)', fit: 'Encajar', fill: 'Llenar', crop: 'Recortar', blur: 'Fondo desenfocado' },
@@ -1280,6 +1306,8 @@ export const t = {
     gifHeavy: 'Es un GIF pesado: baja el tamaño o los fotogramas por segundo si lo vas a enviar.',
     withAudio: 'Lleva sonido (AAC).',
     withAudioOpus: 'Lleva sonido (Opus).',
+    withAudioOpusMp4:
+      'Lleva sonido en Opus (este navegador no codifica AAC): algunos reproductores, como los de Apple, pueden no reproducir el sonido. Prueba WebM o usa Chrome o Edge.',
     noAudio: 'Sin sonido: el diseño no tiene audio ni videos con sonido en estas páginas.',
     gifNoAudio: 'Un GIF nunca lleva sonido.',
     stillNote: 'Las animaciones no salen en PNG ni PDF: se ve el diseño quieto, y los videos con su primer fotograma.',
@@ -2218,7 +2246,7 @@ export const t = {
     emptyTrashDisabled: 'No hay nada que vaciar',
     about: 'Acerca de',
     version: (version: string) => `Versión ${version}`,
-    aboutBody: 'Ningún dato sale de tu computadora.',
+    aboutBody: 'Tus proyectos no salen de tu computadora. Solo se envía lo que tú mandes desde el buzón de quejas y sugerencias.',
   },
   desktop: {
     title: 'App para Windows',
@@ -2228,6 +2256,16 @@ export const t = {
     smartScreen:
       'Windows puede mostrar “Windows protegió tu PC” porque el instalador no tiene firma digital: pulsa “Más información” y “Ejecutar de todas formas”.',
     releases: 'Ver versiones',
+  },
+  pwa: {
+    install: 'Instalar app',
+    installDetail: 'Abre en su propia ventana y funciona sin conexión',
+    iosTitle: 'Instalar en iPhone o iPad',
+    iosSteps: 'En Safari, toca Compartir (el cuadrado con la flecha hacia arriba) y elige «Añadir a pantalla de inicio».',
+    updateReady: 'Hay una versión nueva',
+    updateAction: 'Actualizar',
+    updateDetail: 'Tus proyectos se quedan como están.',
+    updateLater: 'Ahora no',
   },
   notFound: {
     title: 'Esta página no existe',
@@ -2246,4 +2284,8 @@ export const t = {
   unexpectedError: 'Algo salió mal. Inténtalo de nuevo.',
   /** Mejora, bloque 5: herramientas para redes. */
   redes,
+  /** Mejora, bloque 7: video profesional. */
+  pro,
+  /** Mejora, bloque 8: asistente y buzón de quejas y sugerencias. */
+  asistente,
 };

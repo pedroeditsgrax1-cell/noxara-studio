@@ -43,6 +43,11 @@ export type ErrorCode =
   | 'ai-bad-matte-model'
   | 'matte-empty'
   | 'matte-cancelled'
+  | 'ai-bad-speech-model'
+  | 'speech-cancelled'
+  | 'speech-no-audio'
+  | 'moments-no-video'
+  | 'music-failed'
   | 'matte-failed'
   | 'matte-svg'
   | 'expand-cancelled'
@@ -59,6 +64,7 @@ export type ErrorCode =
   | 'audio-unreadable'
   | 'video-export-failed'
   | 'video-codec-unsupported'
+  | 'video-frames-lost'
   | 'gif-failed'
   | 'audio-limit';
 

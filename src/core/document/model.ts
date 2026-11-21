@@ -19,7 +19,18 @@ export type { PhotoEdit } from '../photo/types';
 // `post` (publicación vertical 4:5). Nada más cambia: lo guardado se ve igual.
 // v12 (mejora, bloque 5): los textos pueden llevar caja de fondo (`box`) y palabras resaltadas
 // (`highlight`), para los estilos de subtítulo. Opcionales: lo guardado se ve igual.
-export const DOCUMENT_SCHEMA_VERSION = 12;
+// v13 (mejora, bloque 6): los clips de video y de audio pueden llevar `keepPitch: false` para que
+// el tono cambie con la velocidad. Sin el campo el tono se conserva (también en lo ya guardado).
+// v14 (mejora, bloque 7): efectos de video por clip (`effects`), más transiciones entre clips,
+// golpes (`beats`) y «bajar con la voz» (`duck`) en los clips de audio, y el nivel del ducking
+// del documento (`duckLevel`). Todo opcional: lo guardado se ve y suena igual.
+export const DOCUMENT_SCHEMA_VERSION = 14;
+
+/** Esquema desde el que existen los efectos por clip, las transiciones nuevas, los golpes y el ducking. */
+export const PRO_VIDEO_SINCE = 14;
+
+/** Esquema desde el que un clip puede llevar `keepPitch`. */
+export const KEEP_PITCH_SINCE = 13;
 
 /** Esquema desde el que existen los tipos `video` y `post`. */
 export const VIDEO_KINDS_SINCE = 11;
@@ -84,6 +95,8 @@ export interface BaseObject {
   track?: string;
   /** Transición desde el clip anterior de la misma pista, si está pegado a él (esquema 10). */
   transition?: ClipTransition | null;
+  /** Efectos de video del clip (esquema 14), en el orden en que se aplican. */
+  effects?: ClipEffect[];
 }
 
 // ---- Edición de video por pistas (esquema 10) ----
@@ -109,8 +122,51 @@ export interface AudioTrack {
   locked: boolean;
 }
 
-export const CLIP_TRANSITIONS = ['fade', 'dip', 'slide', 'push', 'zoom'] as const;
+export const CLIP_TRANSITIONS = [
+  'fade',
+  'dip',
+  'slide',
+  'push',
+  'zoom',
+  // Mejora, bloque 7 (esquema 14).
+  'wipe-left',
+  'wipe-right',
+  'wipe-up',
+  'wipe-down',
+  'spin',
+  'blur',
+  'flash',
+  'zoom-in',
+  'bounce',
+] as const;
 export type ClipTransitionType = (typeof CLIP_TRANSITIONS)[number];
+/** Las que existían antes del esquema 14. */
+export const LEGACY_CLIP_TRANSITIONS: readonly ClipTransitionType[] = ['fade', 'dip', 'slide', 'push', 'zoom'];
+
+/**
+ * Efectos de video por clip (mejora, bloque 7). Los de movimiento (sacudida, zoom de impacto) los
+ * aplica el evaluador como pose; los demás se pintan sobre los píxeles del clip
+ * (`core/video/fx-pixels.ts`). Iguales en la vista previa, la presentación y lo exportado.
+ */
+export const CLIP_EFFECTS = ['shake', 'impact', 'flash', 'glitch', 'rgb', 'vhs', 'motion-blur', 'vignette', 'grain', 'bw', 'slowmo'] as const;
+export type ClipEffectType = (typeof CLIP_EFFECTS)[number];
+export const MAX_CLIP_EFFECTS = 12;
+
+export interface ClipEffect {
+  type: ClipEffectType;
+  /** De 0 a 100. */
+  intensity: number;
+  /** Milisegundos desde el inicio del clip en que empieza. */
+  start: number;
+  /** Milisegundos que dura; `null` es hasta el final del clip. */
+  duration: number | null;
+}
+
+/** Golpes de un clip de audio: como mucho, estos (ms del archivo). */
+export const MAX_BEATS = 4000;
+/** Nivel de la música mientras hay voz (fracción del volumen) si el documento no dice otro. */
+export const DEFAULT_DUCK_LEVEL = 0.3;
+export const MIN_DUCK_LEVEL = 0.05;
 
 export interface ClipTransition {
   type: ClipTransitionType;
@@ -413,6 +469,8 @@ export interface VideoObject extends BaseObject {
   speed?: number;
   /** Se ve de atrás hacia adelante (del final del recorte al inicio). */
   reverse?: boolean;
+  /** Esquema 13. Con otra velocidad, el sonido conserva su tono; sin el campo, sí. `false` lo cambia con la velocidad. */
+  keepPitch?: boolean;
   /** Fotograma congelado: milisegundos del archivo que se ven todo el clip (sin sonido). */
   freezeAt?: number | null;
   framing?: ClipFraming | null;
@@ -513,11 +571,17 @@ export interface AudioClip {
   /** Milisegundos de fundido al empezar y al terminar. */
   fadeIn: number;
   fadeOut: number;
-  /** Esquema 10: pista de audio, velocidad (cambia también el tono), al revés y silencio. */
+  /** Esquema 10: pista de audio, velocidad, al revés y silencio. */
   track?: string;
   speed?: number;
   reverse?: boolean;
   muted?: boolean;
+  /** Esquema 13. Con otra velocidad, conserva el tono; sin el campo, sí. `false` lo cambia con la velocidad. */
+  keepPitch?: boolean;
+  /** Esquema 14. Golpes del sonido en milisegundos del archivo, ordenados (música propia o detectados). */
+  beats?: number[];
+  /** Esquema 14. Es música: baja sola mientras suena la voz (ducking). */
+  duck?: boolean;
 }
 
 export function pageDuration(page: Pick<Page, 'duration'>): number {
@@ -541,6 +605,8 @@ export interface NoxaraDocument {
   audio?: AudioClip[];
   /** Pistas de audio de la línea de tiempo (esquema 10), de arriba hacia abajo. */
   audioTracks?: AudioTrack[];
+  /** Esquema 14. Volumen de la música marcada con `duck` mientras hay voz (0.05–1). Sin el campo, 0.3. */
+  duckLevel?: number;
   createdAt: number;
   updatedAt: number;
 }

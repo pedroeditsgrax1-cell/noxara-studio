@@ -10,6 +10,7 @@ import { ButtonLink } from '../../ui/Button';
 import { useBusy, usePageTitle } from '../../ui/hooks';
 import { DownloadWindowsDetail, DownloadWindowsLink } from '../desktop/DownloadWindows';
 import { AssetImage } from '../library/AssetImage';
+import { InstallAppButton } from '../pwa/InstallApp';
 import { activeProjects, recentProjects } from '../projects/filtering';
 import { OpenProjectButton } from '../projects/OpenProjectButton';
 import { createFromPreset, presetDetail, presetLabel } from '../projects/presets';
@@ -58,6 +59,7 @@ function Hero() {
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
           <DownloadWindowsLink className="min-h-9 border-on-rail! px-3 text-on-rail! hover:border-rail-soft!" />
           <DownloadWindowsDetail />
+          <InstallAppButton className="min-h-9 border-on-rail! px-3 text-on-rail! hover:border-rail-soft!" />
         </div>
       </div>
       {/* El logo es vectorial y sin fondo: se pone directamente sobre el degradado. */}
@@ -72,7 +74,7 @@ function Formats() {
   const navigate = useNavigate();
   const [busy, run] = useBusy();
   return (
-    <section className="border-t border-line py-8">
+    <section className="border-t border-line py-8" data-guia="formatos">
       <SectionHead title={t.home.formats} to={paths.create} linkLabel={t.home.allFormats} />
       <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:px-0">
         {HOME_PRESETS.map((preset) => (

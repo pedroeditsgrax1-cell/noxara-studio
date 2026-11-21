@@ -3,8 +3,10 @@
 // deshacer, se guarda en IndexedDB y viaja en el .noxara.
 import { pageOffsets } from '../../core/animation/timeline';
 import { cleanClip } from '../../core/animation/audio-edit';
+import { cleanEffect } from '../../core/video/effects';
 import {
   MAX_AUDIO_CLIPS,
+  MAX_CLIP_EFFECTS,
   MAX_PAGE_MS,
   MIN_PAGE_MS,
   assetRef,
@@ -12,6 +14,7 @@ import {
   type AudioClip,
   type BaseObject,
   type ClipFraming,
+  type ClipEffect,
   type ClipLook,
   type ClipTransition,
   type DocumentObject,
@@ -38,6 +41,8 @@ import {
   removeAudioTrack,
   resolveAudioTracks,
   separateAudio,
+  setAudioKeepPitch,
+  withKeepPitch,
   setAudioSpeed,
   splitAudio,
   trimAudio,
@@ -179,6 +184,16 @@ export function setSpeed(id: string, speed: number): void {
 
 export function setReverse(id: string, reverse: boolean): void {
   commitPage((page) => finishEdit(page, { ...page, objects: page.objects.map((object) => (object.id === id && object.type === 'video' ? { ...object, reverse } : object)) }));
+}
+
+/** «Conservar el tono» de un clip de video (bloque 6). Un paso de deshacer. */
+export function setKeepPitch(id: string, keep: boolean): void {
+  commitPage((page) => ({ ...page, objects: page.objects.map((object) => (object.id === id && object.type === 'video' ? withKeepPitch(object, keep) : object)) }));
+}
+
+/** «Conservar el tono» de un clip de audio del diseño (bloque 6). Un paso de deshacer. */
+export function setAudioClipKeepPitch(id: string, keep: boolean): void {
+  commitDoc((doc) => setAudioKeepPitch(doc, id, keep));
 }
 
 export function setClipMuted(id: string, muted: boolean): void {
@@ -420,12 +435,12 @@ function audioAppendStart(doc: NoxaraDocument): number {
 }
 
 /** Un audio en el diseño en `start` (ms del diseño), en la primera pista de audio con sitio. */
-export function addAudioAt(asset: AssetRecord, start: number, trackId: string | null, append = false): void {
+export function addAudioAt(asset: AssetRecord, start: number, trackId: string | null, append = false, extra: Partial<Pick<AudioClip, 'beats' | 'duck' | 'fadeIn' | 'fadeOut' | 'volume'>> = {}): string | null {
   const current = fresh();
-  if (!current) return;
+  if (!current) return null;
   if ((current.doc.audio ?? []).length >= MAX_AUDIO_CLIPS) {
     toastErrorText(t.errors['audio-limit']);
-    return;
+    return null;
   }
   const base = normalizeAudio(current.doc);
   const sourceDuration = Math.max(100, Math.round(asset.duration ?? 1000));
@@ -442,7 +457,7 @@ export function addAudioAt(asset: AssetRecord, start: number, trackId: string | 
     targetId = newId();
     audioTracks = [...audioTracks, { id: targetId, name: '', muted: false, locked: false }];
   }
-  const clip = cleanClip({ id: newId(), name: asset.name, src: assetRef(asset.id), start: Math.round(start), trimStart: 0, length, sourceDuration, volume: 1, fadeIn: 0, fadeOut: 0, track: targetId });
+  const clip = cleanClip({ id: newId(), name: asset.name, src: assetRef(asset.id), start: Math.round(start), trimStart: 0, length, sourceDuration, volume: 1, fadeIn: 0, fadeOut: 0, track: targetId, ...extra });
   let next: NoxaraDocument = { ...base, audioTracks, audio: [...(base.audio ?? []), clip] };
   // Si cae encima de otro clip de esa pista, va al hueco libre más cercano.
   next = moveAudio(next, clip.id, clip.start, targetId);
@@ -450,6 +465,7 @@ export function addAudioAt(asset: AssetRecord, start: number, trackId: string | 
   useAnimation.setState({ audioClip: clip.id, open: true });
   useEditor.setState({ selection: [] });
   toastSuccess(t.animation.audioAdded(asset.name));
+  return clip.id;
 }
 
 function textAt(text: string, page: { width: number; height: number }): TextObject {
@@ -629,4 +645,70 @@ export function applySubtitleStyle(id: string): void {
     }),
   }));
   toastSuccess(t.video.styleApplied);
+}
+
+// ---- Mejora, bloque 7: efectos por clip y subtítulos automáticos ----
+
+/** Cambia los efectos de video de un clip (un paso de deshacer; `key` junta los de un deslizador). */
+export function setClipEffects(id: string, effects: readonly ClipEffect[], key?: StepKey): void {
+  commitPage(
+    (page) => ({
+      ...page,
+      objects: page.objects.map((object) => {
+        if (object.id !== id) return object;
+        const { effects: _old, ...rest } = object;
+        return (effects.length > 0 ? { ...rest, effects: effects.slice(0, MAX_CLIP_EFFECTS).map(cleanEffect) } : rest) as DocumentObject;
+      }),
+    }),
+    key,
+  );
+}
+
+/** Un subtítulo listo para poner: tiempos de la página y, si se resalta, qué palabra. */
+export interface CaptionCue {
+  start: number;
+  end: number;
+  text: string;
+  /** Palabra resaltada (estilo «palabra resaltada»). */
+  word?: number;
+}
+
+/**
+ * Pone subtítulos automáticos en la pista de subtítulos (un paso de deshacer). Con `replace` se
+ * quitan antes los que había. Con palabras resaltadas, todos llevan el estilo «palabra resaltada»
+ * y cada uno marca la palabra que se dice.
+ */
+export function addCaptions(cues: readonly CaptionCue[], replace: boolean): number {
+  const current = fresh();
+  if (!current || cues.length === 0) return 0;
+  let page = normalizeTracks(current.page);
+  if (replace) {
+    const old = new Set(subtitleCues(page).map((cue) => cue.id));
+    page = { ...page, objects: page.objects.filter((object) => !old.has(object.id)) };
+  }
+  let trackId = subtitleTrackId(page);
+  if (!trackId) {
+    trackId = newId();
+    page = addTrack(page, { id: trackId, kind: 'text', name: '', subtitles: true });
+  }
+  const fontSize = subtitleFontSize(current.doc);
+  const highlighted = cues.some((cue) => cue.word !== undefined);
+  let added = 0;
+  for (const cue of cues) {
+    let object: TextObject = { ...subtitleText(baseObject(t.video.subtitleName), cue.text, current.doc), fontSize };
+    if (highlighted) {
+      // Estilo «palabra resaltada» (su color sale del estilo listo) con la palabra que se dice.
+      const patch = subtitleStylePatch('resaltada', object, current.doc);
+      const highlight = patch.highlight ? { ...patch.highlight, words: cue.word === undefined ? [] : [cue.word] } : null;
+      object = { ...object, ...patch, highlight } as TextObject;
+    }
+    object = measured(object);
+    const zone = safeZone(current.doc);
+    if (zone) object = { ...object, y: Math.max(zone.top, Math.min(object.y, zone.bottom - object.height)) };
+    const before = page;
+    page = placeClip(page, object, cue.start, Math.max(100, cue.end - cue.start), { trackId, newTrackId: newId(), subtitles: true });
+    if (page !== before) added += 1;
+  }
+  applyDocument(withPage(current.doc, page));
+  return added;
 }

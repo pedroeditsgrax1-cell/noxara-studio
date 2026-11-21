@@ -558,7 +558,9 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
                   : videoReady?.ok && !videoReady.audio
                     ? t.exporting.noAudioCodec
                     : videoReady?.ok && videoReady.audio === 'opus'
-                      ? t.exporting.withAudioOpus
+                      ? videoReady.container === 'mp4'
+                        ? t.exporting.withAudioOpusMp4
+                        : t.exporting.withAudioOpus
                       : t.exporting.withAudio}
               </p>
             )}

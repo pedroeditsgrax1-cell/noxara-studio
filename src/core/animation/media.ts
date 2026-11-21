@@ -1,7 +1,9 @@
 // Tiempos de vídeo y de audio, y mezcla del sonido. Puro: el navegador solo decodifica los
 // archivos y reproduce o codifica lo que sale de aquí.
-import { pageDuration, type AudioClip, type DocumentObject, type NoxaraDocument, type VideoObject } from '../document/model';
+import { DEFAULT_DUCK_LEVEL, pageDuration, type AudioClip, type DocumentObject, type NoxaraDocument, type VideoObject } from '../document/model';
+import { duckAt, duckingFor } from '../audio/ducking';
 import { isFrozen, mediaAtLocal, mediaSpan, speedOf } from '../video/clip-media';
+import { stretchChannels } from './stretch';
 import { pageOffsets, type Timeline } from './timeline';
 
 export { HOLD_MARGIN_MS } from '../video/clip-media';
@@ -43,9 +45,26 @@ export interface PlayItem {
   /** Si es un trozo recortado de una pista más larga: dónde empieza dentro de ella y cuánto dura la pista. Los fundidos son de la pista entera. */
   clipOffset: number;
   clipLength: number;
-  /** Velocidad (también cambia el tono). Sin el campo, 1. */
+  /** Velocidad. Sin el campo, 1. El tono se conserva salvo con `shiftPitch` (bloque 6). */
   rate?: number;
   reverse?: boolean;
+  /** Con otra velocidad, el tono sube o baja con ella (clip con «Conservar el tono» desactivado). */
+  shiftPitch?: boolean;
+  /** Mejora, bloque 7: es música y baja a este nivel (fracción) mientras suena la voz. */
+  duck?: number;
+}
+
+/**
+ * El trozo se lee directo del archivo: a velocidad 1, o con el tono cambiado por la velocidad.
+ * Si no, se estira conservando el tono (`stretchedItem`).
+ */
+export function readsDirect(item: PlayItem): boolean {
+  return (item.rate ?? 1) === 1 || Boolean(item.shiftPitch);
+}
+
+/** `shiftPitch` del trozo según su clip: solo con otra velocidad y la opción desactivada. */
+function pitchField(rate: number, keepPitch: boolean | undefined): { shiftPitch?: true } {
+  return rate !== 1 && keepPitch === false ? { shiftPitch: true } : {};
 }
 
 /** Volumen de un trozo a `t` ms de su inicio, con los fundidos de su pista. */
@@ -64,7 +83,7 @@ export function itemSourceTime(item: PlayItem, t: number): number {
   return item.reverse ? item.trimStart + (item.length - t) * rate : item.trimStart + t * rate;
 }
 
-function clipItem(clip: AudioClip): PlayItem {
+function clipItem(clip: AudioClip, duckLevel: number): PlayItem {
   const rate = speedOf(clip);
   return {
     src: clip.src,
@@ -78,6 +97,8 @@ function clipItem(clip: AudioClip): PlayItem {
     clipLength: clip.length,
     ...(rate !== 1 ? { rate } : {}),
     ...(clip.reverse ? { reverse: true } : {}),
+    ...pitchField(rate, clip.keepPitch),
+    ...(clip.duck ? { duck: duckLevel } : {}),
   };
 }
 
@@ -114,6 +135,7 @@ export function pageVideoItems(page: { objects: readonly DocumentObject[]; durat
         clipLength: piece,
         ...(rate !== 1 ? { rate } : {}),
         ...(video.reverse ? { reverse: true } : {}),
+        ...pitchField(rate, video.keepPitch),
       });
       if (!video.loop) break;
       at += length;
@@ -123,10 +145,11 @@ export function pageVideoItems(page: { objects: readonly DocumentObject[]; durat
 }
 
 /** Todo lo que suena en el diseño entero, en milisegundos del diseño. */
-export function documentAudioItems(doc: Pick<NoxaraDocument, 'pages' | 'audio' | 'audioTracks'>): PlayItem[] {
+export function documentAudioItems(doc: Pick<NoxaraDocument, 'pages' | 'audio' | 'audioTracks' | 'duckLevel'>): PlayItem[] {
   const offsets = pageOffsets(doc);
   const muted = new Set((doc.audioTracks ?? []).filter((track) => track.muted).map((track) => track.id));
-  const items = (doc.audio ?? []).filter((clip) => !clip.muted && !(clip.track && muted.has(clip.track))).map(clipItem);
+  const level = doc.duckLevel ?? DEFAULT_DUCK_LEVEL;
+  const items = (doc.audio ?? []).filter((clip) => !clip.muted && !(clip.track && muted.has(clip.track))).map((clip) => clipItem(clip, level));
   doc.pages.forEach((page, index) => {
     const offset = offsets[index] ?? 0;
     for (const item of pageVideoItems(page)) items.push({ ...item, start: item.start + offset });
@@ -138,7 +161,7 @@ export function documentAudioItems(doc: Pick<NoxaraDocument, 'pages' | 'audio' |
  * Lo que suena en una línea de tiempo de páginas elegidas (exportar un rango o reproducir una
  * página): cada página se lleva el sonido que tiene en el diseño entero durante su tramo.
  */
-export function timelineAudioItems(doc: Pick<NoxaraDocument, 'pages' | 'audio' | 'audioTracks'>, timeline: Timeline): PlayItem[] {
+export function timelineAudioItems(doc: Pick<NoxaraDocument, 'pages' | 'audio' | 'audioTracks' | 'duckLevel'>, timeline: Timeline): PlayItem[] {
   const offsets = pageOffsets(doc);
   const all = documentAudioItems(doc);
   const out: PlayItem[] = [];
@@ -172,8 +195,28 @@ export interface DecodedAudio {
 }
 
 /**
+ * El sonido de un trozo con otra velocidad y su tono de siempre (bloque 6): el tramo del archivo
+ * (al revés si toca) estirado o encogido a la duración del trozo. Una muestra por milisegundo ×
+ * `sampleRate / 1000` desde el inicio del trozo; tantos canales como el archivo.
+ */
+export function stretchedItem(item: PlayItem, source: DecodedAudio): Float32Array[] {
+  const rate = item.rate ?? 1;
+  const sr = source.sampleRate;
+  const first = Math.max(0, Math.round((item.trimStart * sr) / 1000));
+  const count = Math.max(0, Math.round((item.length * rate * sr) / 1000));
+  const segment = source.channels.map((data) => {
+    const piece = new Float32Array(count);
+    piece.set(data.subarray(Math.min(first, data.length), Math.min(first + count, data.length)));
+    if (item.reverse) piece.reverse();
+    return piece;
+  });
+  return stretchChannels(segment, sr, rate, Math.round((item.length * sr) / 1000));
+}
+
+/**
  * Mezcla los trozos entre `from` y `to` (ms de la línea de tiempo) a `sampleRate`, en estéreo.
- * Los archivos deben estar ya a esa frecuencia. El resultado se recorta a −1…1.
+ * Los archivos deben estar ya a esa frecuencia. El resultado se recorta a −1…1. Con otra
+ * velocidad el tono se conserva (`stretchedItem`) salvo en los trozos con `shiftPitch`.
  */
 export function mixAudio(
   items: readonly PlayItem[],
@@ -185,20 +228,30 @@ export function mixAudio(
 ): Float32Array[] {
   const frames = Math.max(0, Math.round(((to - from) * sampleRate) / 1000));
   const out = Array.from({ length: channelCount }, () => new Float32Array(frames));
+  // Mejora, bloque 7: la música marcada baja mientras hay voz.
+  const ducking = items.some((item) => item.duck !== undefined) ? duckingFor(items, sources, from, to) : null;
   for (const item of items) {
     const source = sources.get(item.src);
     if (!source || source.channels.length === 0) continue;
     const firstFrame = Math.max(0, Math.ceil(((item.start - from) * sampleRate) / 1000));
     const lastFrame = Math.min(frames, Math.floor(((item.start + item.length - from) * sampleRate) / 1000));
+    if (lastFrame <= firstFrame) continue;
+    const stretched = readsDirect(item) ? null : stretchedItem(item, source);
     for (let frame = firstFrame; frame < lastFrame; frame += 1) {
       const tItem = from + (frame * 1000) / sampleRate - item.start;
-      const sourceIndex = Math.round((itemSourceTime(item, tItem) * source.sampleRate) / 1000);
-      const gain = gainAt(item, tItem);
+      // Sin estirar se lee el archivo entre dos muestras (interpolación lineal): a otra velocidad
+      // el tono cambia, pero sin el escalonado de repetir o saltar muestras.
+      const position = stretched ? Math.round((tItem * source.sampleRate) / 1000) : (itemSourceTime(item, tItem) * source.sampleRate) / 1000;
+      const sourceIndex = Math.floor(position + 1e-6);
+      const fraction = stretched ? 0 : Math.max(0, position - sourceIndex);
+      const gain = gainAt(item, tItem) * (item.duck !== undefined ? duckAt(ducking, item.start + tItem) : 1);
       if (gain === 0) continue;
       for (let channel = 0; channel < channelCount; channel += 1) {
-        const data = source.channels[Math.min(channel, source.channels.length - 1)] as Float32Array;
-        const sample = data[sourceIndex];
-        if (sample === undefined) continue;
+        const channels = stretched ?? source.channels;
+        const data = channels[Math.min(channel, channels.length - 1)] as Float32Array;
+        const current = data[sourceIndex];
+        if (current === undefined) continue;
+        const sample = fraction > 1e-6 ? current + ((data[sourceIndex + 1] ?? current) - current) * fraction : current;
         (out[channel] as Float32Array)[frame] = ((out[channel] as Float32Array)[frame] as number) + sample * gain;
       }
     }

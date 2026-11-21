@@ -4,7 +4,11 @@ import './styles/global.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { startPwa } from './pwa/register';
 import { startSettings } from './state/settings';
+
+// App instalable y sin conexión (bloque 6): solo en la versión compilada y fuera de Windows.
+startPwa();
 
 function render(): void {
   const root = document.getElementById('root');

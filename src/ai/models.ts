@@ -3,7 +3,12 @@
 // privado del navegador (OPFS). Licencias revisadas el 2026-11-07 (LaMa) y el 2026-11-12
 // (Swin2SR e IS-Net); detalle en CONSTRUCCION.md.
 
-export type ModelId = 'lama' | 'swin2sr-x4' | 'isnet';
+export type ModelId =
+  | 'lama'
+  | 'swin2sr-x4'
+  | 'isnet'
+  // Mejora, bloque 7: reconocimiento de voz (Whisper), cinco archivos por calidad.
+  | `whisper-${'base' | 'small'}-${'encoder' | 'decoder' | 'vocab' | 'config' | 'generation'}`;
 
 export interface ModelInfo {
   id: ModelId;
@@ -67,6 +72,84 @@ export const ISNET_MODEL: ModelInfo = {
 };
 
 export const MODELS: readonly ModelInfo[] = [LAMA_MODEL, SWIN2SR_MODEL, ISNET_MODEL];
+
+// ---- Reconocimiento de voz (mejora, bloque 7) ----
+
+export type SpeechQuality = 'fast' | 'precise';
+export type SpeechPart = 'encoder' | 'decoder' | 'vocab' | 'config' | 'generation';
+
+export interface SpeechModel {
+  quality: SpeechQuality;
+  name: string;
+  /** Repositorio y revisión fija de Hugging Face. */
+  repo: string;
+  revision: string;
+  license: string;
+  files: Record<SpeechPart, ModelInfo>;
+}
+
+function speechFile(size: 'base' | 'small', part: SpeechPart, repo: string, revision: string, path: string, bytes: number, sha256: string, license: string): ModelInfo {
+  return {
+    id: `whisper-${size}-${part}`,
+    name: path.split('/').pop() as string,
+    fileName: path.split('/').pop() as string,
+    url: `https://huggingface.co/${repo}/resolve/${revision}/${path}`,
+    size: bytes,
+    sha256,
+    license,
+    inputSide: 0,
+  };
+}
+
+const BASE_REPO = 'onnx-community/whisper-base';
+const BASE_REV = '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c';
+const SMALL_REPO = 'Xenova/whisper-small';
+const SMALL_REV = '2d67713f236afa48a18992566e7647f6ca848e13';
+
+/**
+ * Whisper (OpenAI, 2022): código MIT y pesos publicados con licencia Apache-2.0 en Hugging Face
+ * (`openai/whisper-base`, `openai/whisper-small`). Conversiones a ONNX del proyecto Transformers.js
+ * con la misma licencia declarada en su ficha. Revisadas el 2026-11-20; detalle en CONSTRUCCION.md.
+ * Rápida: «base» (codificador completo y decodificador cuantizado a 8 bits). Precisa: «small»
+ * (codificador cuantizado a 4 bits y decodificador a 8 bits).
+ */
+export const SPEECH_MODELS: Record<SpeechQuality, SpeechModel> = {
+  fast: {
+    quality: 'fast',
+    name: 'Whisper base (multilingüe) en formato ONNX',
+    repo: BASE_REPO,
+    revision: BASE_REV,
+    license: 'Apache-2.0',
+    files: {
+      encoder: speechFile('base', 'encoder', BASE_REPO, BASE_REV, 'onnx/encoder_model.onnx', 82_468_078, 'a9f3b752833b49e880dec91ee5b6d936112be7c3ea07c221024ba493439f46fe', 'Apache-2.0'),
+      decoder: speechFile('base', 'decoder', BASE_REPO, BASE_REV, 'onnx/decoder_model_merged_quantized.onnx', 53_693_315, 'fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b', 'Apache-2.0'),
+      vocab: speechFile('base', 'vocab', BASE_REPO, BASE_REV, 'vocab.json', 1_036_584, '50d6a919f0a0601d56a04eb583c780d18553aa388254ba3158eb6a00f13e2c1a', 'Apache-2.0'),
+      config: speechFile('base', 'config', BASE_REPO, BASE_REV, 'config.json', 2_243, 'f4d0608f7d918166da7edb3e188de5ef1bfe70d9802e785d271fd88111e9cf4b', 'Apache-2.0'),
+      generation: speechFile('base', 'generation', BASE_REPO, BASE_REV, 'generation_config.json', 3_832, '61070cf8de25b1e9256e8e102ded49d8d24a8369ed36ef84fdf21549e68125a0', 'Apache-2.0'),
+    },
+  },
+  precise: {
+    quality: 'precise',
+    name: 'Whisper small (multilingüe) en formato ONNX',
+    repo: SMALL_REPO,
+    revision: SMALL_REV,
+    license: 'Apache-2.0',
+    files: {
+      encoder: speechFile('small', 'encoder', SMALL_REPO, SMALL_REV, 'onnx/encoder_model_q4.onnx', 66_134_815, '7deb48a1db0bc4fb737fdde0d893c9064c678f4c608f2c5d6ca1af8048d610a1', 'Apache-2.0'),
+      decoder: speechFile('small', 'decoder', SMALL_REPO, SMALL_REV, 'onnx/decoder_model_merged_quantized.onnx', 156_780_950, 'fcfc6100dc7339e7507e10f8b274350be7c4f8d8b575f0293f94cc0e156d6d24', 'Apache-2.0'),
+      vocab: speechFile('small', 'vocab', SMALL_REPO, SMALL_REV, 'vocab.json', 1_036_584, '50d6a919f0a0601d56a04eb583c780d18553aa388254ba3158eb6a00f13e2c1a', 'Apache-2.0'),
+      config: speechFile('small', 'config', SMALL_REPO, SMALL_REV, 'config.json', 2_232, '5a6429d21d7a3379dd0861b74510f9f7076f32b563bffc9fcb072482d55ab3be', 'Apache-2.0'),
+      generation: speechFile('small', 'generation', SMALL_REPO, SMALL_REV, 'generation_config.json', 3_837, '0b7407a4e53a677f826e03c75d409e6f830663932bf43dda3b08c5efa2223279', 'Apache-2.0'),
+    },
+  },
+};
+
+export const SPEECH_PARTS: readonly SpeechPart[] = ['encoder', 'decoder', 'vocab', 'config', 'generation'];
+
+/** Bytes que se descargan para una calidad. */
+export function speechBytes(quality: SpeechQuality): number {
+  return SPEECH_PARTS.reduce((sum, part) => sum + SPEECH_MODELS[quality].files[part].size, 0);
+}
 
 /** Carpeta del sistema de archivos privado del navegador donde viven los modelos. */
 export const MODEL_DIR = 'noxara-modelos';

@@ -61,13 +61,21 @@ const LONG_PRESS_SLOP = 10;
  */
 export function openMenuAt(host: HTMLElement, clientX: number, clientY: number): void {
   const engine = getEngine();
-  if (engine?.isEditingText()) return;
-  const state = useEditor.getState();
-  const page = currentPage(state);
+  const before = useEditor.getState();
+  const page = currentPage(before);
   if (!page) return;
   const rect = host.getBoundingClientRect();
   const { zoom, panX, panY } = useViewport.getState();
   const hit = objectAt({ x: (clientX - rect.left - panX) / zoom, y: (clientY - rect.top - panY) / zoom });
+  if (engine?.isEditingText()) {
+    // Escribiendo: sobre el propio texto se deja el menú del navegador (copiar, pegar…); sobre
+    // otro objeto o un hueco, se termina de escribir y el menú es el de lo que hay bajo el dedo
+    // (bloque 6: antes salía el menú del texto que estaba elegido).
+    const editing = before.selection.length === 1 && hit && (before.selection[0] === hit.id || topLevelIdOf(page.objects, before.selection[0] as string) === hit.id);
+    if (editing) return;
+    engine.finishTextEditing();
+  }
+  const state = useEditor.getState();
   if (hit) {
     const inside = state.selection.some((id) => id === hit.id || topLevelIdOf(page.objects, id) === hit.id);
     if (!inside) setSelection([hit.id]);

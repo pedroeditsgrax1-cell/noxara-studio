@@ -10,8 +10,10 @@ import {
   Grid3x3,
   History,
   Keyboard,
+  LifeBuoy,
   LayoutTemplate,
   LoaderCircle,
+  Mailbox,
   Magnet,
   Maximize,
   Minus,
@@ -48,6 +50,8 @@ import { useAnimation } from '../../state/animation';
 import { exitPreview } from '../timeline/controller';
 import { saveAsTemplate } from '../templates/mine';
 import { ThemeGear } from '../themes/ThemeGear';
+import { AssistantButton } from '../assistant/AssistantButton';
+import { openAssistant, openFeedback } from '../../state/assistant';
 import { ProjectName } from './ProjectName';
 
 const BAR_BUTTON = 'text-on-rail! hover:bg-accent! hover:text-on-accent! disabled:hover:bg-transparent! disabled:hover:text-on-rail!';
@@ -57,7 +61,7 @@ function SaveStatusBadge({ onConflict }: { onConflict: () => void }) {
   const error = useEditor((state) => state.saveError);
   if (status === 'error') {
     return (
-      <button type="button" className="save-badge save-badge-alert" title={errorMessage(error)} onClick={retrySave}>
+      <button type="button" className="save-badge save-badge-alert" title={errorMessage(error)} onClick={retrySave} data-guia="guardado">
         <AlertCircle size={14} aria-hidden />
         <span role="alert">{t.editor.save.error}</span>
       </button>
@@ -65,7 +69,7 @@ function SaveStatusBadge({ onConflict }: { onConflict: () => void }) {
   }
   if (status === 'conflict') {
     return (
-      <button type="button" className="save-badge save-badge-alert" onClick={onConflict}>
+      <button type="button" className="save-badge save-badge-alert" onClick={onConflict} data-guia="guardado">
         <AlertCircle size={14} aria-hidden />
         <span role="alert">{t.editor.save.conflict}</span>
       </button>
@@ -73,7 +77,7 @@ function SaveStatusBadge({ onConflict }: { onConflict: () => void }) {
   }
   const saved = status === 'saved';
   return (
-    <span role="status" className="save-badge" data-status={saved ? 'guardado' : 'guardando'}>
+    <span role="status" className="save-badge" data-status={saved ? 'guardado' : 'guardando'} data-guia="guardado">
       {saved ? <Check size={14} aria-hidden /> : <LoaderCircle size={14} aria-hidden className="animate-spin" />}
       <span className="hidden sm:inline">{saved ? t.editor.save.saved : t.editor.save.saving}</span>
     </span>
@@ -168,6 +172,7 @@ function TimelineToggle() {
       title={open ? t.animation.closeTimeline : t.animation.openTimeline}
       className="helper-toggle bar-labelled max-sm:hidden!"
       data-abrir-linea-tiempo=""
+      data-guia="linea-tiempo-boton"
       onClick={toggleTimeline}
     >
       <Clapperboard size={17} aria-hidden />
@@ -301,6 +306,23 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
       icon: <Keyboard size={15} aria-hidden />,
       onSelect: () => useEditor.setState({ shortcutsOpen: true }),
     },
+    // Mejora, bloque 8: asistente y buzón de quejas y sugerencias.
+    {
+      label: t.asistente.button,
+      icon: <LifeBuoy size={15} aria-hidden />,
+      onSelect: () => {
+        getEngine()?.finishTextEditing();
+        openAssistant();
+      },
+    },
+    {
+      label: t.asistente.inboxTitle,
+      icon: <Mailbox size={15} aria-hidden />,
+      onSelect: () => {
+        getEngine()?.finishTextEditing();
+        openFeedback();
+      },
+    },
   ];
 
   return (
@@ -342,6 +364,7 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
           className="hidden h-9 items-center gap-1.5 bg-invert px-3 text-sm font-medium text-invert-accent hover:bg-invert-hover hover:text-on-invert md:inline-flex"
           disabled={trashed || exporting}
           onClick={onExport}
+          data-guia="exportar"
         >
           <Download size={15} aria-hidden />
           {exporting ? t.projects.exporting : t.projects.actions.export}
@@ -352,11 +375,12 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
           disabled={trashed}
           onClick={openExport}
           data-exportar-celular=""
+          data-guia="exportar"
         >
           <Download size={15} aria-hidden />
           <span>{t.exporting.start}</span>
         </button>
-        <IconButton label={t.editor.exportMore} className={`${BAR_BUTTON} hidden! md:inline-flex!`} disabled={trashed} onClick={openExport}>
+        <IconButton label={t.editor.exportMore} className={`${BAR_BUTTON} hidden! md:inline-flex!`} disabled={trashed} onClick={openExport} data-guia="exportar-mas">
           <FileDown size={17} aria-hidden />
         </IconButton>
         <IconButton label={t.editor.pages.present} className={`${BAR_BUTTON} bar-labelled max-sm:hidden!`} onClick={() => present(false)}>
@@ -366,11 +390,13 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
           </span>
         </IconButton>
         <TimelineToggle />
+        <AssistantButton className="text-on-rail hover:bg-accent hover:text-on-accent max-sm:hidden!" />
         <ThemeGear className="text-on-rail hover:bg-accent hover:text-on-accent" labelClassName="bar-label" onClosed={() => getEngine()?.refocusText()} />
         <IconButton
           label={t.editor.openPanels}
           className={`${BAR_BUTTON} max-sm:w-8! lg:hidden`}
           onClick={() => useEditor.setState({ panelOpen: true })}
+          data-guia="abrir-panel"
         >
           <SlidersHorizontal size={17} aria-hidden />
         </IconButton>
@@ -379,6 +405,7 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
           items={menu}
           trigger={<MoreHorizontal size={18} aria-hidden />}
           triggerClassName="size-9 max-sm:w-8 text-on-rail hover:bg-accent hover:text-on-accent"
+          guide="mas-acciones"
         />
       </div>
     </header>

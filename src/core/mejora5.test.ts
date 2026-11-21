@@ -64,7 +64,7 @@ describe('esquema 12: caja de fondo y palabras resaltadas', () => {
   const styled = text('t', 'Hola mundo bonito', { box: { color: '#000000B3', padding: 0.35, radius: 0.25 }, highlight: { color: '#FACC15', words: [2, 0] } });
 
   it('ida y vuelta por el validador (las palabras quedan en orden y sin repetir)', () => {
-    expect(DOCUMENT_SCHEMA_VERSION).toBe(12);
+    expect(DOCUMENT_SCHEMA_VERSION).toBeGreaterThanOrEqual(12);
     const parsed = parseDocument(round(doc([page([styled])])));
     const parsedText = parsed.pages[0]?.objects[0] as TextObject;
     expect(parsedText.box).toEqual({ color: '#000000B3', padding: 0.35, radius: 0.25 });
@@ -87,9 +87,9 @@ describe('esquema 12: caja de fondo y palabras resaltadas', () => {
   it('11 → 12: se ve igual y sube de versión', () => {
     const old = { ...(round(doc([page([text('t', 'Hola')])])) as object), schemaVersion: 11 };
     const parsed = parseDocument(old);
-    expect(parsed.schemaVersion).toBe(12);
+    expect(parsed.schemaVersion).toBe(DOCUMENT_SCHEMA_VERSION);
     expect(parsed.pages[0]?.objects[0]).toEqual(text('t', 'Hola'));
-    expect(upgradeStoredDocument(old as NoxaraDocument).schemaVersion).toBe(12);
+    expect(upgradeStoredDocument(old as NoxaraDocument).schemaVersion).toBe(DOCUMENT_SCHEMA_VERSION);
   });
 
   it('la miniatura dibuja la caja y la palabra resaltada', () => {

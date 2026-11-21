@@ -64,11 +64,20 @@ const AVC_LEVELS: readonly { level: number; frame: number; rate: number }[] = [
   { level: 52, frame: 36864, rate: 2073600 },
 ];
 
-/** Código del códec H.264 (perfil High) con el nivel justo para el tamaño y los fps. */
-export function avcCodec(width: number, height: number, fps: number): string {
+/**
+ * Código del códec H.264 con el nivel justo para el tamaño y los fps. Perfil High; o Constrained
+ * Baseline (`baseline`), que no admite fotogramas B: se usa si el codificador del navegador
+ * (Firefox) entrega los fotogramas reordenados, que el empaquetador MP4 no acepta (bloque 6).
+ */
+export function avcCodec(width: number, height: number, fps: number, baseline = false): string {
   const blocks = Math.ceil(width / 16) * Math.ceil(height / 16);
   const fit = AVC_LEVELS.find((entry) => blocks <= entry.frame && blocks * fps <= entry.rate) ?? AVC_LEVELS[AVC_LEVELS.length - 1];
-  return `avc1.6400${(fit?.level ?? 52).toString(16).padStart(2, '0')}`;
+  return `avc1.${baseline ? '42E0' : '6400'}${(fit?.level ?? 52).toString(16).padStart(2, '0')}`;
+}
+
+/** ¿Llegaron los fotogramas codificados fuera de orden (marcas de tiempo que retroceden)? */
+export function outOfOrder(timestamps: readonly number[]): boolean {
+  return timestamps.some((value, index) => index > 0 && value < (timestamps[index - 1] as number));
 }
 
 /**

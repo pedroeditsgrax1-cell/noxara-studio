@@ -1,6 +1,6 @@
 # NOXARA STUDIO
 
-**CREATE WITHOUT LIMITS.** Suite creativa local en español de México para crear diseños sin suscripciones. Tus proyectos se guardan en tu computadora, en el navegador; ningún dato sale de ella.
+**CREATE WITHOUT LIMITS.** Suite creativa local en español de México para crear diseños sin suscripciones. Tus proyectos se guardan en tu computadora, en el navegador, y no salen de ella. Lo único que se envía es lo que tú mandes desde el buzón de quejas y sugerencias.
 
 Inspirada en las funciones generales de Canva y CapCut. Es una aplicación original: ver [LEGAL.md](LEGAL.md).
 
@@ -11,6 +11,10 @@ Creada por **rolitoq132**.
 También hay una app de escritorio para Windows 10 y 11 (64 bits, unos 125 MB): [descargar el instalador](https://github.com/pedroeditsgrax1-cell/noxara-studio/releases/latest/download/NOXARA-STUDIO-Setup.exe) o ver [todas las versiones](https://github.com/pedroeditsgrax1-cell/noxara-studio/releases/latest). En la web, el botón **Descargar para Windows** está en Inicio y en Configuración.
 
 Windows puede mostrar «Windows protegió tu PC» porque el instalador no tiene firma digital: pulsa **Más información** y **Ejecutar de todas formas**. Tus proyectos del navegador no se pasan solos: guárdalos como `.noxara` y ábrelos en la app.
+
+## Instalar desde el navegador
+
+La web también se instala como app (en computadora, Android, iPhone y iPad), con su nombre, su icono y su propia ventana, y abre **sin conexión** después de la primera visita. En Chrome, Edge o Android aparece el botón **Instalar app** en Inicio y en Configuración (solo cuando el navegador lo permite). En iPhone o iPad: en Safari, toca **Compartir** y elige **Añadir a pantalla de inicio**. Lo pesado (por ejemplo, el motor de IA) se guarda para usarlo sin conexión la primera vez que lo usas. Cuando se publica una versión nueva, la app avisa **Hay una versión nueva · Actualizar**; tus proyectos se quedan como están.
 
 ## Estado
 
@@ -35,8 +39,38 @@ Las 10 etapas de la ficha están construidas y probadas. Ya funcionan:
 - **Mejora (bloque 3):** **logo vectorial** propio y **pulido de la interfaz**.
 - **Mejora (bloque 4):** **correcciones tras la prueba de usuario** (medidas seguras, video más claro, celular y nombres de los iconos).
 - **Mejora (bloque 5):** **más herramientas para redes** (35 plantillas nuevas, barra flotante, kit de marca, estilos de subtítulo, títulos animados, miniaturas reales y cambiar de formato).
+- **Mejora (bloque 6):** **tono natural al cambiar la velocidad** y **app instalable** que abre sin conexión.
+- **Mejora (bloque 7):** **video profesional**: música y efectos de sonido propios, ajuste al ritmo, efectos de video, más transiciones, movimientos listos, ducking, **subtítulos automáticos** en tu equipo, momentos recomendados y modo video.
+- **Mejora (bloque 8):** **asistente** gratuito y sin conexión (ayuda propia con buscador, recorridos guiados y sugerencias según la pantalla) y **buzón de quejas y sugerencias**.
 
 Los atajos de teclado están en el botón **Atajos** del editor.
+
+## Lo nuevo de la mejora (bloque 8), en corto
+
+- **Asistente** (botón **Ayuda**, el salvavidas de la barra superior, o la tecla **F1**; en el celular, dentro del menú **⋯** del editor): un panel **¿En qué te ayudo?** con tres pestañas.
+  - **Preguntar:** escribe tu duda con tus palabras; no importan los acentos ni las faltas («como kito el fondo» encuentra «Quitar el fondo de una foto»). Responde con la ayuda propia de la app (más de 40 artículos, de crear un diseño a los subtítulos automáticos, los momentos recomendados o instalar la app) y, si no lo sabe, lo dice. Funciona sin conexión y no envía tu pregunta a ningún sitio.
+  - **Recorridos:** guías paso a paso que señalan los botones de verdad: tu primer diseño, hacer una publicación, editar una foto, quitar el fondo, editar un video (línea de tiempo, música, subtítulos y momentos), exportar e instalar la app. **Siguiente**, **Atrás** y **Salir** siempre a la vista; si un botón no está en pantalla, abre lo necesario o lo explica.
+  - **Buzón:** el formulario de abajo.
+  - **Sugerencias según la pantalla:** un punto en el botón **Ayuda** avisa si hay una idea para donde estás (Inicio, editor, modo video…). Se leen al abrir el asistente, nunca saltan encima. **No volver a mostrar** las cierra para siempre; en Configuración se apagan o se recuperan.
+- **Buzón de quejas y sugerencias** (desde el asistente, **Configuración → Ayuda y sugerencias** o el menú **⋯** del editor): tipo (queja, sugerencia, error, felicitación u otro), mensaje y correo **opcional** (solo para responderte). Antes de enviar ves la línea que se añade con la versión de la app y tu navegador; no se envía nada más. Va al formulario de Google de la persona autora. **Sin conexión**, el mensaje se guarda en el equipo y se envía solo al volver; si el envío falla, igual. Hay una pausa de un minuto entre mensajes y un enlace para abrir el formulario en el navegador. Funciona también en la app instalada y en la app de Windows.
+- **Sin modelo de lenguaje:** se valoró un modelo pequeño que corriera en el equipo para redactar respuestas, y se descartó por ahora (los libres que escriben bien en español pesan de 350 MB a 1 GB y piden una gráfica moderna). El asistente responde con la ayuda escrita, que no inventa.
+
+## Lo nuevo de la mejora (bloque 7), en corto
+
+- **Música y sonidos** (botón **Música y sonidos**): 12 estilos de música creados por la propia app (energético, tranquilo, corporativo, épico, lo-fi, electrónico, hip hop, synthwave, acústico, suspenso, alegre y ambiental), con duración ajustable, bucle sin corte, fundidos y «otra versión»; y 16 efectos de sonido (golpe, barrido, clic, subida, notificación, pop, campana, éxito, redoble, cámara…). Se escuchan antes y se insertan como un audio más: viajan en el `.noxara` y salen en el video.
+- **Ajuste al ritmo:** la música propia trae marcados sus golpes; en un audio tuyo, **Detectar los golpes**. Se ven en la regla de la línea de tiempo y, con el **imán a los golpes**, los clips y el cabezal (para cortar) se pegan a ellos.
+- **Efectos de video por clip** (panel **Animar**): sacudida, zoom de impacto, destello, falla digital, aberración de color, VHS, desenfoque de movimiento, viñeta, grano, blanco y negro y ralentí con desenfoque, cada uno con intensidad, inicio y duración. Iguales en la vista previa, la presentación y el video exportado.
+- **Más transiciones entre clips:** barridos hacia los cuatro lados, giro, desenfoque, destello, zoom rápido y deslizar con rebote, además de las de antes.
+- **Movimientos listos:** acercamiento y alejamiento lentos, paneos, giro suave y aparecer; ponen dos fotogramas clave que luego ajustas.
+- **Ducking:** marca un audio como música y baja solo mientras suena una voz (otro audio o el sonido de un video).
+- **Subtítulos automáticos** (ventana **Subtítulos**): escuchan el sonido de la página y escriben los subtítulos con sus tiempos, en tu equipo, con el modelo libre Whisper. Calidad **Rápida** (131 MB) o **Precisa** (214 MB), español por defecto y otros 15 idiomas, opción de **resaltar la palabra que se dice**. El modelo se descarga una sola vez y solo si aceptas.
+- **Momentos recomendados** (botón **Momentos**): analiza un video (cambios de escena, picos de sonido, voz y frases) y propone los mejores tramos para un video de 15, 30 o 60 s con su puntuación y el porqué; **Crear borrador** los pone seguidos en una página nueva.
+- **Modo video:** al abrir un proyecto de video, la línea de tiempo sale amplia y la música a mano.
+
+## Lo nuevo de la mejora (bloque 6), en corto
+
+- **Tono natural:** al acelerar o frenar un clip de video o de audio (0.25x a 4x), la voz y la música conservan su tono en la vista previa, la presentación y lo exportado (MP4 y WebM). Cada clip tiene la casilla **Conservar el tono** (activada); si la quitas, el sonido se vuelve agudo al acelerar y grave al frenar, como antes. Los proyectos guardados antes pasan a conservar el tono.
+- **App instalable:** ver «Instalar desde el navegador» arriba.
 
 ## Lo nuevo de la mejora (bloque 5), en corto
 
@@ -48,7 +82,7 @@ Los atajos de teclado están en el botón **Atajos** del editor.
 - **Filtros con miniatura:** cada filtro muestra cómo queda tu foto.
 - **Clic derecho en una foto:** **Usar como fondo** y **Reemplazar imagen…** (conserva tamaño, posición y ajustes de luz, color y filtro).
 - **Cambiar de formato** («⋯» → Cambiar formato): crea una copia adaptada a otro formato (por ejemplo, de cuadrado a historia); el diseño original no cambia.
-- **Subtítulos automáticos:** siguen «Aún no disponible».
+- **Subtítulos automáticos:** llegaron en el bloque 7 (arriba).
 
 ## Lo nuevo de la mejora (bloque 4), en corto
 
@@ -84,7 +118,7 @@ Los atajos de teclado están en el botón **Atajos** del editor.
 - **Texto y subtítulos:** textos con su tiempo en una pista de texto. La ventana **Subtítulos** lista cada uno con su texto, inicio y final; añade en el cabezal, **importa y descarga .srt** e iguala el estilo. Los subtítulos automáticos aún no están disponibles (la ventana explica por qué).
 - **Audio:** varias pistas de música con varios clips, volumen, silencio, velocidad, al revés y fundidos; **separar el audio** de un video lo pone en una pista de audio y deja el video mudo.
 - **Igual en todas partes:** la vista previa, la presentación y lo exportado (MP4, WebM, GIF) muestran lo mismo, fotograma a fotograma. Todo se deshace paso a paso y viaja en el `.noxara`.
-- **Límites:** al revés, la vista previa puede ir a saltos (el navegador no reproduce video hacia atrás); en el exportado va fluido. Con otra velocidad el sonido cambia de tono. Una página dura como mucho 10 minutos.
+- **Límites:** al revés, la vista previa puede ir a saltos (el navegador no reproduce video hacia atrás); en el exportado va fluido. Una página dura como mucho 10 minutos. (Desde el bloque 6 la velocidad ya no cambia el tono, salvo que lo elijas.)
 
 ## Lo nuevo de la mejora (bloque 1), en corto
 
@@ -217,16 +251,18 @@ Después abre http://localhost:3000 en tu navegador.
 - **Pruebas automáticas:** `npm run typecheck` y `npm run test` (Vitest: modelo, almacenamiento, exportación, temas y rutas). Deben quedar en verde antes de publicar.
 - **A mano, en 5 minutos:** crea un diseño, añade texto, una forma y una foto; edita la foto; pon una animación de entrada; pulsa **Exportar PNG**; abre **Exportar en otro formato** y saca un JPG, un SVG y un MP4; presenta con ▶; guarda el `.noxara` y ábrelo desde Inicio.
 - **La versión compilada:** `npm run build` y `npm run preview`; ábrela y repite lo anterior. Es la que se publica.
-- **Navegadores:** se probó en Brave (Chromium) en Windows. Exportar video necesita WebCodecs (Chrome, Edge, Brave y Safari recientes); en Firefox el MP4 puede aparecer desactivado con su razón.
+- **Navegadores:** se probó en Brave (Chromium) en Windows. Exportar video necesita WebCodecs (Chrome, Edge, Brave y Safari recientes); en Firefox el MP4 puede aparecer desactivado con su razón. En Firefox 160 el MP4 sale completo (H.264 Baseline) pero con sonido Opus, que algunos reproductores de Apple no leen: el diálogo lo avisa y propone WebM.
 
 ## Tus datos
 
 Todo vive en IndexedDB, dentro del navegador que uses. Si borras los datos del sitio, se borran tus proyectos. Para guardar una copia o llevar un proyecto a otra computadora, usa "Guardar proyecto editable": crea un archivo `.noxara`, que solo abre NOXARA STUDIO. Para compartir o publicar tu diseño, usa "Exportar PNG".
 
+El **buzón de quejas y sugerencias** es lo único que envía algo fuera: el tipo, tu mensaje, tu correo si lo escribes y la línea con la versión de la app y el navegador, al formulario de Google de la persona autora. Los mensajes que esperan conexión se guardan en este navegador (no en tus proyectos).
+
 El editor guarda solo mientras trabajas y muestra el estado arriba. Cada 5 minutos de edición crea una versión que puedes restaurar desde la pestaña **Versiones** (se conservan las 30 más recientes). Las versiones se quedan en este navegador: no viajan en el archivo `.noxara`.
 
 ## Publicar
 
-Al desplegar en Vercel, indica `app` como carpeta raíz del proyecto (comando de compilación `npm run build`, carpeta de salida `dist`). `vercel.json` ya redirige las rutas a la app. `.gitignore` deja fuera `node_modules`, `dist` y `.env`: no se suben a GitHub.
+Al desplegar en Vercel, indica `app` como carpeta raíz del proyecto (comando de compilación `npm run build`, carpeta de salida `dist`). `vercel.json` ya redirige las rutas a la app y pone las cabeceras de la app instalable (`sw.js` y el manifiesto sin caché, `/assets/` con caché larga: sus nombres cambian en cada versión). La compilación escribe `dist/sw.js` (el service worker) con la lista de archivos de esa versión; en `npm run dev` no hay service worker. `.gitignore` deja fuera `node_modules`, `dist` y `.env`: no se suben a GitHub.
 
 `dist/` pesa unos 31 MB. El archivo más grande es el motor de IA (`ort-wasm-simd-threaded.asyncify-*.wasm`, unos 26 MB): solo se descarga cuando alguien usa una herramienta de IA (abrir la app o el editor no lo pide). Los modelos no van dentro: se descargan desde Hugging Face solo cuando la persona lo acepta. Según la página de límites de Vercel (revisada el 2026-11-14), al desplegar con la CLI los archivos subidos pueden sumar hasta 100 MB en el plan gratuito (Hobby) y 1 GB en Pro: la app cabe con margen.

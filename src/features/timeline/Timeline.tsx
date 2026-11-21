@@ -3,11 +3,13 @@
 // clips cada una; mover clips (también entre pistas), recortar sus bordes, imán, acercar y alejar,
 // fotogramas clave, transiciones y menú del clic derecho. Lo que se ve es lo que se exporta.
 import {
+  Activity,
   ArrowLeftToLine,
   ChevronDown,
   ChevronUp,
   CopyPlus,
-  SlidersHorizontal,
+  Eye,
+  EyeOff,
   Gauge,
   Lock,
   LockOpen,
@@ -18,7 +20,9 @@ import {
   Plus,
   Scissors,
   SkipBack,
+  SlidersHorizontal,
   Snowflake,
+  Sparkles,
   Split,
   Subtitles,
   Trash2,
@@ -27,10 +31,8 @@ import {
   X,
   ZoomIn,
   ZoomOut,
-  Eye,
-  EyeOff,
 } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { REST_POSE, pagePoses } from '../../core/animation/evaluate';
 import { formatTime, pageOffsets } from '../../core/animation/timeline';
 import { SPEED_PRESETS, pageDuration, type AudioClip, type DocumentObject, type Keyframe, type NoxaraDocument, type Page } from '../../core/document/model';
@@ -38,6 +40,7 @@ import { resolveAudioTracks, type ResolvedAudioTrack } from '../../core/video/au
 import { isFrozen, speedOf } from '../../core/video/clip-media';
 import { VIDEO_FORMATS, matchFormat, type VideoFormatId } from '../../core/video/format';
 import { snapMove, snapPoints, snapTime } from '../../core/video/snap';
+import { pageBeatTimes } from '../../core/audio/beats';
 import { clipEnd, clipStart, isOpenEnded, previousClip, resolveTracks, type ResolvedTrack } from '../../core/video/tracks';
 import { t } from '../../i18n/es-MX';
 import { MIN_TIMELINE_HEIGHT, maxTimelineHeight, seekTo, setTimelineHeight, setTimelineZoom, useAnimation } from '../../state/animation';
@@ -74,6 +77,19 @@ import { exitPreview, pause, togglePlay } from './controller';
 import { MAGNET_PX, rulerStep, snapStep, tickLabel, useDragger, type Dragger } from './drag';
 import { MediaPickerDialog } from './MediaPickerDialog';
 import { SubtitlesDialog } from './SubtitlesDialog';
+
+// Mejora, bloque 7: los momentos recomendados se descargan al abrirlos.
+const MomentsDialog = lazy(() => import('./MomentsDialog'));
+
+function MomentsHost() {
+  const open = useAnimation((state) => state.moments);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <MomentsDialog />
+    </Suspense>
+  );
+}
 import { AudioWave, VideoFrames } from './MediaStrips';
 import { useData } from '../../state/data';
 
@@ -117,8 +133,9 @@ function Playhead({ duration }: { duration: number }) {
   return <div className="timeline-playhead" style={{ left: pct(time, duration) }} aria-hidden data-cabezal-linea="" />;
 }
 
-function Ruler({ duration, trackRef, width }: { duration: number; trackRef: RefObject<HTMLDivElement | null>; width: number }) {
+function Ruler({ duration, trackRef, width, beats }: { duration: number; trackRef: RefObject<HTMLDivElement | null>; width: number; beats: readonly number[] }) {
   const time = useAnimation((state) => state.time);
+  const beatSnap = useAnimation((state) => state.beatSnap && state.magnet);
   const seconds = duration / 1000;
   const step = rulerStep(width / Math.max(0.001, seconds));
   const ticks = Array.from({ length: Math.floor(seconds / step + 1e-9) + 1 }, (_, index) => index * step);
@@ -126,7 +143,10 @@ function Ruler({ duration, trackRef, width }: { duration: number; trackRef: RefO
     const rect = trackRef.current?.getBoundingClientRect();
     if (!rect) return;
     pause();
-    seekTo(snapStep(Math.min(duration, Math.max(0, ((clientX - rect.left) / rect.width) * duration))));
+    const at = Math.min(duration, Math.max(0, ((clientX - rect.left) / rect.width) * duration));
+    // Mejora, bloque 7: con el imán a los golpes, el cabezal se pega al golpe cercano (para cortar ahí).
+    const snapped = beatSnap && beats.length > 0 ? snapTime(at, beats, (MAGNET_PX / Math.max(1, rect.width)) * duration) : at;
+    seekTo(snapped === at ? snapStep(at) : snapped);
   };
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button > 0) return;
@@ -177,6 +197,9 @@ function Ruler({ duration, trackRef, width }: { duration: number; trackRef: RefO
         <span key={tick} className="timeline-tick" style={{ left: pct(tick * 1000, duration) }}>
           {tickLabel(tick)}
         </span>
+      ))}
+      {beats.map((beat) => (
+        <span key={beat} className="timeline-beat" style={{ left: pct(beat, duration) }} aria-hidden data-golpe={beat} />
       ))}
       <span className="timeline-knob" style={{ left: pct(time, duration) }} aria-hidden />
     </div>
@@ -889,6 +912,9 @@ function ClipTools({ page, duration, readOnly }: { page: Page; duration: number;
       <ToolButton label={t.video.subtitles} onClick={() => useAnimation.setState({ subtitles: true })} data="subtitulos" wide>
         <Subtitles size={15} aria-hidden />
       </ToolButton>
+      <ToolButton label={t.pro.momentsTitle} onClick={() => useAnimation.setState({ moments: true })} data="momentos" short={t.pro.momentsTool}>
+        <Sparkles size={15} aria-hidden />
+      </ToolButton>
     </div>
   );
 }
@@ -967,6 +993,8 @@ export default function Timeline() {
   const time = useAnimation((state) => state.time);
   const zoom = useAnimation((state) => state.zoom);
   const magnet = useAnimation((state) => state.magnet);
+  const beatSnap = useAnimation((state) => state.beatSnap);
+  const videoMode = useAnimation((state) => state.videoMode);
   const collapsed = useAnimation((state) => state.collapsed);
   const height = useAnimation((state) => state.height);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -1062,7 +1090,12 @@ export default function Timeline() {
     return list;
   }, [visualTracks, audioTracks, duration, offset]);
 
-  const points = useCallback((except: string) => snapPoints(spans, except, [0, duration, useAnimation.getState().time]), [spans, duration]);
+  // Mejora, bloque 7: golpes de la música en esta página (marcas en la regla e imán).
+  const beats = useMemo(() => (doc && page ? pageBeatTimes(doc.audio ?? [], offset, duration) : []), [doc, page, offset, duration]);
+  const points = useCallback(
+    (except: string) => snapPoints(spans, except, [0, duration, useAnimation.getState().time, ...(useAnimation.getState().beatSnap ? beats : [])]),
+    [spans, duration, beats],
+  );
 
   const zoomBy = useCallback(
     (factor: number, clientX?: number) => {
@@ -1130,6 +1163,11 @@ export default function Timeline() {
           <span className="tabular-nums">{formatTime(time)}</span>
           <span className="text-muted"> / {formatTime(duration)}</span>
         </p>
+        {videoMode && (
+          <span className="chip hidden sm:inline-flex" title={t.pro.videoModeHint} data-modo-video="">
+            {t.pro.videoMode}
+          </span>
+        )}
         {/* En pantallas angostas la duración, el formato y el zoom van tras «Ajustes» (bloque 3). */}
         <button
           type="button"
@@ -1190,6 +1228,18 @@ export default function Timeline() {
           <button type="button" className={cn('timeline-icon', magnet && 'timeline-icon-on')} aria-label={t.video.magnet} title={t.video.magnet} aria-pressed={magnet} onClick={() => useAnimation.setState({ magnet: !magnet })} data-iman="">
             <Magnet size={15} aria-hidden />
           </button>
+          <button
+            type="button"
+            className={cn('timeline-icon', beatSnap && magnet && 'timeline-icon-on')}
+            aria-label={t.pro.beatSnap}
+            title={`${t.pro.beatSnap}. ${t.pro.beatSnapHint}`}
+            aria-pressed={beatSnap && magnet}
+            disabled={!magnet}
+            onClick={() => useAnimation.setState({ beatSnap: !beatSnap })}
+            data-iman-golpes=""
+          >
+            <Activity size={15} aria-hidden />
+          </button>
         </div>
         </div>
         <button
@@ -1224,7 +1274,7 @@ export default function Timeline() {
           <div className="timeline-row timeline-row-ruler">
             <span className="timeline-head timeline-head-ruler" aria-hidden />
             <div className="timeline-track" ref={trackRef}>
-              <Ruler duration={duration} trackRef={trackRef} width={trackWidth} />
+              <Ruler duration={duration} trackRef={trackRef} width={trackWidth} beats={beats} />
             </div>
           </div>
           {topFirst.length === 0 && <p className="timeline-empty">{t.animation.noObjects}</p>}
@@ -1246,6 +1296,7 @@ export default function Timeline() {
       </div>
       <SubtitlesDialog />
       <MediaPickerDialog />
+      <MomentsHost />
     </section>
   );
 }

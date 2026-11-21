@@ -3,7 +3,7 @@
 // solo cambian su posición, tamaño, giro y opacidad según el evaluador de `core/animation`.
 // Lo usan la vista previa del lienzo, la presentación y la exportación de vídeo y GIF.
 import type { FabricObject } from 'fabric';
-import { REST_POSE, pagePoses, type Pose } from '../core/animation/evaluate';
+import { REST_POSE, pageFrame, type PageFrame, type Pose } from '../core/animation/evaluate';
 import { videoMediaTime } from '../core/animation/media';
 import { imageKey } from '../core/photo/keys';
 import { pageDuration, pageImageUses, walkObjects, type NoxaraDocument, type Page, type VideoObject } from '../core/document/model';
@@ -169,14 +169,20 @@ export class FrameRenderer {
     for (const slot of this.slots) if (slot.element) this.videos.release(slot.element);
     this.slots = [];
     this.bases.clear();
+    this.canvas.fx = null;
     this.canvas.clear();
     this.current = null;
   }
 
   private posesAt(t: number): Map<string, Pose> {
+    return this.frameAt(t).poses;
+  }
+
+  /** Poses y efectos de píxeles del instante t (evaluador único; mejora, bloque 7). */
+  private frameAt(t: number): PageFrame {
     const page = this.current;
-    if (!page) return new Map();
-    return pagePoses(page, t, {
+    if (!page) return { poses: new Map(), looks: new Map() };
+    return pageFrame(page, t, {
       pageWidth: this.doc.width,
       pageHeight: this.doc.height,
       pageDuration: pageDuration(page),
@@ -190,9 +196,11 @@ export class FrameRenderer {
     return !pose || pose.opacity > 0;
   }
 
-  private applyPoses(t: number, known?: Map<string, Pose>): void {
+  private applyPoses(t: number, known?: PageFrame): void {
     if (!this.current) return;
-    const poses = known ?? this.posesAt(t);
+    const frame = known ?? this.frameAt(t);
+    const poses = frame.poses;
+    this.canvas.fx = frame.looks;
     for (const [id, { node, base }] of this.bases) {
       const pose: Pose = poses.get(id) ?? REST_POSE;
       node.set({
@@ -209,14 +217,15 @@ export class FrameRenderer {
   /** El fotograma exacto del instante t (ms de la página): espera a cada vídeo en su instante. */
   async renderAt(t: number): Promise<HTMLCanvasElement> {
     this.stopIfCancelled();
-    const poses = this.posesAt(t);
+    const frame = this.frameAt(t);
+    const poses = frame.poses;
     await Promise.all(
       this.slots.map((slot) =>
         slot.element && this.visible(slot, poses) ? seekVideo(slot.element, videoMediaTime(slot.model, t), this.options.signal) : undefined,
       ),
     );
     this.stopIfCancelled();
-    this.applyPoses(t, poses);
+    this.applyPoses(t, frame);
     this.canvas.renderAll();
     return this.element;
   }

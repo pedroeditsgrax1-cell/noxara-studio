@@ -28,6 +28,13 @@ import {
   type ClipTransition,
   type Track,
   CLIP_TRANSITIONS,
+  CLIP_EFFECTS,
+  LEGACY_CLIP_TRANSITIONS,
+  MAX_BEATS,
+  MAX_CLIP_EFFECTS,
+  MIN_DUCK_LEVEL,
+  PRO_VIDEO_SINCE,
+  type ClipEffect,
   FRAMINGS,
   MAX_AUDIO_TRACKS,
   MAX_SPEED,
@@ -45,6 +52,7 @@ import {
   TRANSITION_TYPES,
   VIDEO_KINDS_SINCE,
   TEXT_STYLE_SINCE,
+  KEEP_PITCH_SINCE,
   MAX_BOX_EM,
   MAX_HIGHLIGHT_WORDS,
   type TextBoxStyle,
@@ -258,6 +266,28 @@ function clipTransition(value: unknown): ClipTransition | null {
   return { type: oneOf(raw.type, CLIP_TRANSITIONS), duration: Math.round(num(raw.duration, MIN_TRANSITION_MS, MAX_TRANSITION_MS)) };
 }
 
+/** Efectos de video de un clip (esquema 14): tipo conocido, intensidad 0–100 y tramo dentro del clip. */
+function clipEffects(value: unknown): ClipEffect[] | undefined {
+  if (value === undefined) return undefined;
+  return list(value, MAX_CLIP_EFFECTS).map((entry) => {
+    const raw = dict(entry);
+    return {
+      type: oneOf(raw.type, CLIP_EFFECTS),
+      intensity: num(raw.intensity, 0, 100),
+      start: num(raw.start, 0, MAX_MEDIA_MS),
+      duration: raw.duration === null ? null : num(raw.duration, MIN_TRANSITION_MS, MAX_MEDIA_MS),
+    };
+  });
+}
+
+/** Golpes de un clip de audio (esquema 14): milisegundos del archivo, dentro de él y en orden. */
+function beats(value: unknown, sourceDuration: number): number[] | undefined {
+  if (value === undefined) return undefined;
+  const out = list(value, MAX_BEATS).map((entry) => num(entry, 0, sourceDuration));
+  for (let index = 1; index < out.length; index += 1) if ((out[index] as number) < (out[index - 1] as number)) fail();
+  return out;
+}
+
 function framing(value: unknown): ClipFraming | null {
   if (value === null || value === undefined) return null;
   const raw = dict(value);
@@ -303,6 +333,7 @@ function audioTrack(value: unknown): AudioTrack {
 function base(raw: Dict): BaseObject {
   const animated = animation(raw.animation);
   const transition = clipTransition(raw.transition);
+  const effects = clipEffects(raw.effects);
   return {
     id: id(raw.id),
     name: str(raw.name, MAX_NAME),
@@ -319,6 +350,7 @@ function base(raw: Dict): BaseObject {
     // Una pista que no existe no rompe nada: el clip va en una pista propia (core/video/tracks.ts).
     ...(raw.track === undefined ? {} : { track: id(raw.track) }),
     ...(transition ? { transition } : {}),
+    ...(effects && effects.length > 0 ? { effects } : {}),
   };
 }
 
@@ -343,7 +375,15 @@ function audioClip(value: unknown): AudioClip {
     ...(rate === undefined ? {} : { speed: rate }),
     ...(raw.reverse === undefined ? {} : { reverse: bool(raw.reverse) }),
     ...(raw.muted === undefined ? {} : { muted: bool(raw.muted) }),
+    ...keepPitch(raw.keepPitch),
+    ...(raw.beats === undefined ? {} : { beats: beats(raw.beats, sourceDuration) as number[] }),
+    ...(raw.duck === undefined || raw.duck === false ? {} : { duck: bool(raw.duck) }),
   };
+}
+
+/** `keepPitch` solo se guarda cuando está desactivado (sin el campo, se conserva el tono). */
+function keepPitch(value: unknown): { keepPitch?: false } {
+  return value === undefined || bool(value) ? {} : { keepPitch: false };
 }
 
 function shape(raw: Dict): ShapeStyle {
@@ -471,6 +511,7 @@ function object(value: unknown, depth = 0): DocumentObject {
         loop: bool(raw.loop),
         ...(rate === undefined ? {} : { speed: rate }),
         ...(raw.reverse === undefined ? {} : { reverse: bool(raw.reverse) }),
+        ...keepPitch(raw.keepPitch),
         ...(raw.freezeAt === undefined || raw.freezeAt === null ? {} : { freezeAt: num(raw.freezeAt, 0, sourceDuration) }),
         ...(framed ? { framing: framed } : {}),
         ...(look ? { look } : {}),
@@ -640,6 +681,12 @@ const MIGRATIONS: readonly Migration[] = [
   // De 11 a 12 (mejora, bloque 5): los textos estrenan caja de fondo y palabras resaltadas, ambas
   // opcionales. Lo guardado no las lleva y se ve igual.
   (raw) => ({ ...raw, schemaVersion: 12 }),
+  // De 12 a 13 (mejora, bloque 6): los clips con otra velocidad pasan a conservar el tono (lo que
+  // se pidió); quien prefiera el efecto de antes desactiva «Conservar el tono» en el clip.
+  (raw) => ({ ...raw, schemaVersion: 13 }),
+  // De 13 a 14 (mejora, bloque 7): efectos por clip, transiciones nuevas, golpes y ducking, todo
+  // opcional. Lo guardado no los lleva y se ve y suena igual.
+  (raw) => ({ ...raw, schemaVersion: 14 }),
 ];
 
 const TRACK_KIND_OF: Record<string, Track['kind']> = { video: 'video', image: 'image', text: 'text' };
@@ -837,6 +884,7 @@ export function parseDocument(value: unknown): NoxaraDocument {
     pages: list(raw.pages, MAX_PAGES).map(page),
     ...(raw.audio === undefined ? {} : { audio: list(raw.audio, MAX_AUDIO_CLIPS).map(audioClip) }),
     ...(raw.audioTracks === undefined ? {} : { audioTracks: list(raw.audioTracks, MAX_AUDIO_TRACKS).map(audioTrack) }),
+    ...(raw.duckLevel === undefined ? {} : { duckLevel: num(raw.duckLevel, MIN_DUCK_LEVEL, 1) }),
     createdAt: num(raw.createdAt, 0, Number.MAX_SAFE_INTEGER),
     updatedAt: num(raw.updatedAt, 0, Number.MAX_SAFE_INTEGER),
   };
@@ -852,6 +900,25 @@ export function parseDocument(value: unknown): NoxaraDocument {
       walkObjects(entry.objects, (object) => {
         if (object.type === 'text' && (object.box || object.highlight)) fail();
       });
+    }
+  }
+  // Ni clips con `keepPitch: false` antes del esquema 13 (el campo no existía).
+  if (typeof original === 'number' && original < KEEP_PITCH_SINCE) {
+    if ((doc.audio ?? []).some((clip) => 'keepPitch' in clip)) fail();
+    for (const entry of doc.pages) {
+      walkObjects(entry.objects, (object) => {
+        if (object.type === 'video' && 'keepPitch' in object) fail();
+      });
+    }
+  }
+  // Ni efectos, transiciones nuevas, golpes o ducking antes del esquema 14.
+  if (typeof original === 'number' && original < PRO_VIDEO_SINCE) {
+    if (doc.duckLevel !== undefined || (doc.audio ?? []).some((clip) => clip.beats !== undefined || clip.duck !== undefined)) fail();
+    for (const entry of doc.pages) {
+      for (const object of entry.objects) {
+        if (object.effects) fail();
+        if (object.transition && !LEGACY_CLIP_TRANSITIONS.includes(object.transition.type)) fail();
+      }
     }
   }
   return doc;

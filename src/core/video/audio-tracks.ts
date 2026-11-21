@@ -181,6 +181,24 @@ export function patchAudioClip(doc: NoxaraDocument, id: string, patch: Partial<P
   return changed ? { ...base, audio } : doc;
 }
 
+/** «Conservar el tono» de un clip de audio (bloque 6): activado no se guarda (es lo normal). */
+export function setAudioKeepPitch(doc: NoxaraDocument, id: string, keep: boolean): NoxaraDocument {
+  const base = normalizeAudio(doc);
+  let changed = false;
+  const audio = (base.audio ?? []).map((clip) => {
+    if (clip.id !== id || (clip.keepPitch !== false) === keep) return clip;
+    changed = true;
+    return withKeepPitch(clip, keep);
+  });
+  return changed ? { ...base, audio } : doc;
+}
+
+/** El clip con «Conservar el tono» activado (sin el campo) o desactivado (`keepPitch: false`). */
+export function withKeepPitch<T extends { keepPitch?: boolean }>(clip: T, keep: boolean): T {
+  const { keepPitch: _old, ...rest } = clip;
+  return (keep ? rest : { ...rest, keepPitch: false }) as T;
+}
+
 // ---- Pistas ----
 
 export function addAudioTrack(doc: NoxaraDocument, track: AudioTrack): NoxaraDocument | null {
@@ -264,6 +282,7 @@ export function separateAudio(
     track: trackId,
     ...(speed !== 1 ? { speed } : {}),
     ...(video.reverse ? { reverse: true } : {}),
+    ...(video.keepPitch === false ? { keepPitch: false } : {}),
   });
   return { doc: { ...base, audioTracks, audio: [...(base.audio ?? []), clip] }, clipId: clip.id };
 }

@@ -66,7 +66,10 @@ export async function seekVideo(video: HTMLVideoElement, ms: number, signal?: Ab
 
 function newVideoElement(url: string): HTMLVideoElement {
   const video = document.createElement('video');
+  // El sonido lo pone `AudioPlayer` (con el tono conservado, bloque 6); este video va mudo, pero
+  // si algún día sonara, con `playbackRate` tampoco cambiaría de tono.
   video.muted = true;
+  video.preservesPitch = true;
   video.playsInline = true;
   video.preload = 'auto';
   video.crossOrigin = 'anonymous';

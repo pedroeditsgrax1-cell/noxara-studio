@@ -28,6 +28,12 @@ export interface AnimationState {
   placeAt: 'end' | 'playhead';
   /** Pista cuyo nombre se está escribiendo. */
   renameTrack: string | null;
+  /** Mejora, bloque 7: el imán también pega a los golpes de la música. */
+  beatSnap: boolean;
+  /** Ventana de momentos recomendados abierta. */
+  moments: boolean;
+  /** Se abrió en «modo video» (proyecto de video). */
+  videoMode: boolean;
 }
 
 /** Límites del alto de la línea de tiempo al redimensionarla. */
@@ -56,6 +62,9 @@ export const INITIAL_ANIMATION_STATE: AnimationState = {
   focusCue: null,
   placeAt: 'end',
   renameTrack: null,
+  beatSnap: true,
+  moments: false,
+  videoMode: false,
 };
 
 export function setTimelineZoom(zoom: number): void {

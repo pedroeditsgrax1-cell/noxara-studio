@@ -13,6 +13,7 @@ import { emptyTrashWithConfirm } from '../projects/actions';
 import { BrandLogo } from '../themes/BrandLogo';
 import { ThemeOptions } from '../themes/ThemeOptions';
 import { AiModelsSection } from './AiModelsSection';
+import { HelpSection } from './HelpSection';
 import { StorageSection } from './StorageSection';
 
 async function save(run: () => Promise<void>): Promise<void> {
@@ -87,6 +88,8 @@ export function SettingsPage() {
         </section>
 
         <DesktopAppSection />
+
+        <HelpSection />
 
         <section>
           <SectionLabel>{t.settings.about}</SectionLabel>

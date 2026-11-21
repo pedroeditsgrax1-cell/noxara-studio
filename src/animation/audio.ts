@@ -1,7 +1,8 @@
 // Sonido en el navegador (Etapa 9): decodifica los archivos con Web Audio y reproduce lo que
 // dice `core/animation/media.ts`. La mezcla para el vídeo la hace el código puro (`mixAudio`).
-import { gainAt, itemSourceTime, type DecodedAudio, type PlayItem } from '../core/animation/media';
+import { gainAt, itemSourceTime, readsDirect, stretchedItem, type DecodedAudio, type PlayItem } from '../core/animation/media';
 import { assetIdFromRef } from '../core/document/model';
+import { duckAt, duckingFor, type Ducking } from '../core/audio/ducking';
 
 export type AssetLoader = (assetId: string) => Promise<Blob | undefined>;
 
@@ -11,10 +12,13 @@ export const MIX_RATE = 48000;
 const GAIN_POINTS = 64;
 /** Margen para programar el sonido un poco por delante del reloj. */
 const SCHEDULE_AHEAD_S = 0.05;
+/** Trozos estirados que se guardan en memoria (los de la reproducción actual y poco más). */
+const STRETCH_CACHE = 24;
 
 /** Decodifica cada archivo una vez por frecuencia. Un vídeo sin sonido devuelve `null`. */
 export class AudioSources {
   private readonly cache = new Map<string, Promise<AudioBuffer | null>>();
+  private readonly stretchCache = new Map<string, Promise<AudioBuffer | null>>();
 
   constructor(private readonly loadAsset: AssetLoader) {}
 
@@ -61,6 +65,34 @@ export class AudioSources {
     return entry;
   }
 
+  /**
+   * El sonido de un trozo con otra velocidad y su tono de siempre (bloque 6), ya estirado a la
+   * duración del trozo: se reproduce a velocidad 1. Se guardan los últimos `STRETCH_CACHE`.
+   */
+  stretched(item: PlayItem, sampleRate: number, context: BaseAudioContext): Promise<AudioBuffer | null> {
+    const key = `${item.src}@${sampleRate}@${item.trimStart}@${item.length}@${item.rate ?? 1}@${item.reverse ? 'r' : ''}`;
+    let entry = this.stretchCache.get(key);
+    if (entry) {
+      this.stretchCache.delete(key);
+    } else {
+      entry = this.get(item.src, sampleRate, context).then((buffer) => {
+        if (!buffer) return null;
+        const decoded: DecodedAudio = { sampleRate: buffer.sampleRate, channels: Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index)) };
+        const channels = stretchedItem(item, decoded);
+        const out = context.createBuffer(channels.length, Math.max(1, channels[0]?.length ?? 1), buffer.sampleRate);
+        channels.forEach((data, index) => out.copyToChannel(data as Float32Array<ArrayBuffer>, index));
+        return out;
+      });
+    }
+    this.stretchCache.set(key, entry);
+    while (this.stretchCache.size > STRETCH_CACHE) {
+      const oldest = this.stretchCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.stretchCache.delete(oldest);
+    }
+    return entry;
+  }
+
   /** Todos los archivos de unos trozos, decodificados a `sampleRate`, listos para `mixAudio`. */
   async decodedFor(items: readonly PlayItem[], sampleRate: number): Promise<Map<string, DecodedAudio>> {
     const out = new Map<string, DecodedAudio>();
@@ -95,9 +127,24 @@ export class AudioPlayer {
     this.context ??= new AudioContext();
     const context = this.context;
     if (context.state === 'suspended') await context.resume().catch(() => undefined);
+    // Con otra velocidad y el tono conservado, el trozo llega ya estirado (y al derecho).
     const buffers = await Promise.all(
-      relevant.map((item) => (item.reverse ? this.sources.reversed(item.src, context.sampleRate, context) : this.sources.get(item.src, context.sampleRate, context))),
+      relevant.map((item) =>
+        !readsDirect(item)
+          ? this.sources.stretched(item, context.sampleRate, context)
+          : item.reverse
+            ? this.sources.reversed(item.src, context.sampleRate, context)
+            : this.sources.get(item.src, context.sampleRate, context),
+      ),
     );
+    // Mejora, bloque 7: con música marcada, su volumen sigue a la voz (igual que en la mezcla).
+    let ducking: Ducking | null = null;
+    if (relevant.some((item) => item.duck !== undefined)) {
+      const voice = relevant.filter((item) => item.duck === undefined);
+      const decoded = await this.sources.decodedFor(voice, context.sampleRate);
+      const until = relevant.reduce((end, item) => Math.max(end, item.start + item.length), fromMs);
+      ducking = duckingFor(relevant, decoded, fromMs, until);
+    }
     const base = context.currentTime + SCHEDULE_AHEAD_S;
     this.startedAt = base;
     this.fromMs = fromMs;
@@ -110,17 +157,23 @@ export class AudioPlayer {
       const when = base + Math.max(0, item.start - fromMs) / 1000;
       const source = context.createBufferSource();
       source.buffer = buffer;
-      // Con otra velocidad el sonido va más rápido o más lento (y cambia de tono), como en la mezcla.
-      source.playbackRate.value = item.rate ?? 1;
+      const stretched = !readsDirect(item);
+      // Sin conservar el tono, el sonido va más rápido o más lento y cambia de tono, como en la mezcla.
+      source.playbackRate.value = stretched ? 1 : (item.rate ?? 1);
       const gain = context.createGain();
-      const curve = new Float32Array(GAIN_POINTS);
-      for (let point = 0; point < GAIN_POINTS; point += 1) curve[point] = gainAt(item, skip + (remaining * point) / (GAIN_POINTS - 1));
+      const ducked = item.duck !== undefined && ducking !== null;
+      const points = ducked ? Math.min(20000, Math.max(GAIN_POINTS, Math.ceil(remaining / 20))) : GAIN_POINTS;
+      const curve = new Float32Array(points);
+      for (let point = 0; point < points; point += 1) {
+        const at = skip + (remaining * point) / (points - 1);
+        curve[point] = gainAt(item, at) * (ducked ? duckAt(ducking, item.start + at) : 1);
+      }
       gain.gain.setValueAtTime(curve[0] ?? 0, when);
       gain.gain.setValueCurveAtTime(curve, when, Math.max(0.01, remaining / 1000));
       source.connect(gain).connect(context.destination);
       // Al revés se lee la copia invertida: el instante t del archivo está en (duración − t).
       const fileMs = itemSourceTime(item, skip);
-      const offset = item.reverse ? buffer.duration - fileMs / 1000 : fileMs / 1000;
+      const offset = stretched ? skip / 1000 : item.reverse ? buffer.duration - fileMs / 1000 : fileMs / 1000;
       source.start(when, Math.max(0, offset));
       source.stop(when + remaining / 1000);
       this.nodes.push(source);

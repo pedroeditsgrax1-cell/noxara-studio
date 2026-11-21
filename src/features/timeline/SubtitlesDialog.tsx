@@ -2,7 +2,7 @@
 // añadir en el cabezal, importar y descargar .srt, igualar el estilo. Cada subtítulo es un texto
 // en la pista de subtítulos: se ve igual en la vista previa, la presentación y el video.
 import { Captions, Crosshair, Download, Paintbrush, Plus, Trash2, Upload } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { formatTime } from '../../core/animation/timeline';
 import { pageDuration } from '../../core/document/model';
 import { formatSrt, parseSrt } from '../../core/video/subtitles';
@@ -16,6 +16,8 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { downloadBlob } from '../../ui/download';
 import { NumberField } from '../editor/panels/fields';
+
+const AutoSubtitles = lazy(() => import('../subtitles/AutoSubtitles'));
 
 function CueText({ id, text, label, disabled }: { id: string; text: string; label: string; disabled: boolean }) {
   const fieldId = useId();
@@ -179,11 +181,11 @@ export function SubtitlesDialog() {
         <h3 id="auto-subtitulos" className="flex items-center gap-2 text-sm font-semibold">
           <Captions size={15} aria-hidden />
           {t.video.autoTitle}
-          <span className="chip">{t.ai.unavailable}</span>
         </h3>
-        <p className="mt-2 text-xs text-soft" data-subtitulos-automaticos="">
-          {t.video.autoReason}
-        </p>
+        {/* Mejora, bloque 7: subtítulos automáticos con Whisper en el equipo (trozo aparte). */}
+        <Suspense fallback={<p className="mt-2 text-xs text-soft">{t.elements.loading}</p>}>
+          <AutoSubtitles />
+        </Suspense>
       </section>
     </Dialog>
   );
