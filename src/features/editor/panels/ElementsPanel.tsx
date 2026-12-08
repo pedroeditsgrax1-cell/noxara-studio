@@ -2,7 +2,8 @@
 // descarga la primera vez que se abre.
 import { QrCode, Upload } from 'lucide-react';
 import { openQr } from '../../qr/state';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { MoreIcon } from '../../../core/elements/more-icons';
 import { CATALOG, ELEMENT_KINDS, searchCatalog, type CatalogElement, type ElementKind } from '../../../core/elements/catalog';
 import { t } from '../../../i18n/es-MX';
 import { insertElement } from '../../../state/editor/actions';
@@ -28,6 +29,41 @@ function KindSection({ kind, items, onMore }: { kind: ElementKind; items: readon
       {hidden > 0 && (
         <button type="button" className="panel-link mt-1" onClick={onMore}>
           {t.elements.showMore(hidden)}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** Versión 1.2.2: casi 2 000 iconos más de Lucide. Se descargan solo al usarlos. */
+function MoreIconsSection({ query }: { query: string }) {
+  const [module, setModule] = useState<typeof import('../../../core/elements/more-icons') | null>(null);
+  const [limit, setLimit] = useState(60);
+  useEffect(() => {
+    void import('../../../core/elements/more-icons').then(setModule);
+  }, []);
+  useEffect(() => setLimit(60), [query]);
+  const items = useMemo(() => {
+    if (!module) return [];
+    return module.searchMoreIcons(query, module.MORE_ICONS, limit + 1).map(
+      (icon: MoreIcon): CatalogElement => ({
+        id: `icons:lucide:${icon.id}`,
+        kind: 'icons',
+        name: icon.name,
+        search: icon.search,
+        seed: { type: 'vector', viewWidth: icon.viewWidth, viewHeight: icon.viewHeight, parts: icon.parts },
+      }),
+    );
+  }, [module, query, limit]);
+  if (!module) return <p className="px-3 py-2 text-xs text-muted">Cargando más iconos…</p>;
+  if (items.length === 0) return null;
+  return (
+    <section className="px-3 py-2" data-mas-iconos="">
+      <h3 className="panel-heading mb-2">Más iconos (Lucide)</h3>
+      <ElementGrid items={items.slice(0, limit)} onInsert={insert} />
+      {items.length > limit && (
+        <button type="button" className="panel-link mt-1" onClick={() => setLimit((value) => value + 120)}>
+          Mostrar más
         </button>
       )}
     </section>
@@ -92,6 +128,7 @@ export default function ElementsPanel() {
                 <ElementGrid items={found} onInsert={insert} />
               </div>
             )}
+        {(filter === 'icons' || (filter === 'all' && query.trim() !== '')) && <MoreIconsSection query={query} />}
       </div>
       <div className="grid gap-1 border-t border-tint-strong px-3 py-2">
         <input

@@ -29,7 +29,7 @@ No contiene código, textos, imágenes, iconos, sonidos, nombres ni marcas de la
 | TypeScript, fake-indexeddb | Apache-2.0 |
 | Tipografías Sora e Inter (Fontsource) | OFL-1.1 |
 | Tipografías Montserrat, Nunito, Space Grotesk, Oswald, Bebas Neue, Anton, Abril Fatface, Playfair Display, Lora, Pacifico, Lobster, Dancing Script, Caveat y JetBrains Mono (Fontsource) | OFL-1.1 |
-| Iconos del panel de elementos: trazados de Lucide copiados en `src/core/elements/icon-data.ts` | ISC |
+| Iconos del panel de elementos: trazados de Lucide copiados en `src/core/elements/icon-data.ts` y, desde la versión 1.2.2, `icon-data-more.ts` (casi 2 000 más, sin logotipos de marcas; script `scripts/generate-more-icons.mjs`) | ISC (© Lucide Icons and Contributors) |
 | onnxruntime-web (motor del modo IA; solo se descarga al usarlo) | MIT |
 | Piezas internas de onnxruntime-web: protobufjs | BSD-3-Clause |
 | Piezas internas de onnxruntime-web: flatbuffers, long | Apache-2.0 |
