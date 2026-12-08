@@ -13,8 +13,8 @@ const BOS = 1;
 const EOS = 2;
 
 export const PIPER_SAMPLE_RATE = 22050;
-export const PIPER_NOISE_SCALE = 0.667;
-export const PIPER_NOISE_W = 0.8;
+export const PIPER_NOISE_SCALE = 0.5;
+export const PIPER_NOISE_W = 0.6;
 
 /**
  * Ids para el modelo: inicio, cada fonema seguido de «_» y fin. Lo que la voz no conoce se salta.

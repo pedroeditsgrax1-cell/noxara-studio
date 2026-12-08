@@ -45,6 +45,8 @@ describe('español a fonemas', () => {
 
   it('frases completas con su puntuación', () => {
     expect(textToPhonemes('Hola, ¿cómo estás?')).toBe('ˈola, kˈomo estˈas?');
+    expect(textToPhonemes('a b c')).toBe(`${wordToPhonemes('a')}, ${wordToPhonemes('be')}, ${wordToPhonemes('ce')}`);
+    expect(textToPhonemes('pan y vino')).toBe(`${wordToPhonemes('pan')} ${wordToPhonemes('y')} ${wordToPhonemes('vino')}`);
     expect(splitSentences('Uno. Dos! Tres?')).toEqual(['Uno.', 'Dos!', 'Tres?']);
   });
 

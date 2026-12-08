@@ -257,17 +257,29 @@ export function wordToPhonemes(raw: string): string {
 }
 
 /** Texto completo a fonemas. Comas y puntos se conservan (la voz hace la pausa). */
+const LETTER_NAMES: Record<string, string> = {
+  a: 'a', b: 'be', c: 'ce', d: 'de', e: 'e', f: 'efe', g: 'ge', h: 'hache', i: 'i', j: 'jota', k: 'ka', l: 'ele', m: 'eme',
+  n: 'ene', ñ: 'eñe', o: 'o', p: 'pe', q: 'cu', r: 'erre', s: 'ese', t: 'te', u: 'u', v: 've', w: 'doble ve', x: 'equis', y: 'ye', z: 'zeta',
+};
+
 export function textToPhonemes(text: string): string {
   const normal = normalizeSpanish(text).toLowerCase();
   const pieces = normal.match(/[a-záéíóúüñ]+|[,.;:!?]/g) ?? [];
   let out = '';
-  for (const piece of pieces) {
+  for (const [index, piece] of pieces.entries()) {
     if (/^[,.;:!?]$/.test(piece)) {
       out = out.trimEnd() + piece + ' ';
       continue;
     }
-    const phonemes = wordToPhonemes(piece);
-    if (phonemes) out += `${phonemes} `;
+    // Una letra sola (como al decir el abecedario) se dice con el nombre de la letra, con pausa entre letras.
+    const single = (value?: string) => /^[a-zñ]$/.test(value ?? '');
+    const inRun = single(pieces[index + 1]) || single(pieces[index - 1]);
+    // «a, e, o, u, y» sueltas entre palabras son palabras de verdad; solo se deletrean en una serie de letras.
+    const spelled = inRun || !'aeouy'.includes(piece) ? LETTER_NAMES[piece] : undefined;
+    const phonemes = wordToPhonemes(spelled ?? piece);
+    if (!phonemes) continue;
+    out += `${phonemes} `;
+    if (spelled && single(pieces[index + 1])) out = out.trimEnd() + ', ';
   }
   return out.trim();
 }
