@@ -87,6 +87,13 @@ function shadowDefs(id: string, shadow: Shadow): string {
 /** Degradado en coordenadas absolutas: las mismas que usa quien lo pinta. */
 function gradientDefs(id: string, gradient: GradientPaint, box: { x: number; y: number; width: number; height: number }): string {
   const { x1, y1, x2, y2 } = gradientLine(gradient.angle, box.width, box.height);
+  if (gradient.radial) {
+    return (
+      `<radialGradient id="${escapeXml(id)}" gradientUnits="userSpaceOnUse" cx="${n(box.x + box.width / 2)}" cy="${n(box.y + box.height / 2)}" r="${n(Math.hypot(box.width, box.height) / 2)}">` +
+      `<stop offset="0" stop-color="${escapeXml(gradient.from.slice(0, 7))}"/>` +
+      `<stop offset="1" stop-color="${escapeXml(gradient.to.slice(0, 7))}"/></radialGradient>`
+    );
+  }
   return (
     `<linearGradient id="${escapeXml(id)}" gradientUnits="userSpaceOnUse" ` +
     `x1="${n(x1 + box.x)}" y1="${n(y1 + box.y)}" x2="${n(x2 + box.x)}" y2="${n(y2 + box.y)}">` +
@@ -427,6 +434,13 @@ function backgroundSvg(
   const stops =
     `<stop offset="0" stop-color="${escapeXml(background.from)}"/>` +
     `<stop offset="1" stop-color="${escapeXml(background.to)}"/>`;
+  if (background.radial) {
+    const r = Math.hypot(width, height) / 2;
+    return {
+      defs: `<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="${n(width / 2)}" cy="${n(height / 2)}" r="${n(r)}">${stops}</radialGradient></defs>`,
+      rect: `<rect ${size} fill="url(#bg)"/>`,
+    };
+  }
   return {
     defs: `<defs><linearGradient id="bg" ${coords}>${stops}</linearGradient></defs>`,
     rect: `<rect ${size} fill="url(#bg)"/>`,

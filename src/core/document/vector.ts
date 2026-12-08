@@ -228,6 +228,11 @@ export function recolorVector(object: VectorObject, from: string, to: string): V
 }
 
 /** Extremos de un degradado sobre una caja, con el mismo cálculo en todos los pintores. */
+/** Radio del degradado circular: del centro a la esquina, así las esquinas llevan el color final. */
+export function gradientRadius(width: number, height: number): number {
+  return Math.hypot(width, height) / 2;
+}
+
 export function gradientLine(angle: number, width: number, height: number): { x1: number; y1: number; x2: number; y2: number } {
   const radians = (angle * Math.PI) / 180;
   const dx = Math.cos(radians) / 2;

@@ -5,7 +5,7 @@ import { assetIdFromRef, type DocumentObject, type GradientPaint, type GroupObje
 import { imageKey } from '../core/photo/keys';
 import { isFullCrop } from '../core/photo/types';
 import { effectiveLook } from '../core/video/look';
-import { gradientLine, vectorView } from '../core/document/vector';
+import { gradientLine, gradientRadius, vectorView } from '../core/document/vector';
 import { ArcText, measureArc } from './arc-text';
 import { cornerRadius, gradientStops, modelFrame, strokeProps, textCenter, textStyle } from './geometry';
 import { ImageBox } from './image-object';
@@ -76,8 +76,17 @@ function interaction(model: DocumentObject, readOnly: boolean) {
 }
 
 /** Degradado en píxeles de la caja, con el origen en su esquina: como lo espera Fabric. */
-function liveGradient(gradient: GradientPaint, width: number, height: number): Gradient<'linear'> {
-  return new Gradient({
+function liveGradient(gradient: GradientPaint, width: number, height: number): Gradient<'linear' | 'radial'> {
+  if (gradient.radial) {
+    const r = gradientRadius(width, height);
+    return new Gradient<'radial'>({
+      type: 'radial',
+      gradientUnits: 'pixels',
+      coords: { x1: width / 2, y1: height / 2, r1: 0, x2: width / 2, y2: height / 2, r2: r },
+      colorStops: gradientStops(gradient),
+    });
+  }
+  return new Gradient<'linear'>({
     type: 'linear',
     gradientUnits: 'pixels',
     coords: gradientLine(gradient.angle, width, height),

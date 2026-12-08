@@ -116,15 +116,29 @@ export function BackgroundFields({ background, pageId, disabled }: { background:
               onChange={(to) => update({ ...background, to })}
             />
           </div>
-          <RangeField
-            label={t.editor.inspector.angle}
-            value={background.angle}
-            min={0}
-            max={360}
-            suffix="°"
-            disabled={disabled}
-            onChange={(angle) => update({ ...background, angle })}
-          />
+          <label className="flex items-center gap-2 text-xs text-soft">
+            <input
+              type="checkbox"
+              className="accent-highlight"
+              checked={background.radial === true}
+              disabled={disabled}
+              onChange={(event) =>
+                update(event.target.checked ? { ...background, radial: true } : { type: 'linear', angle: background.angle, from: background.from, to: background.to })
+              }
+            />
+            {t.editor.inspector.radial}
+          </label>
+          {!background.radial && (
+            <RangeField
+              label={t.editor.inspector.angle}
+              value={background.angle}
+              min={0}
+              max={360}
+              suffix="°"
+              disabled={disabled}
+              onChange={(angle) => update({ ...background, angle })}
+            />
+          )}
           <p className="field-label">{t.editor.inspector.gradientPresets}</p>
           <div className="grid grid-cols-6 gap-1">
             {GRADIENT_PRESETS.map((preset) => (

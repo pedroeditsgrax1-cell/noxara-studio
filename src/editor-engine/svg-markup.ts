@@ -2,7 +2,7 @@
 // sobre el lienzo: mismas cuentas, mismos colores y el mismo origen en el centro de la caja. Fabric
 // pone alrededor la colocación, la opacidad y la sombra (`toSVG`), igual que al pintar.
 import type { GradientPaint } from '../core/document/model';
-import { gradientLine, type VectorView } from '../core/document/vector';
+import { gradientLine, gradientRadius, type VectorView } from '../core/document/vector';
 import { transformPath, multiply, type Matrix } from '../core/export/path-transform';
 import { escapeXml } from '../core/preview/svg';
 import type { DrawRects } from './geometry';
@@ -33,11 +33,19 @@ export function paintAttrs(kind: 'fill' | 'stroke', color: string | null | undef
 }
 
 /** Degradado en coordenadas del usuario: las mismas que usa quien lo pinta en el lienzo. */
-export function gradientDef(id: string, gradient: GradientPaint, line: { x1: number; y1: number; x2: number; y2: number }): string {
+export function gradientDef(id: string, gradient: GradientPaint, line: { x1: number; y1: number; x2: number; y2: number }, radius?: number): string {
   const stop = (offset: number, color: string) => {
     const alpha = /^#[0-9a-f]{8}$/i.test(color) ? Number.parseInt(color.slice(7), 16) / 255 : 1;
     return `<stop offset="${offset}" stop-color="${escapeXml(color.slice(0, 7))}"${alpha < 1 ? ` stop-opacity="${num(alpha)}"` : ''}/>`;
   };
+  if (gradient.radial) {
+    // El centro del degradado es el punto medio de la línea, que siempre pasa por el centro de la caja.
+    const r = radius ?? Math.hypot(line.x2 - line.x1, line.y2 - line.y1) / 2;
+    return (
+      `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${num((line.x1 + line.x2) / 2)}" cy="${num((line.y1 + line.y2) / 2)}" r="${num(r)}">` +
+      `${stop(0, gradient.from)}${stop(1, gradient.to)}</radialGradient>`
+    );
+  }
   return (
     `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${num(line.x1)}" y1="${num(line.y1)}" x2="${num(line.x2)}" y2="${num(line.y2)}">` +
     `${stop(0, gradient.from)}${stop(1, gradient.to)}</linearGradient>`
@@ -67,7 +75,7 @@ export function vectorMarkup(view: VectorView, width: number, height: number, al
     if (part.gradient) {
       const id = svgId('g');
       const line = gradientLine(part.gradient.angle, width, height);
-      out.push(`<defs>${gradientDef(id, part.gradient, { x1: line.x1 - width / 2, y1: line.y1 - height / 2, x2: line.x2 - width / 2, y2: line.y2 - height / 2 })}</defs>`);
+      out.push(`<defs>${gradientDef(id, part.gradient, { x1: line.x1 - width / 2, y1: line.y1 - height / 2, x2: line.x2 - width / 2, y2: line.y2 - height / 2 }, gradientRadius(width, height))}</defs>`);
       pieces.push(`fill="url(#${id})"`);
       if (opacity < 1) pieces.push(`fill-opacity="${num(opacity)}"`);
     } else {

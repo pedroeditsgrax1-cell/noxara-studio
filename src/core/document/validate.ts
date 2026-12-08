@@ -180,7 +180,7 @@ function shadow(value: unknown): Shadow | null {
 function gradient(value: unknown): GradientPaint | null {
   if (value === null) return null;
   const raw = dict(value);
-  return { angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to) };
+  return { angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to), ...(raw.radial === true ? { radial: true } : {}) };
 }
 
 function optionalColor(value: unknown): string | null {
@@ -526,7 +526,7 @@ function background(value: unknown): PageBackground {
   const raw = dict(value);
   if (raw.type === 'solid') return { type: 'solid', color: color(raw.color) };
   if (raw.type === 'linear') {
-    return { type: 'linear', angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to) };
+    return { type: 'linear', angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to), ...(raw.radial === true ? { radial: true } : {}) };
   }
   if (raw.type === 'pattern') {
     const pattern = str(raw.pattern, 40);

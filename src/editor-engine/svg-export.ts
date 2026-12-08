@@ -311,7 +311,7 @@ function backgroundMarkup(background: PageBackground, size: { width: number; hei
       return `<rect ${box} fill="${escapeXml(background.color)}"/>`;
     case 'linear': {
       const id = svgId('bg');
-      return `<defs>${gradientDef(id, background, gradientLine(background.angle, size.width, size.height))}</defs><rect ${box} fill="url(#${id})"/>`;
+      return `<defs>${gradientDef(id, background, gradientLine(background.angle, size.width, size.height), Math.hypot(size.width, size.height) / 2)}</defs><rect ${box} fill="url(#${id})"/>`;
     }
     case 'pattern':
     case 'texture': {

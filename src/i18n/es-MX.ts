@@ -767,6 +767,7 @@ export const t = {
       imageFitTile: 'Mosaico',
       customHint: 'Repite cualquier imagen de tu biblioteca como mosaico. Puedes importar una aquí mismo.',
       gradientFill: 'Usar degradado',
+      radial: 'Circular (desde el centro)',
       shadow: 'Sombra',
       shadowColor: 'Color de la sombra',
       shadowBlur: 'Difuminado',

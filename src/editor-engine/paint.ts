@@ -2,7 +2,7 @@
 // así que lo que se ve es lo que sale en el PNG.
 import type { GradientPaint } from '../core/document/model';
 import type { Tile } from '../core/document/patterns';
-import { gradientLine, type PaintedPart, type VectorView } from '../core/document/vector';
+import { gradientLine, gradientRadius, type PaintedPart, type VectorView } from '../core/document/vector';
 
 export function linearGradient(
   ctx: CanvasRenderingContext2D,
@@ -13,7 +13,11 @@ export function linearGradient(
   originY = 0,
 ): CanvasGradient {
   const { x1, y1, x2, y2 } = gradientLine(gradient.angle, width, height);
-  const live = ctx.createLinearGradient(x1 + originX, y1 + originY, x2 + originX, y2 + originY);
+  const cx = width / 2 + originX;
+  const cy = height / 2 + originY;
+  const live = gradient.radial
+    ? ctx.createRadialGradient(cx, cy, 0, cx, cy, gradientRadius(width, height))
+    : ctx.createLinearGradient(x1 + originX, y1 + originY, x2 + originX, y2 + originY);
   live.addColorStop(0, gradient.from);
   live.addColorStop(1, gradient.to);
   return live;

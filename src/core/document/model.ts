@@ -64,6 +64,8 @@ export interface GradientPaint {
   angle: number;
   from: string;
   to: string;
+  /** Versión 1.2.2: degradado circular desde el centro (el ángulo no cuenta). */
+  radial?: boolean;
 }
 
 /** Propiedades comunes de todo objeto. Posición y tamaño en píxeles del documento. */
@@ -502,7 +504,7 @@ export type DocumentObject =
 
 export type PageBackground =
   | { type: 'solid'; color: string }
-  | { type: 'linear'; angle: number; from: string; to: string }
+  | { type: 'linear'; angle: number; from: string; to: string; radial?: boolean }
   /** `scale` multiplica el tamaño de la baldosa. */
   | { type: 'pattern'; pattern: string; color: string; base: string; scale: number }
   | { type: 'texture'; texture: string; color: string; base: string; scale: number }
