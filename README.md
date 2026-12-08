@@ -46,6 +46,11 @@ Las 10 etapas de la ficha están construidas y probadas. Ya funcionan:
 
 Los atajos de teclado están en el botón **Atajos** del editor.
 
+## Lo nuevo de la versión 1.2.2, en corto
+
+- **Cuentas de Google e invitado:** al abrir Noxara eliges **Continuar con Google** o **Entrar como invitado**. Con Google, los proyectos se guardan en tu computadora en un espacio propio de cada cuenta; la primera cuenta se queda con los proyectos que ya había. Como invitado, todo se borra al cerrar. La foto de la cuenta está arriba a la derecha y en **Configuración → Cuenta** se cierra sesión. Configurarlo: `docs/cuentas-google.md`.
+- **Hojas para tu impresora** al crear un diseño: Carta, A4, Oficio, Oficio largo, Media carta, Ejecutivo, A5, A6, B5 y fotos 4 × 6, 5 × 7 y 8 × 10.
+
 ## Lo nuevo de la versión 1.2.0, en corto
 
 - **Conexión con IA (MCP)** (**Configuración → Conexión con IA (MCP)**): con el conector `noxara.mcpb` instalado en Claude Desktop (o el de la carpeta `mcp/noxara-mcp` en Cursor, VS Code, LM Studio o Claude Code), la IA puede crear proyectos, agregar textos, formas y páginas, cambiar fondos y ver cómo quedó cada página. Con el proyecto abierto, los cambios se ven al momento y se deshacen con Ctrl+Z.

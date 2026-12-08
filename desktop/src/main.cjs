@@ -3,8 +3,10 @@
 // Chromium es un sitio seguro normal: así funcionan IndexedDB, OPFS, Workers, WASM, WebGPU, etc.
 'use strict';
 
-const { app, BrowserWindow, dialog, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, protocol, session, shell } = require('electron');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 
 const SCHEME = 'app';
@@ -12,6 +14,9 @@ const HOST = 'noxara';
 const ORIGIN = `${SCHEME}://${HOST}`;
 const WEB = path.join(__dirname, '..', 'web');
 const TITLE = 'NOXARA STUDIO';
+// Versión 1.2.2: el inicio de sesión con Google se hace en la web publicada, en el navegador.
+const WEB_LOGIN = 'https://noxara-studio.vercel.app/';
+const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 
 // Tipos de archivo de la web compilada (los demás, como binario).
 const TYPES = {
@@ -100,8 +105,10 @@ async function serve(request) {
 
 /** Solo se abren dentro las páginas de la propia app; lo demás va al navegador del sistema. */
 function isInside(target) {
+  // Node no calcula el «origin» de un protocolo propio (da "null"): se comparan protocolo y host.
   try {
-    return new URL(target).origin === ORIGIN;
+    const url = new URL(target);
+    return url.protocol === `${SCHEME}:` && url.host === HOST;
   } catch {
     return false;
   }
@@ -115,6 +122,88 @@ function openOutside(target) {
     /* enlace roto: no se hace nada */
   }
 }
+
+// ---- Inicio de sesión con Google (versión 1.2.2) ----
+// Google no deja iniciar sesión dentro de una ventana de app, así que se abre la web de Noxara en
+// el navegador. Al terminar, la web manda el pase de Google a un servidor que solo existe un
+// momento en este equipo (127.0.0.1) y que solo acepta la clave de este intento.
+const LOGIN_DONE_PAGE = `<!doctype html><html lang="es"><meta charset="utf-8"><title>NOXARA STUDIO</title>
+<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#000;color:#fff;font:16px system-ui,sans-serif">
+<div style="text-align:center;padding:24px"><h1 style="font-size:22px">Listo</h1><p>Ya puedes volver a NOXARA STUDIO.</p></div></body></html>`;
+let pendingLogin = null;
+
+function readGoogleProfile(credential, clientId) {
+  // Google confirma el pase y dice para qué app es (aud) y si el correo está verificado.
+  const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`;
+  return fetch(url).then(async (response) => {
+    if (!response.ok) throw new Error('google-invalid');
+    const info = await response.json();
+    const verified = info.email_verified === true || info.email_verified === 'true';
+    if (info.aud !== clientId || !verified || typeof info.sub !== 'string' || typeof info.email !== 'string') {
+      throw new Error('google-invalid');
+    }
+    return {
+      sub: info.sub,
+      email: info.email,
+      name: typeof info.name === 'string' && info.name.trim() ? info.name : info.email,
+      picture: typeof info.picture === 'string' && info.picture.startsWith('https://') ? info.picture : null,
+    };
+  });
+}
+
+function googleSignIn(clientId) {
+  if (pendingLogin) pendingLogin.cancel();
+  return new Promise((resolve, reject) => {
+    const state = crypto.randomBytes(16).toString('hex');
+    let settled = false;
+    const server = http.createServer((request, response) => {
+      const url = new URL(request.url || '/', 'http://127.0.0.1');
+      if (url.pathname !== '/callback') {
+        response.writeHead(404).end();
+        return;
+      }
+      const credential = url.searchParams.get('credential');
+      if (url.searchParams.get('state') !== state || !credential) {
+        response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Solicitud no válida.');
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(LOGIN_DONE_PAGE);
+      finish(() => readGoogleProfile(credential, clientId).then(resolve, reject));
+    });
+    const timer = setTimeout(() => finish(() => reject(new Error('google-timeout'))), LOGIN_TIMEOUT_MS);
+    function finish(next) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      server.close();
+      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+      pendingLogin = null;
+      next();
+    }
+    pendingLogin = { cancel: () => finish(() => reject(new Error('google-cancelled'))) };
+    server.on('error', (error) => finish(() => reject(error)));
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      void shell.openExternal(`${WEB_LOGIN}?escritorio-login=${port}&state=${state}`);
+    });
+  });
+}
+
+ipcMain.handle('noxara:google', async (event, clientId) => {
+  // Solo la propia app puede pedirlo, y solo con un ID de cliente de Google con forma válida.
+  if (!isInside(event.senderFrame ? event.senderFrame.url : '')) throw new Error('No permitido');
+  if (typeof clientId !== 'string' || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+    throw new Error('google-not-configured');
+  }
+  const profile = await googleSignIn(clientId);
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  }
+  return profile;
+});
 
 function start() {
   protocol.handle(SCHEME, (request) => serve(request).catch(() => new Response('Error al leer', { status: 500 })));
@@ -151,6 +240,7 @@ function start() {
     backgroundColor: '#000000',
     icon: path.join(__dirname, '..', 'build', 'icono.ico'),
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
