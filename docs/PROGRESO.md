@@ -54,6 +54,7 @@ Además: 5 temas «más oscuros que el negro» (Abismo, Eclipse, Medianoche, Obs
 - [x] Fotos que entran solas en marcos y figuras (círculo→marco circular, rectángulo→cuadrado/redondeado, estrella de 5, hexágono): al soltar archivos, al arrastrar desde la Biblioteca, al moverlas encima (si la figura no es mucho más grande que la foto) y al elegirlas con el marco seleccionado. `src/core/document/photo-target.ts`, `putPhotoInto` en actions.ts. Nueva forma de marco `square`.
 - [x] Acomodar la foto en el marco: doble clic (o botón del panel) → mover arrastrando, agrandar con rueda/esquinas/barra. Se guarda como recorte de la edición (`src/core/photo/framing.ts`, `FrameAdjustOverlay.tsx`).
 - [x] Imprimir varias por hoja: carta por omisión, margen 5 mm y margen de abajo aparte (9 mm). En A4 la impresora de la persona corta abajo (usa papel carta). Con esto caben 9 cartas, 6 pines, 20 stickers de 5 cm por hoja carta.
+- [x] Hojas carta completas (como las de la persona en Canva): 12 pines de 54 mm, 6 pines de 58 mm (70), 9 photocards 55×85, 9 sobresitos 52×75, 9 cartas 63×88, 20 stickers de 5 cm. Arriba 5 mm, abajo ≥ 9 mm, línea de corte gris de 0.2 mm. `LETTER_SHEETS` en designs-negocio.ts (medidas tomadas de sus PDF de ejemplo).
 - Probado en la página de prueba (navegador del panel de Claude, con su sesión de Vercel): todo lo anterior funciona.
 
 - [ ] Probar en la vista previa: cerrar sesión, modo invitado y el aviso de invitado.
