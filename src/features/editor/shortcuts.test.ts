@@ -97,3 +97,11 @@ describe('pegar', () => {
     expect(copy).toMatchObject({ x: 225, y: 225 });
   });
 });
+
+describe('copiar y pegar estilo (versión 1.2.2)', () => {
+  it('Ctrl+Alt+C copia el estilo y Ctrl+Alt+V lo pega', () => {
+    expect(key('c', { ctrl: true, alt: true })).toEqual({ type: 'copy-style' });
+    expect(key('v', { ctrl: true, alt: true })).toEqual({ type: 'paste-style' });
+    expect(key('c', { ctrl: true })).toEqual({ type: 'copy' });
+  });
+});

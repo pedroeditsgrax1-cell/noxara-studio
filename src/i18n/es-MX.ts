@@ -1556,6 +1556,9 @@ export const t = {
     /** Mejora, bloque 4: entra a escribir en el texto (útil con el dedo). */
     editText: 'Editar texto',
     copy: 'Copiar',
+    copyStyle: 'Copiar estilo',
+    pasteStyle: 'Pegar estilo',
+    styleCopied: 'Estilo copiado. Elige otro objeto y usa «Pegar estilo» (Ctrl+Alt+V).',
     cut: 'Cortar',
     paste: 'Pegar',
     duplicate: 'Duplicar',

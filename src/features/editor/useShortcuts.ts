@@ -2,6 +2,8 @@
 import { useEffect } from 'react';
 import {
   copySelection,
+  copyStyle,
+  pasteStyle,
   cutSelection,
   deleteSelection,
   duplicateSelection,
@@ -24,6 +26,7 @@ import { usePhoto } from '../../state/photo/store';
 import { usePresent } from '../../state/present';
 import { selectionHandlesStep } from '../../state/retouch/selection';
 import { t } from '../../i18n/es-MX';
+import { toastSuccess } from '../../state/toasts';
 import { placeFiles } from './importing';
 import { isTypingTarget, matchShortcut, type ShortcutAction } from './shortcuts';
 
@@ -60,6 +63,9 @@ function run(action: ShortcutAction): void {
     case 'select-all':
       selectAll();
       return;
+    case 'copy-style':
+      if (copyStyle()) toastSuccess(t.contextMenu.styleCopied);
+      return;
     default:
       break;
   }
@@ -94,6 +100,9 @@ function run(action: ShortcutAction): void {
       break;
     case 'add-page':
       addBlankPage();
+      break;
+    case 'paste-style':
+      void pasteStyle();
       break;
     case 'layer':
       reorderSelection(action.move);

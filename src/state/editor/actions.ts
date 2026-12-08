@@ -19,6 +19,7 @@ import { assetRef } from '../../core/document/model';
 import { objectFromSeed, seedAspect, type ElementSeed } from '../../core/elements/build';
 import type { TextEffectId } from '../../core/document/text-effects';
 import { textEffectPatch } from '../../core/document/text-effects';
+import { extractStyle, styleFor, type CopiedStyle } from '../../core/document/style-copy';
 import { checkMeasure, resizeBox, type CheckedMeasure, type MeasureField } from '../../core/document/measures';
 import {
   alignInPage,
@@ -370,6 +371,46 @@ export function pasteClipboard(): void {
   pasteCount += 1;
   const copies = prepareCopies(objects, PASTE_OFFSET * pasteCount, doc);
   changePage((page) => insertObjects(page, copies), { selection: idsOf(copies) });
+}
+
+// ---- Copiar y pegar estilo (versión 1.2.2) ----
+
+let copiedStyle: CopiedStyle | null = null;
+
+export function hasCopiedStyle(): boolean {
+  return copiedStyle !== null;
+}
+
+/** Guarda el estilo del primer objeto elegido (colores, letra, contorno, sombra). */
+export function copyStyle(): boolean {
+  const [source] = editableSelection();
+  const style = source ? extractStyle(source) : null;
+  if (!style) return false;
+  copiedStyle = style;
+  return true;
+}
+
+/** Pasa el estilo guardado a todo lo elegido, en un solo paso de deshacer. */
+export async function pasteStyle(): Promise<boolean> {
+  const style = copiedStyle;
+  const targets = editableSelection();
+  if (!style || targets.length === 0) return false;
+  const engine = getEngine();
+  const texts = targets.filter((target) => target.type === 'text');
+  if (style.text && engine && texts.length > 0) await engine.prepareFonts(texts.map((target) => ({ ...(target as TextObject), ...style.text })));
+  const patches: ObjectPatch[] = [];
+  for (const target of targets) {
+    const patch = styleFor(target, style);
+    if (!patch) continue;
+    if (target.type === 'text' && target.curve === 0 && engine) {
+      const next = { ...target, ...patch } as TextObject;
+      patches.push({ id: target.id, patch: { ...patch, height: engine.measureText(next).height } });
+    } else {
+      patches.push({ id: target.id, patch });
+    }
+  }
+  patchMany(patches);
+  return patches.length > 0;
 }
 
 // ---- Capas, grupos y orden ----
