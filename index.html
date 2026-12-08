@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content="Suite creativa local en español. Tus diseños se guardan en tu computadora." />
+    <meta name="description" content="NOXARA STUDIO: app gratuita en español para crear diseños, editar fotos y hacer videos. Tus proyectos se guardan en tu computadora." />
     <link rel="icon" type="image/png" sizes="32x32" href="/marca/favicon-32.png" />
     <link rel="icon" type="image/svg+xml" href="/marca/favicon.svg" />
     <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
@@ -18,6 +18,16 @@
       html {
         background: #000000;
         color-scheme: dark;
+      }
+      .presentacion {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 64px 20px;
+        font: 16px/1.6 system-ui, sans-serif;
+        opacity: 0.85;
+      }
+      .presentacion a {
+        color: inherit;
       }
     </style>
     <script>
@@ -34,7 +44,21 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Lo que se ve mientras carga la app (y lo que leen los buscadores). La app lo reemplaza al abrir. -->
+      <main class="presentacion">
+        <h1>NOXARA STUDIO</h1>
+        <p>App gratuita en español para crear diseños, editar fotos y hacer videos, inspirada en Canva y CapCut.</p>
+        <ul>
+          <li>Diseños para redes, carteles, documentos, cartas coleccionables y más, con plantillas.</li>
+          <li>Edición de fotos, quitar fondos y mejorar imágenes con IA que funciona en tu equipo.</li>
+          <li>Videos con línea de tiempo, música, subtítulos automáticos y animaciones.</li>
+          <li>Exporta a PNG, JPG, WebP, SVG, PDF, MP4 y GIF.</li>
+        </ul>
+        <p>Tus proyectos se guardan en tu computadora. Puedes entrar con tu cuenta de Google, que solo sirve para separar tus proyectos en ese equipo, o como invitado.</p>
+        <p><a href="/privacidad.html">Política de privacidad</a> · <a href="/condiciones.html">Condiciones del servicio</a></p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
