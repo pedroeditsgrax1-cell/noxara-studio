@@ -1,5 +1,6 @@
 // Barra superior propia del editor, compacta para dejar el espacio al lienzo.
 import { openPrintSheet } from '../print/state';
+import { openBulk } from '../bulk/state';
 import {
   AlertCircle,
   ArrowLeft,
@@ -32,6 +33,7 @@ import {
   Trash2,
   Undo2,
   Printer,
+  Table,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -264,6 +266,15 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
             label: t.editor.exportMore,
             icon: <FileDown size={15} aria-hidden />,
             onSelect: openExport,
+          },
+          {
+            // Versión 1.2.2: una página por renglón de una lista (cartas, etiquetas, gafetes…).
+            label: 'Crear en lote desde una lista',
+            icon: <Table size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              openBulk();
+            },
           },
           {
             // Versión 1.2.2: cartas, stickers y etiquetas acomodadas en hojas, con marcas de corte.

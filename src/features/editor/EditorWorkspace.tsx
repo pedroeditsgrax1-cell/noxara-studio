@@ -1,5 +1,6 @@
 // Distribución del editor a pantalla completa, fuera del marco general de la app.
 import { usePrintSheet } from '../print/state';
+import { useBulk } from '../bulk/state';
 import { RotateCcw, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { isVideoProject } from '../../core/video/video-mode';
@@ -42,6 +43,7 @@ const Presentation = lazy(() => import('../present/Presentation'));
 const ExportDialog = lazy(() => import('../export/ExportDialog'));
 // Versión 1.2.2: imprimir varias por hoja.
 const PrintSheetDialog = lazy(() => import('../print/PrintSheetDialog'));
+const BulkDialog = lazy(() => import('../bulk/BulkDialog'));
 const Timeline = lazy(() => import('../timeline/Timeline'));
 
 function PresentationHost() {
@@ -85,6 +87,17 @@ function PrintSheetHost() {
   return (
     <Suspense fallback={null}>
       <PrintSheetDialog doc={doc} />
+    </Suspense>
+  );
+}
+
+function BulkHost() {
+  const open = useBulk((state) => state.open);
+  useEffect(() => () => useBulk.setState({ open: false }), []);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <BulkDialog />
     </Suspense>
   );
 }
@@ -250,6 +263,7 @@ export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
       <FormatDialog />
       <ExportHost meta={meta} />
       <PrintSheetHost />
+      <BulkHost />
       <PresentationHost />
       {saveStatus === 'conflict' && !conflictHidden && <ConflictDialog onHide={() => setConflictHidden(true)} />}
     </div>
