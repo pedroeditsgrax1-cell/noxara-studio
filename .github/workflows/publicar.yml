@@ -1,0 +1,105 @@
+# Revisa cada cambio y, cuando cambia la versión en main, publica la versión nueva en Releases
+# con el instalador de Windows (NOXARA-STUDIO-Setup.exe) y el conector de IA (noxara.mcpb).
+name: Revisar y publicar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  revisar:
+    name: Revisar la web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Pruebas
+        run: npm test
+      - name: Compilar la web
+        run: npm run build
+      - name: Armar el conector (noxara.mcpb)
+        run: |
+          node --check mcp/noxara-mcp/server.cjs
+          cd mcp/noxara-mcp && zip -X -q ../../noxara.mcpb manifest.json server.cjs icon.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conector
+          path: noxara.mcpb
+          retention-days: 7
+
+  escritorio:
+    name: Instalador de Windows
+    needs: revisar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: dist
+      - name: Misma versión que la web
+        working-directory: desktop
+        run: npm pkg set version=$(node -p "require('../package.json').version")
+        shell: bash
+      - name: Armar el instalador
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run instalador
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: desktop/salida/NOXARA-STUDIO-Setup.exe
+          retention-days: 7
+
+  publicar:
+    name: Publicar la versión
+    needs: [revisar, escritorio]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿Ya existe esta versión?
+        id: version
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" > /dev/null 2>&1; then echo "nueva=no" >> "$GITHUB_OUTPUT"; else echo "nueva=si" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.version.outputs.nueva == 'si'
+        uses: actions/download-artifact@v4
+        with:
+          path: archivos
+          merge-multiple: true
+      - name: Crear la versión en Releases
+        if: steps.version.outputs.nueva == 'si'
+        run: |
+          V=${{ steps.version.outputs.v }}
+          NOTAS=".github/notas/v$V.md"
+          [ -f "$NOTAS" ] || { echo "NOXARA STUDIO $V" > /tmp/notas.md; NOTAS=/tmp/notas.md; }
+          gh release create "v$V" archivos/NOXARA-STUDIO-Setup.exe archivos/noxara.mcpb \
+            --title "NOXARA STUDIO $V" --notes-file "$NOTAS" --target "$GITHUB_SHA"

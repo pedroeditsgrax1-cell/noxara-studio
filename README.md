@@ -41,9 +41,17 @@ Las 10 etapas de la ficha están construidas y probadas. Ya funcionan:
 - **Mejora (bloque 5):** **más herramientas para redes** (35 plantillas nuevas, barra flotante, kit de marca, estilos de subtítulo, títulos animados, miniaturas reales y cambiar de formato).
 - **Mejora (bloque 6):** **tono natural al cambiar la velocidad** y **app instalable** que abre sin conexión.
 - **Mejora (bloque 7):** **video profesional**: música y efectos de sonido propios, ajuste al ritmo, efectos de video, más transiciones, movimientos listos, ducking, **subtítulos automáticos** en tu equipo, momentos recomendados y modo video.
+- **Versión 1.2.0:** **conexión con IA (MCP)**: Claude Desktop y otras apps de IA pueden crear y editar diseños (ver abajo).
 - **Mejora (bloque 8):** **asistente** gratuito y sin conexión (ayuda propia con buscador, recorridos guiados y sugerencias según la pantalla) y **buzón de quejas y sugerencias**.
 
 Los atajos de teclado están en el botón **Atajos** del editor.
+
+## Lo nuevo de la versión 1.2.0, en corto
+
+- **Conexión con IA (MCP)** (**Configuración → Conexión con IA (MCP)**): con el conector `noxara.mcpb` instalado en Claude Desktop (o el de la carpeta `mcp/noxara-mcp` en Cursor, VS Code, LM Studio o Claude Code), la IA puede crear proyectos, agregar textos, formas y páginas, cambiar fondos y ver cómo quedó cada página. Con el proyecto abierto, los cambios se ven al momento y se deshacen con Ctrl+Z.
+- **Privado:** el conector solo escucha en `127.0.0.1` y solo acepta a Noxara. Nada sale de la computadora.
+- **Probar conexión** explica qué falta si no conecta (conector apagado, navegador que bloquea la red local o dirección no permitida).
+- **App de escritorio en el repositorio** (`desktop/`) y **publicación automática**: al subir una versión nueva a `main`, GitHub arma el instalador de Windows y el conector y los publica en Releases.
 
 ## Lo nuevo de la mejora (bloque 8), en corto
 

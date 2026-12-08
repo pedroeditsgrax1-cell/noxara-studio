@@ -1,5 +1,6 @@
 // Mejora, bloque 8: envío del buzón con la petición simulada (nunca sale nada de verdad), cola sin
 // conexión y que el service worker no se meta con la petición.
+import { APP_VERSION } from '../core/app-info';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import template from '../pwa/sw-plantilla.js?raw';
 import { serviceWorkerSource } from '../pwa/precache';
@@ -54,7 +55,7 @@ describe('enviar', () => {
       'entry.1616974376': 'Felicitacion',
       'entry.1295294985': 'Gracias',
       'entry.1564965582': '',
-      'entry.2138621961': 'NOXARA STUDIO 1.1.0 (web) · Chrome 142 · Windows',
+      'entry.2138621961': `NOXARA STUDIO ${APP_VERSION} (web) · Chrome 142 · Windows`,
     });
     expect(await loadQueue()).toEqual([]);
   });

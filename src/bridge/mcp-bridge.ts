@@ -476,6 +476,29 @@ export function stopMcpBridge(): void {
   setStatus('off');
 }
 
+export type ProbeResult =
+  /** El conector responde y acepta esta dirección. */
+  | { kind: 'ok'; app: string | null }
+  /** El conector responde, pero esta dirección de Noxara no está en su lista. */
+  | { kind: 'origin'; origin: string }
+  /** No responde: está apagado o el navegador bloquea la red local. */
+  | { kind: 'unreachable' };
+
+/** Pregunta a la página de estado del conector, para explicar por qué no conecta. */
+export async function probeConnector(): Promise<ProbeResult> {
+  try {
+    // `targetAddressSpace` avisa a Chrome de que se pide algo de este mismo equipo (acceso a red local).
+    const init = { cache: 'no-store', targetAddressSpace: 'loopback' } as RequestInit;
+    const response = await fetch(`http://127.0.0.1:${bridgePort()}/`, init);
+    const data = (await response.json()) as { origenPermitido?: boolean; app?: string | null };
+    if (data.origenPermitido === false) return { kind: 'origin', origin: window.location.origin };
+    if (useBridge.getState().status !== 'connected') reconnectMcpBridge();
+    return { kind: 'ok', app: data.app ?? null };
+  } catch {
+    return { kind: 'unreachable' };
+  }
+}
+
 /** Reconecta, por ejemplo después de cambiar el puerto o para que esta pestaña tome la conexión. */
 export function reconnectMcpBridge(): void {
   stopMcpBridge();
