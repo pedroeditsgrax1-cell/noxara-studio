@@ -68,5 +68,5 @@ Sube la versión nueva a **Releases** de GitHub: el enlace «Descargar el conect
 - **Chrome / Edge / Brave** pueden preguntar si la página puede usar la **red local**: acepta.
   En Brave, si no aparece la pregunta, baja los Escudos para el sitio.
 - **Safari** no deja que una página https hable con `127.0.0.1`: usa otro navegador o la app de escritorio.
-- **Dos apps de IA a la vez** (por ejemplo Claude Desktop y Cursor): solo una puede usar el puerto 8765.
+- **Varias copias del conector** (Claude Desktop con Cowork o Code, o dos apps de IA a la vez): la primera escucha en el puerto y las demás le pasan sus peticiones. No hay que hacer nada.
 - Registros: Claude Desktop → Configuración → Desarrollador; en Noxara, la consola (F12).
