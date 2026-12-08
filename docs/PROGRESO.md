@@ -26,7 +26,7 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 - [x] 12. Copia de seguridad y restaurar (Configuración → Copia de seguridad; `src/project-format/backup.ts`). Restaurar dos veces no duplica.
 - [x] 2. Arrastrar imágenes desde otra página web (`src/features/editor/dropped-images.ts`; en escritorio se descargan en `main.cjs`).
 - [x] 11. Actualización automática (electron-updater + latest.yml en Releases). Solo funciona desde la 1.2.2 en adelante: la 1.2.1 se actualiza a mano una vez.
-- [ ] 3. Imprimir varias por hoja con marcas de corte, sangrado y reversos alineados.
+- [x] 3. Imprimir varias por hoja (menú ⋯ del editor; `src/core/print/imposition.ts`, `src/features/print/`). Marcas de corte, sangrado automático, reversos intercalados y reflejados.
 - [ ] 4. Crear en lote (plantilla + lista).
 - [ ] 5. Plantillas de negocio (cartas TCG, stickers, pines, llaveros, etiquetas de precio, volantes, sobres).
 - [ ] 6. Contorno de sticker (borde blanco + línea de corte).
@@ -41,6 +41,7 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 
 ### Siguiente paso
 Seguir con la primera casilla sin marcar de «Las 12 mejoras». Revisar antes que GitHub (CI) haya pasado en el último commit.
+Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` (si el scratchpad se borró, solo confiar en CI).
 
 ## Cómo se trabaja en este proyecto
 - Cada cambio va en una rama y un pull request. La persona da «Merge» desde GitHub.

@@ -1,4 +1,5 @@
 // Barra superior propia del editor, compacta para dejar el espacio al lienzo.
+import { openPrintSheet } from '../print/state';
 import {
   AlertCircle,
   ArrowLeft,
@@ -30,6 +31,7 @@ import {
   Star,
   Trash2,
   Undo2,
+  Printer,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -262,6 +264,15 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
             label: t.editor.exportMore,
             icon: <FileDown size={15} aria-hidden />,
             onSelect: openExport,
+          },
+          {
+            // Versión 1.2.2: cartas, stickers y etiquetas acomodadas en hojas, con marcas de corte.
+            label: 'Imprimir varias por hoja',
+            icon: <Printer size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              openPrintSheet();
+            },
           },
           {
             label: t.editor.pages.present,

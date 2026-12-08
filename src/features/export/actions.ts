@@ -68,22 +68,22 @@ export const PDF_JPEG_QUALITY = 0.92;
 
 const loadAsset = async (id: string) => (await getAsset(id))?.blob;
 
-function baseName(doc: NoxaraDocument): string {
+export function baseName(doc: NoxaraDocument): string {
   return noxaraFileName(doc.name).slice(0, -NOXARA_EXTENSION.length);
 }
 
-interface Progress {
+export interface Progress {
   signal: AbortSignal;
   /** Página que va (desde 1) y fracción de sus fotos editadas. */
   report: (current: number, photos: number) => void;
 }
 
-function stopIfCancelled(signal: AbortSignal): void {
+export function stopIfCancelled(signal: AbortSignal): void {
   if (signal.aborted) throw new NoxaraError('export-cancelled');
 }
 
 /** Ejecuta la exportación con el aviso de avance y cancelación; los errores se avisan. */
-async function tracked(total: number, work: (progress: Progress) => Promise<void>): Promise<boolean> {
+export async function tracked(total: number, work: (progress: Progress) => Promise<void>): Promise<boolean> {
   const controller = new AbortController();
   showTask(t.exporting.progress(1, total), t.exporting.cancel, () => controller.abort());
   try {
