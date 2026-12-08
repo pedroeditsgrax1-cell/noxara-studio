@@ -36,6 +36,19 @@ describe('puente MCP: operaciones del documento', () => {
     valid(next);
   });
 
+  it('pone imágenes de la Biblioteca (con o sin «asset:») y rechaza las desconocidas', () => {
+    const doc = makeDocument();
+    const library = new Set(['foto1']);
+    const { doc: next } = addObjects(doc, 1, [{ type: 'image', src: 'foto1', x: 0, y: 0, width: 300, height: 200 }], library);
+    const image = next.pages[0]?.objects[0] as { src: string; fit: string };
+    expect(image.src).toBe('asset:foto1');
+    expect(image.fit).toBe('cover');
+    valid(next);
+    expect(() => addObjects(doc, 1, [{ type: 'image', src: 'otra', x: 0, y: 0, width: 10, height: 10 }], library)).toThrow(BridgeError);
+    const framed = addObjects(next, 1, [{ type: 'frame', shape: 'circle', src: 'asset:foto1', x: 0, y: 0, width: 100, height: 100 }], library);
+    valid(framed.doc);
+  });
+
   it('rechaza lo que el validador no aceptaría', () => {
     const doc = makeDocument();
     expect(() => addObjects(doc, 1, [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'rojo' }])).toThrow(BridgeError);

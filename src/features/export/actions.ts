@@ -59,6 +59,8 @@ export interface PdfRequest {
   compression: PdfCompression;
   /** Calidad del JPEG dentro del PDF (Etapa 10). Por omisión, `PDF_JPEG_QUALITY`. */
   quality?: number;
+  /** Quién recibe el archivo (versión 1.2.2: el conector de IA). Por omisión, se descarga. */
+  deliver?: (blob: Blob, fileName: string) => void;
 }
 
 /** Calidad del JPEG dentro del PDF: alta, sin artefactos visibles en texto. */
@@ -241,7 +243,7 @@ export async function exportPdf(doc: NoxaraDocument, request: PdfRequest): Promi
     } catch {
       throw new NoxaraError('pdf-failed');
     }
-    downloadBlob(new Blob(chunks as BlobPart[], { type: 'application/pdf' }), `${baseName(doc)}.pdf`);
+    (request.deliver ?? downloadBlob)(new Blob(chunks as BlobPart[], { type: 'application/pdf' }), `${baseName(doc)}.pdf`);
   });
   if (done) toastSuccess(t.exporting.donePdf(writer.pageCount));
   return done;

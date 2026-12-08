@@ -49,6 +49,8 @@ export interface VideoRequest {
    * se codifica, sin armarlo en memoria. Sin él, se descarga al terminar.
    */
   file?: FileSystemFileHandle | null;
+  /** Quién recibe el video (versión 1.2.2: el conector de IA). Por omisión, se descarga. */
+  deliver?: (blob: Blob, fileName: string) => void;
 }
 
 export type Mp4Request = Omit<VideoRequest, 'container'>;
@@ -620,7 +622,7 @@ export async function exportVideo(doc: NoxaraDocument, request: VideoRequest): P
       }
       const blob = await packager.finish();
       finished = true;
-      if (blob) downloadBlob(blob, `${baseName(doc)}.${request.container}`);
+      if (blob) (request.deliver ?? downloadBlob)(blob, `${baseName(doc)}.${request.container}`);
     } finally {
       if (!finished) await packager.abort();
     }

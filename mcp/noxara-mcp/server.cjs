@@ -15,7 +15,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const VERSION = '1.2.0';
+const VERSION = '1.2.2';
 const PORT = Number(process.env.NOXARA_PORT) || 8765;
 const APP_URL = 'https://noxara-studio.vercel.app';
 const KNOWN_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
@@ -511,10 +511,20 @@ Todos: { type, x, y, width, height, name?, rotation? (grados), opacity? (0-1), l
 - vector: viewWidth, viewHeight, parts: [{ d (ruta SVG: M L H V C S Q T A Z), fill|null, stroke|null,
   strokeWidth, opacity, linecap ("butt"|"round"|"square"), linejoin ("miter"|"round"|"bevel"),
   fillRule ("nonzero"|"evenodd"), transform: [a,b,c,d,e,f] | null }]  → iconos y siluetas
-- frame: hueco para foto con forma: shape ("circle"|"rounded"|"squircle"|"arch"|"hexagon"|"diamond"|"heart"|"star"|"blob"|"ticket"), fill
+- image: src (id de una imagen de la Biblioteca), fit ("cover" recorta para llenar | "contain" cabe completa).
+  Para no deformarla, usa la proporción anchoPx/altoPx que da noxara_listar_imagenes.
+- frame: hueco para foto con forma: shape ("circle"|"rounded"|"squircle"|"arch"|"hexagon"|"diamond"|"heart"|"star"|"blob"|"ticket"),
+  fill, src? (id de imagen de la Biblioteca o null), fit
 - group: children: [objetos], con x/y RELATIVOS a la caja del grupo
-Las fotos se ponen desde la Biblioteca de Noxara; por aquí no se pueden crear imágenes.
 
+IMÁGENES: noxara_listar_imagenes da los ids de las imágenes que la persona tiene en su Biblioteca
+(puedes buscar por nombre). noxara_importar_imagen sube a la Biblioteca una imagen de la computadora
+(ruta completa) y devuelve su id. No inventes ids.
+
+EXPORTAR: noxara_exportar_imagen (PNG/JPG/WebP), noxara_exportar_pdf (para imprimir, 300 ppp) y
+noxara_exportar_video (MP4) guardan los archivos en Descargas (o en «carpeta») y dicen la ruta.
+
+Ejemplo de imagen: {"type":"image","src":"ID_DE_LA_BIBLIOTECA","x":0,"y":0,"width":800,"height":600,"fit":"cover"}
 Ejemplo: {"type":"text","x":80,"y":60,"width":900,"height":120,"text":"GOJO","fontFamily":"Oswald Variable","fontSize":96,"fontWeight":700,"color":"#FFFFFF"}
 
 FUENTES INCLUIDAS: Inter Variable, Sora Variable, Montserrat Variable, Nunito Variable, Space Grotesk
@@ -538,6 +548,12 @@ function textResult(value) {
 }
 
 const forward = (method, timeout) => async (args) => textResult(await callApp(method, args, timeout));
+
+async function outputFolder(carpeta) {
+  const folder = carpeta ? path.resolve(String(carpeta)) : path.join(os.homedir(), 'Downloads');
+  await fs.mkdir(folder, { recursive: true });
+  return folder;
+}
 
 async function uniquePath(folder, fileName) {
   const parsed = path.parse(path.basename(fileName));
@@ -634,7 +650,7 @@ const TOOLS = [
   {
     name: 'noxara_agregar_objetos',
     title: 'Agregar objetos',
-    description: 'Agrega textos, formas, líneas, dibujos vectoriales, marcos o grupos a una página (hasta 200). Ver noxara_guia.',
+    description: 'Agrega textos, formas, líneas, dibujos vectoriales, imágenes de la Biblioteca, marcos o grupos a una página (hasta 200). Ver noxara_guia.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -724,6 +740,102 @@ const TOOLS = [
       const target = await uniquePath(folder, result.nombreArchivo || 'proyecto.noxara');
       await fs.writeFile(target, Buffer.from(String(result.base64), 'base64'));
       return textResult({ guardado: target, fuentesOmitidas: result.fuentesOmitidas || [] });
+    },
+  },
+  {
+    name: 'noxara_listar_imagenes',
+    title: 'Imágenes de la Biblioteca',
+    description: 'Lista las imágenes de la Biblioteca de Noxara (id, nombre, tamaño) para ponerlas en un diseño con type "image" o en un frame.',
+    inputSchema: { type: 'object', properties: { buscar: { type: 'string', description: 'Parte del nombre (opcional).' } } },
+    annotations: { readOnlyHint: true },
+    run: forward('listar_imagenes'),
+  },
+  {
+    name: 'noxara_importar_imagen',
+    title: 'Subir imagen a la Biblioteca',
+    description: 'Sube a la Biblioteca de Noxara una imagen (PNG, JPG, WebP, GIF o SVG) que está en la computadora y devuelve su id.',
+    inputSchema: { type: 'object', properties: { ruta: { type: 'string', description: 'Ruta completa del archivo.' } }, required: ['ruta'] },
+    run: async (args) => {
+      const file = path.resolve(String(args.ruta || ''));
+      const stat = await fs.stat(file).catch(() => null);
+      if (!stat || !stat.isFile()) throw new Error(`No encuentro el archivo ${file}.`);
+      if (stat.size > 60 * 1024 * 1024) throw new Error('La imagen es demasiado grande (máximo 60 MB).');
+      const bytes = await fs.readFile(file);
+      return textResult(await callApp('importar_imagen', { base64: bytes.toString('base64'), nombre: path.basename(file) }, 120000));
+    },
+  },
+  {
+    name: 'noxara_exportar_imagen',
+    title: 'Exportar imagen',
+    description: 'Guarda páginas como PNG, JPG o WebP en una carpeta (por omisión, Descargas). Devuelve las rutas.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        paginas: { type: 'array', items: { anyOf: [{ type: 'integer' }, { type: 'string' }] }, description: 'Páginas (desde 1). Sin lista, todas.' },
+        formato: { type: 'string', enum: ['png', 'jpg', 'webp'], description: 'Por omisión png.' },
+        escala: { type: 'number', minimum: 0.1, maximum: 4, description: '1 = tamaño real (por omisión).' },
+        transparente: { type: 'boolean', description: 'Sin el fondo de la página (PNG y WebP).' },
+        carpeta: { type: 'string', description: 'Ruta completa de la carpeta.' },
+      },
+    },
+    run: async (args) => {
+      const { carpeta, ...rest } = args;
+      const result = await callApp('exportar_imagen', rest, 600000);
+      const folder = await outputFolder(carpeta);
+      const saved = [];
+      for (const file of result.archivos || []) {
+        const target = await uniquePath(folder, file.nombreArchivo);
+        await fs.writeFile(target, Buffer.from(String(file.base64), 'base64'));
+        saved.push(target);
+      }
+      return textResult({ guardados: saved, anchoPx: result.anchoPx, altoPx: result.altoPx, reducido: result.reducido });
+    },
+  },
+  {
+    name: 'noxara_exportar_pdf',
+    title: 'Exportar PDF',
+    description: 'Guarda el diseño como PDF (para imprimir: 300 ppp por omisión) en una carpeta (por omisión, Descargas).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        paginas: { type: 'array', items: { anyOf: [{ type: 'integer' }, { type: 'string' }] }, description: 'Páginas (desde 1). Sin lista, todas.' },
+        ppp: { type: 'integer', enum: [72, 150, 300], description: 'Puntos por pulgada. Por omisión 300.' },
+        sinPerdida: { type: 'boolean', description: 'Imágenes sin compresión JPEG (archivo más pesado).' },
+        carpeta: { type: 'string', description: 'Ruta completa de la carpeta.' },
+      },
+    },
+    run: async (args) => {
+      const { carpeta, ...rest } = args;
+      const result = await callApp('exportar_pdf', rest, 900000);
+      const target = await uniquePath(await outputFolder(carpeta), result.nombreArchivo || 'diseño.pdf');
+      await fs.writeFile(target, Buffer.from(String(result.base64), 'base64'));
+      return textResult({ guardado: target, paginas: result.paginas });
+    },
+  },
+  {
+    name: 'noxara_exportar_video',
+    title: 'Exportar video',
+    description: 'Guarda el diseño animado como video MP4 (o WebM) con su música y voces, en una carpeta (por omisión, Descargas). Puede tardar varios minutos.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        paginas: { type: 'array', items: { anyOf: [{ type: 'integer' }, { type: 'string' }] }, description: 'Páginas (escenas). Sin lista, todas.' },
+        formato: { type: 'string', enum: ['mp4', 'webm'] },
+        resolucion: { type: 'string', enum: ['real', '1080', '720'], description: 'Por omisión 1080.' },
+        fps: { type: 'integer', enum: [24, 30, 60], description: 'Por omisión 30.' },
+        calidad: { type: 'string', enum: ['high', 'medium', 'low'] },
+        carpeta: { type: 'string', description: 'Ruta completa de la carpeta.' },
+      },
+    },
+    run: async (args) => {
+      const { carpeta, ...rest } = args;
+      const result = await callApp('exportar_video', rest, 3600000);
+      const target = await uniquePath(await outputFolder(carpeta), result.nombreArchivo || 'video.mp4');
+      await fs.writeFile(target, Buffer.from(String(result.base64), 'base64'));
+      return textResult({ guardado: target });
     },
   },
   {

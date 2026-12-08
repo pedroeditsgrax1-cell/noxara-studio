@@ -19,14 +19,28 @@ Este archivo dice en qué va el trabajo, para retomarlo si se corta (por ejemplo
 - [x] Google Cloud: app en producción sin verificación de marca (camino rápido, sin logo).
 - [x] Probado en la vista previa web: inicio de sesión funciona.
 
-### Pendiente
+### Las 12 mejoras «Necesarias» (la persona pidió hacerlas todas, con decisiones propias)
+Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
+- [x] 1. Claude usa imágenes de la Biblioteca (`noxara_listar_imagenes`, `noxara_importar_imagen`, objetos `image` y `frame` con `src`).
+- [x] 10. Claude exporta PNG/JPG/WebP, PDF y MP4 (`noxara_exportar_imagen`, `_pdf`, `_video`; guardan en Descargas). Conector 1.2.2 (22 herramientas).
+- [ ] 12. Copia de seguridad y restaurar todos los proyectos.
+- [ ] 2. Arrastrar imágenes desde el navegador.
+- [ ] 11. Actualización automática de la app de escritorio.
+- [ ] 3. Imprimir varias por hoja con marcas de corte, sangrado y reversos alineados.
+- [ ] 4. Crear en lote (plantilla + lista).
+- [ ] 5. Plantillas de negocio (cartas TCG, stickers, pines, llaveros, etiquetas de precio, volantes, sobres).
+- [ ] 6. Contorno de sticker (borde blanco + línea de corte).
+- [ ] 8. Grabar tu propia voz (micrófono).
+- [ ] 9. Claude arma videos (animaciones, música, voz, subtítulos por MCP).
+- [ ] 7. Voces automáticas en español (TTS local).
+
+### Pendiente aparte
 - [ ] Probar en la vista previa: cerrar sesión, modo invitado y el aviso de invitado.
 - [ ] La app de escritorio solo se puede probar después de publicar la 1.2.2 (abre la web publicada).
-- [ ] Siguientes mejoras de la 1.2.2: las elige la persona del plan «Noxara - Plan de mejoras.pdf» (36 mejoras numeradas).
 - [ ] PR #6 (portada para la verificación de marca de Google): en espera; solo si la persona quiere el logo en la ventana de Google.
 
 ### Siguiente paso
-Esperar a que la persona diga qué mejora sigue en la 1.2.2.
+Seguir con la primera casilla sin marcar de «Las 12 mejoras». Revisar antes que GitHub (CI) haya pasado en el último commit.
 
 ## Cómo se trabaja en este proyecto
 - Cada cambio va en una rama y un pull request. La persona da «Merge» desde GitHub.

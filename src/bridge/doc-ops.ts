@@ -50,6 +50,7 @@ const TYPE_DEFAULTS: Record<string, Record<string, unknown>> = {
     curve: 0,
   },
   frame: { shape: 'rounded', src: null, fit: 'cover', fill: DESIGN_DEFAULTS.frameFill, stroke: null, strokeWidth: 0 },
+  image: { fit: 'cover' },
   group: { children: [] },
 };
 
@@ -133,9 +134,12 @@ export function readPage(doc: NoxaraDocument, ref: PageRef, full: boolean) {
   };
 }
 
-/** Las imágenes se agregan desde la Biblioteca de Noxara: aquí solo se aceptan las que el proyecto ya tiene. */
-function checkAssets(doc: NoxaraDocument, objects: readonly DocumentObject[]): void {
-  const known = new Set(collectAssetIds(doc));
+/**
+ * Imágenes: se aceptan las que el proyecto ya usa y las de la Biblioteca de Noxara (`library`,
+ * que el puente lee antes de cada cambio). Nada de recursos inventados.
+ */
+function checkAssets(doc: NoxaraDocument, objects: readonly DocumentObject[], library: ReadonlySet<string> = new Set()): void {
+  const known = new Set([...collectAssetIds(doc), ...library]);
   const missing: string[] = [];
   walkObjects(objects, (object) => {
     const src = (object as { src?: unknown }).src;
@@ -143,7 +147,9 @@ function checkAssets(doc: NoxaraDocument, objects: readonly DocumentObject[]): v
     if (id && !known.has(id)) missing.push(id);
   });
   if (missing.length > 0) {
-    throw new BridgeError('Las imágenes se agregan desde la Biblioteca de Noxara: no puedo usar recursos que este proyecto no tiene.');
+    throw new BridgeError(
+      `No encuentro estas imágenes en la Biblioteca de Noxara: ${missing.join(', ')}. Usa noxara_listar_imagenes para ver los ids, o noxara_importar_imagen para subir una.`,
+    );
   }
 }
 
@@ -153,11 +159,19 @@ function prepare(raw: unknown): DocumentObject {
   const input = raw as Record<string, unknown>;
   const type = String(input.type ?? '');
   if (!(type in TYPE_DEFAULTS) && type !== 'vector') {
-    throw new BridgeError(`Tipo «${type}» desconocido. Usa rect, ellipse, polygon, star, line, text, vector, frame o group.`);
+    throw new BridgeError(`Tipo «${type}» desconocido. Usa rect, ellipse, polygon, star, line, text, vector, image, frame o group.`);
   }
-  const object = { ...BASE_DEFAULTS, name: 'Objeto', ...(TYPE_DEFAULTS[type] ?? {}), ...input, id: newId() } as DocumentObject;
+  if (type === 'image' && typeof input.src !== 'string') throw new BridgeError('Una imagen necesita «src»: el id de una imagen de la Biblioteca.');
+  const object = { ...BASE_DEFAULTS, name: type === 'image' ? 'Imagen' : 'Objeto', ...(TYPE_DEFAULTS[type] ?? {}), ...input, id: newId() } as DocumentObject;
+  normalizeSrc(object as unknown as Record<string, unknown>);
   if (object.type === 'group') object.children = (object.children ?? []).map((child) => prepare(child));
   return withNewIds(object);
+}
+
+/** La IA puede escribir solo el id de la imagen: se completa como `asset:<id>`. */
+function normalizeSrc(target: Record<string, unknown>): void {
+  const src = target.src;
+  if (typeof src === 'string' && src !== '' && !src.includes(':')) target.src = `asset:${src}`;
 }
 
 function validated(doc: NoxaraDocument): NoxaraDocument {
@@ -170,19 +184,24 @@ function validated(doc: NoxaraDocument): NoxaraDocument {
   }
 }
 
-export function addObjects(doc: NoxaraDocument, ref: PageRef, objects: unknown): { doc: NoxaraDocument; ids: string[] } {
+export function addObjects(
+  doc: NoxaraDocument,
+  ref: PageRef,
+  objects: unknown,
+  library: ReadonlySet<string> = new Set(),
+): { doc: NoxaraDocument; ids: string[] } {
   if (!Array.isArray(objects) || objects.length === 0) throw new BridgeError('Falta la lista de objetos.');
   const next = structuredClone(doc);
   const page = resolvePage(next, ref);
   const made = objects.map(prepare);
-  checkAssets(next, made);
+  checkAssets(next, made, library);
   page.objects.push(...made);
   return { doc: validated(next), ids: made.map((object) => object.id) };
 }
 
 const FIXED_KEYS = new Set(['id', 'type', 'children']);
 
-export function editObject(doc: NoxaraDocument, objectId: string, changes: unknown): NoxaraDocument {
+export function editObject(doc: NoxaraDocument, objectId: string, changes: unknown, library: ReadonlySet<string> = new Set()): NoxaraDocument {
   if (typeof changes !== 'object' || changes === null || Array.isArray(changes)) throw new BridgeError('«cambios» debe ser un objeto JSON.');
   const next = structuredClone(doc);
   for (const page of next.pages) {
@@ -190,7 +209,8 @@ export function editObject(doc: NoxaraDocument, objectId: string, changes: unkno
     if (!found) continue;
     const target = found as unknown as Record<string, unknown>;
     for (const [key, value] of Object.entries(changes)) if (!FIXED_KEYS.has(key)) target[key] = value;
-    checkAssets(next, [found]);
+    normalizeSrc(target);
+    checkAssets(next, [found], library);
     return validated(next);
   }
   throw new BridgeError(`No encuentro el objeto ${objectId}.`);
