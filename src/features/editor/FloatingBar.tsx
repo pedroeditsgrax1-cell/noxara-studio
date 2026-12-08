@@ -11,6 +11,7 @@ import { DESIGN_DEFAULTS } from '../../core/document/defaults';
 import type { DocumentObject, TextAlign, TextObject } from '../../core/document/model';
 import { findObject, isLockedInTree, topLevelIdOf } from '../../core/document/tree';
 import { FONT_CATALOG } from '../../fonts/catalog';
+import { rememberColor } from '../../state/recent-colors';
 import { t } from '../../i18n/es-MX';
 import { useAnimation } from '../../state/animation';
 import { useBrand } from '../../state/brand';
@@ -36,7 +37,10 @@ function ColorButton({ label, value, onChange, data }: { label: string; value: s
   const alpha = value.length === 9 ? value.slice(7) : '';
   return (
     <span className="float-color" title={label}>
-      <input type="color" aria-label={label} value={value.slice(0, 7).toLowerCase()} onChange={(event) => onChange(`${event.target.value}${alpha}`)} data-barra-color={data} />
+      <input type="color" aria-label={label} value={value.slice(0, 7).toLowerCase()} onChange={(event) => {
+          onChange(`${event.target.value}${alpha}`);
+          rememberColor(`${event.target.value}${alpha}`);
+        }} data-barra-color={data} />
     </span>
   );
 }

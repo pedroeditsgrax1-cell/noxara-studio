@@ -116,11 +116,13 @@ export const redes = {
     applied: 'Kit de marca aplicado a la página.',
   },
   palette: {
-    open: 'Colores del documento y de la marca',
+    open: 'Colores recientes, del documento y de la marca',
     document: 'Colores del documento',
     brand: 'Kit de marca',
     pick: (color: string) => `Usar ${color}`,
     none: 'Aún no hay colores en el documento.',
+    recent: 'Recientes',
+    eyedropper: 'Cuentagotas: toma un color de cualquier parte de la pantalla',
   },
 
   // ---- Barra flotante ----
