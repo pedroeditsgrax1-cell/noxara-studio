@@ -64,6 +64,31 @@ describe('ajuste al mover', () => {
   });
 });
 
+describe('pegado entre piezas', () => {
+  // Una pieza de 100×100 en (200,200): su borde derecho queda en 300.
+  const scene = buildTargets({ page: PAGE, others: [box(200, 200)] });
+
+  it('se pega al borde de la vecina sin dejar hueco, aunque esté algo lejos', () => {
+    // La pieza arrastrada está a 12 de pegarse (umbral 6): el pegado llega 2.5 veces más lejos.
+    const result = snapMove(box(312, 200), scene, 6);
+    expect(result.dx).toBe(-12);
+    expect(result.dy).toBe(0);
+  });
+
+  it('también por el otro lado y por arriba o abajo', () => {
+    expect(snapMove(box(88, 200), scene, 6).dx).toBe(12);
+    expect(snapMove(box(200, 312), scene, 6).dy).toBe(-12);
+  });
+
+  it('no se pega a una pieza de otra fila', () => {
+    expect(snapMove(box(312, 500), scene, 6).dx).toBe(0);
+  });
+
+  it('más allá del alcance no hace nada', () => {
+    expect(snapMove(box(340, 200), scene, 6).dx).toBe(0);
+  });
+});
+
 describe('ajuste al redimensionar', () => {
   const targets = buildTargets({ page: PAGE, others: [box(600, 0, 100, 100)] });
 

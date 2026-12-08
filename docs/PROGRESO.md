@@ -70,3 +70,5 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 - Al juntar con `main` un cambio de versión (`package.json`), GitHub publica en Releases el instalador y `noxara.mcpb`.
 - Antes de subir: revisar sintaxis; GitHub corre tipos, pruebas, compilación y el instalador.
 - Explicarle todo a la persona en español sencillo, paso a paso.
+
+- Pegado entre piezas al arrastrar (editor-engine/snap.ts: stickX/stickY, STICK_FACTOR=2.5), con pruebas en snap.test.ts.
