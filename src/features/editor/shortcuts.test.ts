@@ -41,7 +41,7 @@ describe('atajos', () => {
   it('ignora lo demás', () => {
     expect(key('a')).toBeNull();
     expect(key('z')).toBeNull();
-    expect(key('p', { ctrl: true })).toBeNull();
+    expect(key('q', { ctrl: true })).toBeNull();
     expect(key('Delete', { alt: true })).toBeNull();
     expect(key('c', { ctrl: true, shift: true })).toBeNull();
   });
