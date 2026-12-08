@@ -4,6 +4,7 @@
 import { newId } from '../core/ids';
 import { parseDocument } from '../core/document/validate';
 import { newPage } from '../core/document/create';
+import { DESIGN_DEFAULTS } from '../core/document/defaults';
 import { clonePage, patchPage, removePage } from '../core/document/pages';
 import { reorderObjects, type LayerMove } from '../core/document/operations';
 import { findObject, topLevelIdOf, withNewIds } from '../core/document/tree';
@@ -23,7 +24,7 @@ export class BridgeError extends Error {}
 export type PageRef = string | number;
 
 const BASE_DEFAULTS = { rotation: 0, opacity: 1, locked: false, visible: true, shadow: null } as const;
-const SHAPE = { fill: '#7C3AED', stroke: null, strokeWidth: 0, gradient: null };
+const SHAPE = { fill: DESIGN_DEFAULTS.violet, stroke: null, strokeWidth: 0, gradient: null };
 
 /** Valores por defecto por tipo: la IA solo escribe lo que quiere distinto. */
 const TYPE_DEFAULTS: Record<string, Record<string, unknown>> = {
@@ -31,7 +32,7 @@ const TYPE_DEFAULTS: Record<string, Record<string, unknown>> = {
   ellipse: { ...SHAPE },
   polygon: { ...SHAPE, sides: 6 },
   star: { ...SHAPE, points: 5, innerRatio: 0.45 },
-  line: { stroke: '#111111', strokeWidth: 4, dash: 'solid', startCap: 'none', endCap: 'none' },
+  line: { stroke: DESIGN_DEFAULTS.ink, strokeWidth: 4, dash: 'solid', startCap: 'none', endCap: 'none' },
   text: {
     text: 'Texto',
     fontFamily: 'Inter Variable',
@@ -39,7 +40,7 @@ const TYPE_DEFAULTS: Record<string, Record<string, unknown>> = {
     fontWeight: 400,
     italic: false,
     underline: false,
-    color: '#111111',
+    color: DESIGN_DEFAULTS.ink,
     align: 'left',
     lineHeight: 1.25,
     letterSpacing: 0,
@@ -48,7 +49,7 @@ const TYPE_DEFAULTS: Record<string, Record<string, unknown>> = {
     gradient: null,
     curve: 0,
   },
-  frame: { shape: 'rounded', src: null, fit: 'cover', fill: '#D4D4D8', stroke: null, strokeWidth: 0 },
+  frame: { shape: 'rounded', src: null, fit: 'cover', fill: DESIGN_DEFAULTS.frameFill, stroke: null, strokeWidth: 0 },
   group: { children: [] },
 };
 
@@ -258,7 +259,7 @@ export function renamePage(doc: NoxaraDocument, ref: PageRef, name: string): Nox
   return validated(patchPage(doc, page.id, { name: name.trim().slice(0, 200) }));
 }
 
-/** Convierte "#FFFFFF" o un objeto de fondo en un fondo de página. */
+/** Convierte un color (texto) o un objeto de fondo en un fondo de página. */
 export function toBackground(value: unknown): PageBackground | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value === 'string') return { type: 'solid', color: value };
