@@ -1,6 +1,7 @@
 // Barra superior propia del editor, compacta para dejar el espacio al lienzo.
 import { openPrintSheet } from '../print/state';
 import { openBulk } from '../bulk/state';
+import { openMockup } from '../mockups/state';
 import {
   AlertCircle,
   ArrowLeft,
@@ -33,6 +34,7 @@ import {
   Trash2,
   Undo2,
   Printer,
+  Smartphone,
   Table,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -274,6 +276,15 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
             onSelect: () => {
               getEngine()?.finishTextEditing();
               openBulk();
+            },
+          },
+          {
+            // Versión 1.2.2: la página en una chapa, carta, sticker, teléfono o cartel, para redes.
+            label: 'Crear mockup para redes',
+            icon: <Smartphone size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              openMockup();
             },
           },
           {

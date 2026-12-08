@@ -2,6 +2,7 @@
 import { usePrintSheet } from '../print/state';
 import { useBulk } from '../bulk/state';
 import { useQr } from '../qr/state';
+import { useMockup } from '../mockups/state';
 import { useSticker } from '../sticker/state';
 import { RotateCcw, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -47,6 +48,7 @@ const ExportDialog = lazy(() => import('../export/ExportDialog'));
 const PrintSheetDialog = lazy(() => import('../print/PrintSheetDialog'));
 const BulkDialog = lazy(() => import('../bulk/BulkDialog'));
 const QrDialog = lazy(() => import('../qr/QrDialog'));
+const MockupDialog = lazy(() => import('../mockups/MockupDialog'));
 const StickerDialog = lazy(() => import('../sticker/StickerDialog'));
 const Timeline = lazy(() => import('../timeline/Timeline'));
 
@@ -113,6 +115,17 @@ function QrHost() {
   return (
     <Suspense fallback={null}>
       <QrDialog />
+    </Suspense>
+  );
+}
+
+function MockupHost() {
+  const open = useMockup((state) => state.open);
+  useEffect(() => () => useMockup.setState({ open: false }), []);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <MockupDialog />
     </Suspense>
   );
 }
@@ -291,6 +304,7 @@ export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
       <PrintSheetHost />
       <BulkHost />
       <QrHost />
+      <MockupHost />
       <StickerHost />
       <PresentationHost />
       {saveStatus === 'conflict' && !conflictHidden && <ConflictDialog onHide={() => setConflictHidden(true)} />}
