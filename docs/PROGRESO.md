@@ -23,9 +23,9 @@ Este archivo dice en qué va el trabajo, para retomarlo si se corta (por ejemplo
 Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 - [x] 1. Claude usa imágenes de la Biblioteca (`noxara_listar_imagenes`, `noxara_importar_imagen`, objetos `image` y `frame` con `src`).
 - [x] 10. Claude exporta PNG/JPG/WebP, PDF y MP4 (`noxara_exportar_imagen`, `_pdf`, `_video`; guardan en Descargas). Conector 1.2.2 (22 herramientas).
-- [ ] 12. Copia de seguridad y restaurar todos los proyectos.
-- [ ] 2. Arrastrar imágenes desde el navegador.
-- [ ] 11. Actualización automática de la app de escritorio.
+- [x] 12. Copia de seguridad y restaurar (Configuración → Copia de seguridad; `src/project-format/backup.ts`). Restaurar dos veces no duplica.
+- [x] 2. Arrastrar imágenes desde otra página web (`src/features/editor/dropped-images.ts`; en escritorio se descargan en `main.cjs`).
+- [x] 11. Actualización automática (electron-updater + latest.yml en Releases). Solo funciona desde la 1.2.2 en adelante: la 1.2.1 se actualiza a mano una vez.
 - [ ] 3. Imprimir varias por hoja con marcas de corte, sangrado y reversos alineados.
 - [ ] 4. Crear en lote (plantilla + lista).
 - [ ] 5. Plantillas de negocio (cartas TCG, stickers, pines, llaveros, etiquetas de precio, volantes, sobres).
