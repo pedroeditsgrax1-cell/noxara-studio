@@ -1,5 +1,6 @@
 // Todo lo de un texto: tipografía, estilo, curvatura y efectos.
-import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, Underline, Upload } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Italic, List, ListOrdered, Underline, Upload } from 'lucide-react';
+import { listKind } from '../../../core/document/text-lists';
 import { useEffect, useId, useRef, useState } from 'react';
 import { isFontMime } from '../../../core/assets/types';
 import { DESIGN_DEFAULTS } from '../../../core/document/defaults';
@@ -17,7 +18,7 @@ import { TEXT_EFFECT_IDS } from '../../../core/document/text-effects';
 import { FONT_CATALOG, catalogFont } from '../../../fonts/catalog';
 import { t } from '../../../i18n/es-MX';
 import { useData } from '../../../state/data';
-import { applyTextEffect, patchText, setTextFont } from '../../../state/editor/actions';
+import { applyTextEffect, patchText, setTextFit, setTextFont, toggleTextList } from '../../../state/editor/actions';
 import { getAsset } from '../../../storage/assets';
 import { importFiles } from '../../library/actions';
 import { GradientFields, ShadowFields } from './EffectFields';
@@ -263,7 +264,49 @@ export function TextFields({ object, disabled }: { object: TextObject; disabled:
             >
               <Underline size={16} aria-hidden />
             </PanelIconButton>
+            {/* Versión 1.2.2: listas con viñetas o números. */}
+            <PanelIconButton
+              label={t.editor.inspector.bullets}
+              pressed={listKind(object.text) === 'bullet'}
+              disabled={disabled || Boolean(object.pageNumber)}
+              onClick={() => toggleTextList(object.id, 'bullet')}
+            >
+              <List size={16} aria-hidden />
+            </PanelIconButton>
+            <PanelIconButton
+              label={t.editor.inspector.numbers}
+              pressed={listKind(object.text) === 'number'}
+              disabled={disabled || Boolean(object.pageNumber)}
+              onClick={() => toggleTextList(object.id, 'number')}
+            >
+              <ListOrdered size={16} aria-hidden />
+            </PanelIconButton>
           </div>
+          {/* Versión 1.2.2: la letra se adapta sola al alto de la caja. */}
+          {object.curve === 0 && (
+            <div className="grid gap-2">
+              <label className="flex items-center gap-2 text-xs text-soft">
+                <input
+                  type="checkbox"
+                  className="accent-highlight"
+                  checked={Boolean(object.fitHeight)}
+                  disabled={disabled}
+                  onChange={(event) => setTextFit(object.id, event.target.checked)}
+                />
+                {t.editor.inspector.autoFit}
+              </label>
+              {object.fitHeight ? (
+                <NumberField
+                  label={t.editor.inspector.fitHeight}
+                  value={Math.round(object.fitHeight)}
+                  min={8}
+                  max={100000}
+                  disabled={disabled}
+                  onCommit={(height) => setTextFit(object.id, true, height)}
+                />
+              ) : null}
+            </div>
+          )}
         </div>
       </PanelSection>
 

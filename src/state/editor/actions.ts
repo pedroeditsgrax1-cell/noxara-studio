@@ -20,6 +20,7 @@ import { objectFromSeed, seedAspect, type ElementSeed } from '../../core/element
 import type { TextEffectId } from '../../core/document/text-effects';
 import { textEffectPatch } from '../../core/document/text-effects';
 import { extractStyle, styleFor, type CopiedStyle } from '../../core/document/style-copy';
+import { fitFontSize, renumber, toggleList, type ListKind } from '../../core/document/text-lists';
 import { checkMeasure, resizeBox, type CheckedMeasure, type MeasureField } from '../../core/document/measures';
 import {
   alignInPage,
@@ -607,12 +608,87 @@ export function patchObject(id: string, patch: Partial<DocumentObject>, key?: St
   changePage((page) => patchObjects(page, [{ id, patch }]), key ? { key } : {});
 }
 
+// ---- Ajustar la letra a la caja (versión 1.2.2) ----
+
+/** Tamaño de letra y alto con los que el texto llena su caja. `null` si no aplica. */
+function fittedText(next: TextObject): Pick<TextObject, 'fontSize' | 'height'> | null {
+  const engine = getEngine();
+  if (!engine || !next.fitHeight || next.curve !== 0 || next.text.trim() === '') return null;
+  const target = next.fitHeight;
+  const fontSize = fitFontSize((size) => engine.measureText({ ...next, fontSize: size }).height, target, target / Math.max(0.5, next.lineHeight));
+  return { fontSize, height: engine.measureText({ ...next, fontSize }).height };
+}
+
+/** Si el lienzo cambió un texto ajustado, se reajusta su letra (en el mismo paso de deshacer). */
+function withFitting(page: Page, patches: ObjectPatch[]): ObjectPatch[] {
+  if (getEngine()?.isEditingText()) return patches;
+  return patches.map((entry) => {
+    const model = findObject(page.objects, entry.id);
+    if (model?.type !== 'text' || !model.fitHeight) return entry;
+    const patch = entry.patch as Partial<TextObject>;
+    // Al estirar la caja con las esquinas cambia el alto a llenar.
+    const scaled = patch.fontSize !== undefined && patch.height !== undefined && patch.fontSize !== model.fontSize;
+    const next = { ...model, ...patch, ...(scaled ? { fitHeight: patch.height } : {}) } as TextObject;
+    const fitted = fittedText(next);
+    return fitted ? { id: entry.id, patch: { ...patch, ...(scaled ? { fitHeight: next.fitHeight } : {}), ...fitted } } : entry;
+  });
+}
+
+let pendingFit: { ids: string[]; key: StepKey | null; timer: number } | null = null;
+
+/** Mientras se escribe en el lienzo no se toca la letra: se ajusta al salir del texto. */
+function refitAfterEditing(ids: string[], key: StepKey | null): void {
+  if (pendingFit) window.clearTimeout(pendingFit.timer);
+  const tick = () => {
+    if (getEngine()?.isEditingText()) {
+      pendingFit = { ids, key, timer: window.setTimeout(tick, 300) };
+      return;
+    }
+    pendingFit = null;
+    const page = currentPage(useEditor.getState());
+    if (!page) return;
+    const patches = ids.flatMap((id) => {
+      const model = findObject(page.objects, id);
+      const fitted = model?.type === 'text' ? fittedText(model) : null;
+      return fitted && model && (Math.abs(fitted.fontSize - (model as TextObject).fontSize) > 0.01 || Math.abs(fitted.height - model.height) > 0.5) ? [{ id, patch: fitted }] : [];
+    });
+    if (patches.length > 0) changePage((current) => patchObjects(current, patches), key ? { key } : {});
+  };
+  pendingFit = { ids, key, timer: window.setTimeout(tick, 300) };
+}
+
+/** Enciende o apaga el ajuste. Al encenderlo, el alto actual de la caja es el que se llena. */
+export function setTextFit(id: string, on: boolean, height?: number): void {
+  const model = findObject(currentPage(useEditor.getState())?.objects ?? [], id);
+  if (model?.type !== 'text') return;
+  if (!on) {
+    patchObject(id, { fitHeight: null } as Partial<DocumentObject>, { id: `ajuste:${id}` });
+    return;
+  }
+  const next = { ...model, fitHeight: Math.max(8, Math.round(height ?? model.height)) };
+  patchObject(id, { fitHeight: next.fitHeight, ...(fittedText(next) ?? {}) } as Partial<DocumentObject>, { id: `ajuste:${id}` });
+}
+
+// ---- Listas (versión 1.2.2) ----
+
+export function toggleTextList(id: string, kind: ListKind): void {
+  const model = findObject(currentPage(useEditor.getState())?.objects ?? [], id);
+  if (model?.type !== 'text') return;
+  getEngine()?.finishTextEditing();
+  patchText(id, { text: renumber(toggleList(model.text, kind)) });
+}
+
 /** Parches que llegan del lienzo al terminar un gesto. No cierran la edición de texto. */
 export function commitPatches(patches: ObjectPatch[], key: StepKey | null): void {
   const state = useEditor.getState();
   const page = currentPage(state);
   if (!state.doc || !page) return;
-  const changed = patchObjects(page, patches);
+  const fitted = page.objects.length > 0 ? withFitting(page, patches) : patches;
+  if (getEngine()?.isEditingText()) {
+    const ids = patches.filter((entry) => (findObject(page.objects, entry.id) as TextObject | undefined)?.fitHeight).map((entry) => entry.id);
+    if (ids.length > 0) refitAfterEditing(ids, key);
+  }
+  const changed = patchObjects(page, fitted);
   if (changed !== page) applyDocument(withPage(state.doc, page.id, changed), { key });
 }
 
@@ -631,7 +707,11 @@ export function patchText(id: string, patch: Partial<TextObject>, key?: StepKey)
   const next: TextObject = { ...model, ...patch };
   const curved = next.curve !== 0 || model.curve !== 0;
   if (!curved) {
-    patchObject(id, { ...patch, height: engine.measureText(next).height }, key);
+    // Versión 1.2.2: un texto ajustado a su caja cambia de tamaño de letra en lugar de crecer.
+    // Cambiar el tamaño a mano apaga el ajuste.
+    const manual = patch.fontSize !== undefined && Boolean(model.fitHeight) && patch.fitHeight === undefined;
+    const fitted = patch.fontSize === undefined ? fittedText(next) : null;
+    patchObject(id, { ...patch, ...(manual ? { fitHeight: null } : {}), ...(fitted ?? { height: engine.measureText(next).height }) }, key);
     return;
   }
   const straightened = next.curve === 0;

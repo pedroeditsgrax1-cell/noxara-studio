@@ -477,6 +477,7 @@ function object(value: unknown, depth = 0): DocumentObject {
         ...(raw.pageNumber === undefined || raw.pageNumber === null ? {} : { pageNumber: oneOf(raw.pageNumber, PAGE_NUMBER_FORMATS) }),
         ...(raw.box === undefined || raw.box === null ? {} : { box: textBox(raw.box) }),
         ...(raw.highlight === undefined || raw.highlight === null ? {} : { highlight: textHighlight(raw.highlight) }),
+        ...(raw.fitHeight === undefined || raw.fitHeight === null ? {} : { fitHeight: num(raw.fitHeight, 1, MAX_COORD) }),
       };
     }
     case 'image': {

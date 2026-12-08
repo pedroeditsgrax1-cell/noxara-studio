@@ -410,6 +410,11 @@ export interface TextObject extends BaseObject {
   box?: TextBoxStyle | null;
   /** Palabras con otro color (esquema 12). Sin el campo (o `null`), ninguna. */
   highlight?: TextHighlight | null;
+  /**
+   * Versión 1.2.2: «Ajustar la letra a la caja». La letra se agranda o achica sola para llenar este
+   * alto (píxeles) al escribir o cambiar el ancho. Sin el campo (o `null`), el tamaño es fijo.
+   */
+  fitHeight?: number | null;
 }
 
 /**
