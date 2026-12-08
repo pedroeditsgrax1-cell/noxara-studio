@@ -30,9 +30,24 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 - [x] 4. Crear en lote (menú ⋯ del editor; `src/core/bulk/merge.ts`, `src/features/bulk/`). {{campo}} en textos; capa de imagen/marco llamada {{imagen}}.
 - [x] 5. Plantillas de negocio: categoría «Para vender» con 7 plantillas (`designs-negocio.ts`).
 - [x] 6. Contorno de sticker (barra flotante y panel de la imagen; `src/features/sticker/`). Crea una imagen nueva en la Biblioteca; Ctrl+Z regresa.
-- [ ] 8. Grabar tu propia voz (micrófono).
+- [x] 8. Grabar tu propia voz (micrófono). Probado por la persona: funciona.
 - [x] 9. Claude arma videos: noxara_animar_objeto, _ajustar_escena, _agregar_subtitulos, _agregar_musica, _agregar_audio (27 herramientas).
 - [x] 7. Voz automática en español: QUITADA por decisión del usuario (suena mal; las voces las hace con otra IA y entra como audio con noxara_agregar_audio). Ver el historial de git por si se retoma (Kokoro era la alternativa).
+
+### Las 12 mejoras «Más o menos» (la persona pidió hacerlas todas; el QR desde enlace, texto o imagen)
+Además: 5 temas «más oscuros que el negro» (Abismo, Eclipse, Medianoche, Obsidiana, Brasa) en `src/theme/themes.ts`.
+- [x] 13. Más iconos: casi 2 000 de Lucide en `icon-data-more.ts` (script `scripts/generate-more-icons.mjs`), búsqueda en español (`icon-words.ts`). Se cargan solo al buscar o al filtrar «Iconos».
+- [ ] 14. Fondos y texturas libres (generados por la app, sin descargar fotos de terceros).
+- [ ] 15. Más fuentes gratis (se descargan al usarlas).
+- [x] 16. Código QR propio (`src/core/qr/`, `src/features/qr/`): enlace, texto, WhatsApp, WiFi, correo, teléfono; estilos y logo al centro. Botón en Elementos. Conector: `noxara_crear_qr` (28 herramientas). Verificado con lector OpenCV.
+- [x] 17. Cuentagotas (EyeDropper del navegador) y colores recientes (`src/state/recent-colors.ts`).
+- [x] 18. Copiar y pegar estilo: Ctrl+Alt+C / Ctrl+Alt+V y menú del clic derecho (`src/core/document/style-copy.ts`).
+- [x] 19. Degradados circulares (`radial: true` en GradientPaint y en el fondo «linear»).
+- [x] 20. Dibujo a mano libre: herramienta «Dibujar» del riel (`DrawOverlay.tsx`, `src/core/document/freehand.ts`).
+- [x] 21. Imprimir directo: menú ⋯ y Ctrl+P (`src/features/print/direct-print.ts`).
+- [x] 22. Abrir .noxara con doble clic (escritorio: fileAssociations, `OpenFromDesktop.tsx`).
+- [ ] 23. Mockups.
+- [x] 24. Listas (viñetas/números) y «Ajustar la letra a la caja» (`fitHeight`, `src/core/document/text-lists.ts`).
 
 ### Pendiente aparte
 - [ ] Probar en la vista previa: cerrar sesión, modo invitado y el aviso de invitado.
