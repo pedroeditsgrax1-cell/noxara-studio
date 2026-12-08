@@ -31,6 +31,8 @@ import { NoxaraError } from '../core/errors';
 import { bridgeEnabled, bridgePort, useBridge } from './bridge-state';
 import {
   BridgeError,
+  animateObject,
+  setPageTiming,
   addObjects,
   addPage,
   deleteObjects,
@@ -209,6 +211,30 @@ async function captureExport(run: (deliver: (blob: Blob, name: string) => void) 
   return file;
 }
 
+/**
+ * Lo que solo sabe hacer el editor (pistas de audio y subtítulos): abre el proyecto si hace
+ * falta, espera a que cargue, va a la página pedida y ejecuta `work`.
+ */
+async function withEditor<T>(projectRef: unknown, pageRef: unknown, work: () => Promise<T> | T): Promise<T> {
+  const meta = await resolveProject(projectRef);
+  if (openEditor()?.projectId !== meta.id) {
+    navigate(paths.project(meta.id));
+    const started = Date.now();
+    while (openEditor()?.projectId !== meta.id) {
+      if (Date.now() - started > 20000) throw new BridgeError('El editor no terminó de abrir el proyecto. Vuelve a intentarlo.');
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+  const editor = openEditor();
+  if (!editor) throw new BridgeError('El editor no está listo.');
+  if (editor.readOnly) throw new BridgeError('Ese proyecto está en la papelera o es de solo lectura.');
+  if (pageRef !== undefined && pageRef !== null && pageRef !== '') {
+    const page = resolvePage(editor.doc, pageRef as PageRef);
+    useEditor.setState({ pageId: page.id });
+  }
+  return work();
+}
+
 // ---------- métodos que llama el servidor MCP ----------
 
 const methods: Record<string, (params: Params) => Promise<unknown>> = {
@@ -368,6 +394,84 @@ const methods: Record<string, (params: Params) => Promise<unknown>> = {
       base64: toBase64(new Uint8Array(await out.blob.arrayBuffer())),
       fuentesOmitidas: out.omittedFonts,
     };
+  },
+
+  async animar_objeto(params) {
+    const result = await change(params.proyecto, (doc) => ({ doc: animateObject(doc, String(params.objeto ?? ''), params.animacion ?? null) }));
+    return { ok: true, donde: where(result.live) };
+  },
+
+  async ajustar_escena(params) {
+    const result = await change(params.proyecto, (doc, live) => ({
+      doc: setPageTiming(doc, pageRef(params.pagina, doc, live), { duracion: params.duracion, transicion: params.transicion }),
+    }));
+    return { ok: true, donde: where(result.live) };
+  },
+
+  async agregar_subtitulos(params) {
+    const { parseSrt, MAX_CUES } = await import('../core/video/subtitles');
+    let cues: { start: number; end: number; text: string }[];
+    if (typeof params.srt === 'string' && params.srt.trim() !== '') {
+      cues = parseSrt(params.srt);
+    } else if (Array.isArray(params.subtitulos)) {
+      cues = params.subtitulos.map((item, index) => {
+        const entry = item as Record<string, unknown>;
+        const start = Number(entry.inicio);
+        const end = Number(entry.fin);
+        const text = String(entry.texto ?? '').trim();
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || start < 0 || text === '') {
+          throw new BridgeError(`Subtítulo ${index + 1}: necesita «texto», «inicio» y «fin» (segundos, fin después de inicio).`);
+        }
+        return { start: Math.round(start * 1000), end: Math.round(end * 1000), text: text.slice(0, 2000) };
+      });
+    } else {
+      throw new BridgeError('Manda «subtitulos» (lista de {texto, inicio, fin} en segundos) o «srt» (texto de un archivo .srt).');
+    }
+    if (cues.length === 0) throw new BridgeError('No hay subtítulos que poner.');
+    if (cues.length > MAX_CUES) throw new BridgeError(`Máximo ${MAX_CUES} subtítulos.`);
+    const style = params.estilo === undefined ? null : String(params.estilo);
+    const { SUBTITLE_STYLE_IDS } = await import('../core/video/text-presets');
+    if (style !== null && !(SUBTITLE_STYLE_IDS as readonly string[]).includes(style)) throw new BridgeError(`«estilo» debe ser uno de: ${SUBTITLE_STYLE_IDS.join(', ')}.`);
+    return withEditor(params.proyecto, params.pagina, async () => {
+      const { importCues, applySubtitlePreset } = await import('../state/editor/video');
+      const added = importCues(cues);
+      if (style) await applySubtitlePreset(style as Parameters<typeof applySubtitlePreset>[0]);
+      return { agregados: added, omitidos: cues.length - added };
+    });
+  },
+
+  async agregar_musica(params) {
+    const { MUSIC_STYLES, MIN_MUSIC_S, MAX_MUSIC_S } = await import('../core/audio/music');
+    const style = String(params.estilo ?? 'energetico');
+    if (!(MUSIC_STYLES as readonly string[]).includes(style)) throw new BridgeError(`«estilo» debe ser uno de: ${MUSIC_STYLES.join(', ')}.`);
+    const wanted = Number(params.segundos ?? 30);
+    if (!Number.isFinite(wanted)) throw new BridgeError('«segundos» debe ser un número.');
+    const secondsWanted = Math.min(MAX_MUSIC_S, Math.max(MIN_MUSIC_S, wanted));
+    const volume = params.volumen === undefined ? 0.8 : Math.min(1, Math.max(0, Number(params.volumen)));
+    return withEditor(params.proyecto, params.pagina, async () => {
+      const [{ makeMusic }, { insertGeneratedAudio }] = await Promise.all([import('../animation/sounds'), import('../state/editor/pro')]);
+      const audio = await makeMusic({ style: style as (typeof MUSIC_STYLES)[number], seconds: secondsWanted, loop: params.bucle === true, variant: Number(params.variante ?? 0) || 0 });
+      const name = `Música ${style}`;
+      const id = await insertGeneratedAudio(audio, name, { atPlayhead: false, duck: params.ducking !== false, fadeIn: 0, fadeOut: params.bucle === true ? 0 : 1500, volume });
+      if (!id) throw new BridgeError('No se pudo poner la música (¿ya hay demasiados audios?).');
+      return { clip: id, segundos: Math.round(audio.channels[0]!.length / audio.sampleRate) };
+    });
+  },
+
+  async agregar_audio(params) {
+    const name = String(params.nombre ?? 'audio').slice(0, 200);
+    const bytes = fromBase64(String(params.base64 ?? ''));
+    const at = params.inicio === undefined ? 0 : Number(params.inicio);
+    if (!Number.isFinite(at) || at < 0) throw new BridgeError('«inicio» debe ser segundos (0 o más).');
+    return withEditor(params.proyecto, params.pagina, async () => {
+      const [{ importFiles }, video] = await Promise.all([import('../features/library/actions'), import('../state/editor/video')]);
+      const [asset] = await importFiles([new File([new Uint8Array(bytes)], name)]);
+      if (!asset) throw new BridgeError('Noxara no pudo leer ese audio (usa MP3, WAV, OGG o M4A).');
+      if (!asset.type.startsWith('audio/')) throw new BridgeError('Ese archivo no es un audio.');
+      const id = video.addAudioAt(asset, video.currentOffset() + Math.round(at * 1000), null, false, params.volumen === undefined ? {} : { volume: Math.min(1, Math.max(0, Number(params.volumen))) });
+      if (!id) throw new BridgeError('No se pudo poner el audio (¿ya hay demasiados?).');
+      return { clip: id };
+    });
   },
 
   async listar_imagenes(params) {

@@ -16,6 +16,21 @@ import {
   type NoxaraDocument,
   type Page,
   type PageBackground,
+  type EmphasisEffect,
+  type MotionEffect,
+  type ObjectAnimation,
+  type PageTransition,
+  EASINGS,
+  EMPHASIS_TYPES,
+  MAX_EFFECT_MS,
+  MAX_PAGE_MS,
+  MAX_TRANSITION_MS,
+  MIN_EFFECT_MS,
+  MIN_PAGE_MS,
+  MIN_TRANSITION_MS,
+  MOTION_DIRECTIONS,
+  MOTION_TYPES,
+  TRANSITION_TYPES,
 } from '../core/document/model';
 
 /** Error con un mensaje pensado para que la IA lo lea y corrija su petición. */
@@ -285,4 +300,91 @@ export function toBackground(value: unknown): PageBackground | undefined {
   if (typeof value === 'string') return { type: 'solid', color: value };
   if (typeof value === 'object' && !Array.isArray(value)) return value as PageBackground;
   throw new BridgeError('«fondo» debe ser un color (#RRGGBB) o un objeto de fondo.');
+}
+
+// ---- Video (versión 1.2.2): animaciones, duración y transición de cada escena ----
+
+const MOTION_NAMES = new Set<string>(MOTION_TYPES);
+const DIRECTION_NAMES = new Set<string>(MOTION_DIRECTIONS);
+const EASING_NAMES = new Set<string>(EASINGS);
+const EMPHASIS_NAMES = new Set<string>(EMPHASIS_TYPES);
+const TRANSITION_NAMES = new Set<string>(TRANSITION_TYPES);
+
+function seconds(value: unknown, what: string): number {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) throw new BridgeError(`«${what}» debe ser un número de segundos (0 o más).`);
+  return Math.round(number * 1000);
+}
+
+function motionFrom(value: unknown, what: string): MotionEffect | null {
+  if (value === null || value === undefined || value === 'ninguna') return null;
+  const spec = (typeof value === 'string' ? { tipo: value } : value) as Record<string, unknown>;
+  const type = String(spec.tipo ?? spec.type ?? '');
+  if (!MOTION_NAMES.has(type)) throw new BridgeError(`«${what}.tipo» debe ser uno de: ${MOTION_TYPES.join(', ')}.`);
+  const direction = String(spec.direccion ?? spec.direction ?? 'up');
+  if (!DIRECTION_NAMES.has(direction)) throw new BridgeError(`«${what}.direccion» debe ser left, right, up o down.`);
+  const easing = String(spec.suavizado ?? spec.easing ?? 'ease-out');
+  if (!EASING_NAMES.has(easing)) throw new BridgeError(`«${what}.suavizado» debe ser uno de: ${EASINGS.join(', ')}.`);
+  const duration = spec.duracion === undefined ? 600 : seconds(spec.duracion, `${what}.duracion`);
+  return { type: type as MotionEffect['type'], direction: direction as MotionEffect['direction'], easing: easing as MotionEffect['easing'], duration: Math.min(MAX_EFFECT_MS, Math.max(MIN_EFFECT_MS, duration)) };
+}
+
+/**
+ * Animación de un objeto: entrada, salida, énfasis, cuándo aparece y cuándo se va (segundos desde
+ * el inicio de su página). `null` la quita. Conserva los fotogramas clave que ya tenga.
+ */
+export function animateObject(doc: NoxaraDocument, objectId: string, spec: unknown): NoxaraDocument {
+  const next = structuredClone(doc);
+  for (const page of next.pages) {
+    const found = findObject(page.objects, objectId);
+    if (!found) continue;
+    if (spec === null) {
+      delete (found as { animation?: unknown }).animation;
+      return validated(next);
+    }
+    if (typeof spec !== 'object' || Array.isArray(spec)) throw new BridgeError('«animacion» debe ser un objeto JSON o null.');
+    const input = spec as Record<string, unknown>;
+    const start = input.inicio === undefined ? 0 : seconds(input.inicio, 'inicio');
+    const end = input.fin === undefined || input.fin === null ? null : seconds(input.fin, 'fin');
+    if (end !== null && end <= start) throw new BridgeError('«fin» tiene que ser después de «inicio».');
+    let emphasis: EmphasisEffect | null = null;
+    if (input.enfasis !== undefined && input.enfasis !== null && input.enfasis !== 'ninguno') {
+      const raw = (typeof input.enfasis === 'string' ? { tipo: input.enfasis } : input.enfasis) as Record<string, unknown>;
+      const type = String(raw.tipo ?? '');
+      if (!EMPHASIS_NAMES.has(type)) throw new BridgeError(`«enfasis.tipo» debe ser uno de: ${EMPHASIS_TYPES.join(', ')}.`);
+      const duration = raw.duracion === undefined ? 1200 : seconds(raw.duracion, 'enfasis.duracion');
+      emphasis = { type: type as EmphasisEffect['type'], duration: Math.min(MAX_EFFECT_MS, Math.max(MIN_EFFECT_MS, duration)) };
+    }
+    const previous = (found as { animation?: ObjectAnimation }).animation;
+    const animation: ObjectAnimation = {
+      start,
+      end,
+      enter: motionFrom(input.entrada, 'entrada'),
+      exit: motionFrom(input.salida, 'salida'),
+      emphasis,
+      keyframes: previous?.keyframes ?? [],
+    };
+    (found as { animation?: ObjectAnimation }).animation = animation;
+    return validated(next);
+  }
+  throw new BridgeError(`No encuentro el objeto ${objectId}.`);
+}
+
+/** Duración de una escena (página) en segundos y la transición con la que entra. */
+export function setPageTiming(doc: NoxaraDocument, ref: PageRef, spec: { duracion?: unknown; transicion?: unknown }): NoxaraDocument {
+  const page = resolvePage(doc, ref);
+  const patch: Partial<Page> = {};
+  if (spec.duracion !== undefined) {
+    const duration = seconds(spec.duracion, 'duracion');
+    if (duration < MIN_PAGE_MS || duration > MAX_PAGE_MS) throw new BridgeError(`«duracion» va de ${MIN_PAGE_MS / 1000} a ${MAX_PAGE_MS / 1000} segundos.`);
+    patch.duration = duration;
+  }
+  if (spec.transicion !== undefined) {
+    const raw = (typeof spec.transicion === 'string' ? { tipo: spec.transicion } : spec.transicion) as Record<string, unknown> | null;
+    const type = String(raw?.tipo ?? 'none');
+    if (!TRANSITION_NAMES.has(type)) throw new BridgeError(`«transicion.tipo» debe ser uno de: ${TRANSITION_TYPES.join(', ')}.`);
+    const duration = raw?.duracion === undefined ? 600 : seconds(raw.duracion, 'transicion.duracion');
+    patch.transition = { type: type as PageTransition['type'], duration: Math.min(MAX_TRANSITION_MS, Math.max(MIN_TRANSITION_MS, duration)) };
+  }
+  return validated({ ...doc, pages: doc.pages.map((item) => (item.id === page.id ? { ...item, ...patch } : item)) });
 }
