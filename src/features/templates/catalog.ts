@@ -5,7 +5,22 @@ import { renderThumbnail } from '../../core/preview/svg';
 import type { TemplateCategory } from '../../i18n/redes.es-MX';
 import { commercialDeck, channelCover, tutorialThumbnail } from './designs-video';
 import { neighborhoodPoster, quoteLetter, simpleResume } from './designs-print';
-import { buttonPin, cardPack, keychain, priceTag, roundSticker, smallFlyer, squareSticker, tradingCard } from './designs-negocio';
+import {
+  buttonPin,
+  cardPack,
+  keychain,
+  priceTag,
+  roundSticker,
+  sheetCards,
+  sheetEnvelopes,
+  sheetPhotocards,
+  sheetPins54,
+  sheetPins70,
+  sheetStickers,
+  smallFlyer,
+  squareSticker,
+  tradingCard,
+} from './designs-negocio';
 import { dailyQuote, productLaunch, seasonOffer, weeklyPoll } from './designs-social';
 import {
   postProduct,
@@ -95,7 +110,13 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('festival', 'impresos', 'evento música concierto feria', neighborhoodPoster),
   entry('cotizacion', 'impresos', 'factura presupuesto carta negocio', quoteLetter),
   entry('curriculum', 'impresos', 'cv empleo trabajo hoja de vida a4', simpleResume),
-  // Versión 1.2.2: para negocios que imprimen y venden.
+  // Versión 1.2.2: para negocios que imprimen y venden. Primero las hojas carta completas.
+  entry('hoja-pines-54', 'negocio', 'hoja carta pines botones chapas 54 mm 12 imprimir', sheetPins54),
+  entry('hoja-pines-70', 'negocio', 'hoja carta pines botones chapas 58 mm 70 mm imprimir', sheetPins70),
+  entry('hoja-photocards', 'negocio', 'hoja carta photocards fotocartas kpop anime 55 85 imprimir', sheetPhotocards),
+  entry('hoja-sobresitos', 'negocio', 'hoja carta sobres sobresitos 52 75 imprimir', sheetEnvelopes),
+  entry('hoja-cartas', 'negocio', 'hoja carta cartas coleccionables tcg 63 88 imprimir', sheetCards),
+  entry('hoja-stickers', 'negocio', 'hoja carta stickers calcomanías redondos 5 cm imprimir', sheetStickers),
   entry('carta-tcg', 'negocio', 'carta coleccionable tcg juego anime tipo rareza lote reverso', tradingCard),
   entry('sticker-redondo', 'negocio', 'sticker calcomanía etiqueta círculo vinil', roundSticker),
   entry('sticker-cuadrado', 'negocio', 'sticker calcomanía cuadrado vinil', squareSticker),
