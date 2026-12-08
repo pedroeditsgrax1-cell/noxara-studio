@@ -59,13 +59,6 @@ function shadow(ctx: Ctx, size: number, strength = 1): void {
   ctx.shadowOffsetY = size * 0.025;
 }
 
-function noShadow(ctx: Ctx): void {
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = 0;
-}
-
 function drawImageIn(ctx: Ctx, source: Source, x: number, y: number, w: number, h: number, mode: 'cover' | 'contain'): void {
   const fit = fitBox(source, { width: w, height: h }, mode);
   ctx.drawImage(source.image, x + (w - fit.width) / 2, y + (h - fit.height) / 2, fit.width, fit.height);
