@@ -103,6 +103,11 @@ export const THEME_IDS = [
   'menta',
   'rosa',
   'alto-contraste',
+  'abismo',
+  'eclipse',
+  'medianoche',
+  'obsidiana',
+  'brasa',
 ] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -320,6 +325,91 @@ export const THEMES: readonly Theme[] = [
       railFrom: '#262626', railTo: '#141414', heroEnd: '#000000', onRail: '#FFFFFF', railSoft: '#FFE600',
       railHover: '#3A3A3A', railActive: '#FFE600', onRailActive: '#000000',
       markA: '#FFE600', markB: '#FFFFFF', markDeep: '#6B6000', glow: '#FFE60014', stageGlow: '#FFE6001F', scrim: '#000000',
+    },
+  },
+  {
+    // Versión 1.2.2 · «Más oscuro que el negro»: Negro total con violeta tenue, hasta en las barras. Para pantallas OLED y trabajar de noche.
+    id: 'abismo',
+    name: 'Abismo',
+    kind: 'dark',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#000000', raised: '#050505', surface: '#0A0A0A', field: '#000000', tint: '#0B0614', tintStrong: '#0F0F0F',
+      content: '#F5F5F5', muted: '#A1A1AA', soft: '#DDD6FE', highlight: '#A78BFA', disabled: '#A1A1AA',
+      line: '#1C1C1C', control: '#A78BFA', focus: '#DDD6FE',
+      accent: '#A78BFA', onAccent: '#000000', accentHover: '#DDD6FE', onAccentHover: '#000000',
+      invert: '#F5F5F5', onInvert: '#000000', invertAccent: '#5B21B6', invertHover: '#DDD6FE',
+      railFrom: '#0A0A0A', railTo: '#000000', heroEnd: '#000000', onRail: '#F5F5F5', railSoft: '#A78BFA',
+      railHover: '#1C1C1C', railActive: '#A78BFA', onRailActive: '#000000',
+      markA: '#DDD6FE', markB: '#A78BFA', markDeep: '#5B21B6', glow: '#A78BFA14', stageGlow: '#A78BFA1F', scrim: '#000000',
+    },
+  },
+  {
+    // Versión 1.2.2 · «Más oscuro que el negro»: Negro total con rojo, como un eclipse. Para pantallas OLED y trabajar de noche.
+    id: 'eclipse',
+    name: 'Eclipse',
+    kind: 'dark',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#000000', raised: '#050505', surface: '#0A0A0A', field: '#000000', tint: '#140606', tintStrong: '#0F0F0F',
+      content: '#F5F5F5', muted: '#A1A1AA', soft: '#FECACA', highlight: '#F87171', disabled: '#A1A1AA',
+      line: '#1C1C1C', control: '#F87171', focus: '#FECACA',
+      accent: '#F87171', onAccent: '#000000', accentHover: '#FECACA', onAccentHover: '#000000',
+      invert: '#F5F5F5', onInvert: '#000000', invertAccent: '#991B1B', invertHover: '#FECACA',
+      railFrom: '#0A0A0A', railTo: '#000000', heroEnd: '#000000', onRail: '#F5F5F5', railSoft: '#F87171',
+      railHover: '#1C1C1C', railActive: '#F87171', onRailActive: '#000000',
+      markA: '#FECACA', markB: '#F87171', markDeep: '#991B1B', glow: '#F8717114', stageGlow: '#F871711F', scrim: '#000000',
+    },
+  },
+  {
+    // Versión 1.2.2 · «Más oscuro que el negro»: Negro total con azul nocturno. Para pantallas OLED y trabajar de noche.
+    id: 'medianoche',
+    name: 'Medianoche',
+    kind: 'dark',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#000000', raised: '#050505', surface: '#0A0A0A', field: '#000000', tint: '#050B16', tintStrong: '#0F0F0F',
+      content: '#F5F5F5', muted: '#A1A1AA', soft: '#BFDBFE', highlight: '#60A5FA', disabled: '#A1A1AA',
+      line: '#1C1C1C', control: '#60A5FA', focus: '#BFDBFE',
+      accent: '#60A5FA', onAccent: '#000000', accentHover: '#BFDBFE', onAccentHover: '#000000',
+      invert: '#F5F5F5', onInvert: '#000000', invertAccent: '#1E40AF', invertHover: '#BFDBFE',
+      railFrom: '#0A0A0A', railTo: '#000000', heroEnd: '#000000', onRail: '#F5F5F5', railSoft: '#60A5FA',
+      railHover: '#1C1C1C', railActive: '#60A5FA', onRailActive: '#000000',
+      markA: '#BFDBFE', markB: '#60A5FA', markDeep: '#1E40AF', glow: '#60A5FA14', stageGlow: '#60A5FA1F', scrim: '#000000',
+    },
+  },
+  {
+    // Versión 1.2.2 · «Más oscuro que el negro»: Negro total con verde esmeralda. Para pantallas OLED y trabajar de noche.
+    id: 'obsidiana',
+    name: 'Obsidiana',
+    kind: 'dark',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#000000', raised: '#050505', surface: '#0A0A0A', field: '#000000', tint: '#03110C', tintStrong: '#0F0F0F',
+      content: '#F5F5F5', muted: '#A1A1AA', soft: '#A7F3D0', highlight: '#34D399', disabled: '#A1A1AA',
+      line: '#1C1C1C', control: '#34D399', focus: '#A7F3D0',
+      accent: '#34D399', onAccent: '#000000', accentHover: '#A7F3D0', onAccentHover: '#000000',
+      invert: '#F5F5F5', onInvert: '#000000', invertAccent: '#065F46', invertHover: '#A7F3D0',
+      railFrom: '#0A0A0A', railTo: '#000000', heroEnd: '#000000', onRail: '#F5F5F5', railSoft: '#34D399',
+      railHover: '#1C1C1C', railActive: '#34D399', onRailActive: '#000000',
+      markA: '#A7F3D0', markB: '#34D399', markDeep: '#065F46', glow: '#34D39914', stageGlow: '#34D3991F', scrim: '#000000',
+    },
+  },
+  {
+    // Versión 1.2.2 · «Más oscuro que el negro»: Negro total con brillo dorado. Para pantallas OLED y trabajar de noche.
+    id: 'brasa',
+    name: 'Brasa',
+    kind: 'dark',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#000000', raised: '#050505', surface: '#0A0A0A', field: '#000000', tint: '#140E02', tintStrong: '#0F0F0F',
+      content: '#F5F5F5', muted: '#A1A1AA', soft: '#FDE68A', highlight: '#FBBF24', disabled: '#A1A1AA',
+      line: '#1C1C1C', control: '#FBBF24', focus: '#FDE68A',
+      accent: '#FBBF24', onAccent: '#000000', accentHover: '#FDE68A', onAccentHover: '#000000',
+      invert: '#F5F5F5', onInvert: '#000000', invertAccent: '#92400E', invertHover: '#FDE68A',
+      railFrom: '#0A0A0A', railTo: '#000000', heroEnd: '#000000', onRail: '#F5F5F5', railSoft: '#FBBF24',
+      railHover: '#1C1C1C', railActive: '#FBBF24', onRailActive: '#000000',
+      markA: '#FDE68A', markB: '#FBBF24', markDeep: '#92400E', glow: '#FBBF2414', stageGlow: '#FBBF241F', scrim: '#000000',
     },
   },
 ];

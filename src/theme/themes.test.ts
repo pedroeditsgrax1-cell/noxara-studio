@@ -24,7 +24,7 @@ describe('cálculo de color', () => {
 });
 
 describe('definición de los temas', () => {
-  it('tiene los 12 temas de la ficha, en su orden y con su tipo', () => {
+  it('tiene los 17 temas de la ficha, en su orden y con su tipo', () => {
     expect(THEMES.map((theme) => [theme.name, theme.kind])).toEqual([
       ['NOXARA', 'dark'],
       ['Grafito', 'dark'],
@@ -38,6 +38,11 @@ describe('definición de los temas', () => {
       ['Menta', 'light'],
       ['Rosa', 'light'],
       ['Alto contraste', 'dark'],
+      ['Abismo', 'dark'],
+      ['Eclipse', 'dark'],
+      ['Medianoche', 'dark'],
+      ['Obsidiana', 'dark'],
+      ['Brasa', 'dark'],
     ]);
     expect(THEMES.map((theme) => theme.id)).toEqual([...THEME_IDS]);
   });
