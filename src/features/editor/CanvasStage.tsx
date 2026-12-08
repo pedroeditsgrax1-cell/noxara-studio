@@ -10,6 +10,7 @@ import { useMediaQuery } from '../../ui/hooks';
 import { SafeZoneOverlay } from './SafeZoneOverlay';
 import { FloatingBar } from './FloatingBar';
 import { DrawOverlay } from './DrawOverlay';
+import { adjustFrame, FrameAdjustOverlay } from './FrameAdjustOverlay';
 import { commitPatches, insertImage, objectAt, releaseHiddenSelection, removeTextObject, setSelection } from '../../state/editor/actions';
 import { t } from '../../i18n/es-MX';
 import { topLevelIdOf } from '../../core/document/tree';
@@ -176,7 +177,12 @@ export function CanvasStage() {
       onCommit: commitPatches,
       onRemoveEmptyText: removeTextObject,
       onEditCurvedText: focusTextField,
-      onEditPhoto: (id) => enterPhotoMode({ kind: 'object', id }),
+      // Versión 1.2.2: doble clic en un marco con foto la acomoda (mover y agrandar), como en otros editores.
+      onEditPhoto: (id) => {
+        const object = currentPage(useEditor.getState())?.objects.find((entry) => entry.id === id);
+        if (object?.type === 'frame' && object.src) adjustFrame(id);
+        else enterPhotoMode({ kind: 'object', id });
+      },
       onChildEditClosed: () => reselect(engine),
       onSelection: setSelection,
       onViewport: (viewport) => useViewport.setState(viewport),
@@ -273,6 +279,7 @@ export function CanvasStage() {
         <SafeZoneOverlay />
         <FloatingBar />
         <DrawOverlay />
+        <FrameAdjustOverlay />
         {dropping && <p className="stage-drop">{t.library.dropActive}</p>}
       </div>
     </div>

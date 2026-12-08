@@ -1,5 +1,6 @@
 // Campos propios de cada tipo de objeto, salvo el texto, que tiene su archivo.
-import { ImagePlus, Sticker, X } from 'lucide-react';
+import { adjustFrame } from '../FrameAdjustOverlay';
+import { ImagePlus, Move, Sticker, X } from 'lucide-react';
 import { openSticker } from '../../sticker/state';
 import { DESIGN_DEFAULTS } from '../../../core/document/defaults';
 import {
@@ -281,6 +282,12 @@ export function FrameFields({ object, disabled }: { object: FrameObject; disable
           ]}
           onChange={(fit) => patch({ fit: fit as 'contain' | 'cover' })}
         />
+        {object.src && (
+          <button type="button" className="panel-action" disabled={disabled} onClick={() => adjustFrame(object.id)} data-acomodar-foto-boton="">
+            <Move size={15} aria-hidden />
+            Acomodar la foto (mover y agrandar)
+          </button>
+        )}
         {object.src && <EditPhotoButton target={{ kind: 'object', id: object.id }} edit={object.edit} disabled={disabled} />}
         <ColorField
           label={t.editor.inspector.frameFill}
