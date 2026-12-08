@@ -69,7 +69,7 @@ describe('pegado entre piezas', () => {
   const scene = buildTargets({ page: PAGE, others: [box(200, 200)] });
 
   it('se pega al borde de la vecina sin dejar hueco, aunque esté algo lejos', () => {
-    // La pieza arrastrada está a 12 de pegarse (umbral 6): el pegado llega 2.5 veces más lejos.
+    // La pieza arrastrada está a 12 de pegarse (umbral 6): el pegado llega 4 veces más lejos.
     const result = snapMove(box(312, 200), scene, 6);
     expect(result.dx).toBe(-12);
     expect(result.dy).toBe(0);
@@ -85,7 +85,7 @@ describe('pegado entre piezas', () => {
   });
 
   it('más allá del alcance no hace nada', () => {
-    expect(snapMove(box(340, 200), scene, 6).dx).toBe(0);
+    expect(snapMove(box(330, 200), scene, 6).dx).toBe(0);
   });
 });
 

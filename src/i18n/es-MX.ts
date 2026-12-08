@@ -826,6 +826,8 @@ export const t = {
       horizontally: 'Horizontal',
       vertically: 'Vertical',
       distributeHint: 'Selecciona al menos tres objetos para distribuir.',
+      pack: 'Juntar piezas (sin huecos)',
+      packHint: 'Las pega en filas, una junto a otra, sin espacio blanco.',
       selectedCount: (count: number) => `${count} ${plural(count, 'objeto seleccionado', 'objetos seleccionados')}`,
       sizeIssue: {
         'too-small': 'Es muy pequeño. Cada lado debe medir al menos 16 px.',
@@ -1598,6 +1600,7 @@ export const t = {
     distribute: 'Repartir el espacio',
     distributeX: 'Repartir en horizontal',
     distributeY: 'Repartir en vertical',
+    pack: 'Juntar piezas (sin huecos)',
     flip: 'Voltear',
     flipX: 'Voltear en horizontal',
     flipY: 'Voltear en vertical',

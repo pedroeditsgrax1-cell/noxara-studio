@@ -72,3 +72,4 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 - Explicarle todo a la persona en español sencillo, paso a paso.
 
 - Pegado entre piezas al arrastrar (editor-engine/snap.ts: stickX/stickY, STICK_FACTOR=2.5), con pruebas en snap.test.ts.
+- "Juntar piezas": packObjects (align.ts), packInPage, packSelection; botón en Inspector y ContextMenu. Pegado STICK_FACTOR=4.

@@ -52,6 +52,7 @@ import {
   WandSparkles,
   ZoomIn,
   type LucideIcon,
+  LayoutGrid,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -67,6 +68,7 @@ import {
   cutSelection,
   deleteSelection,
   distributeSelection,
+  packSelection,
   duplicateSelection,
   flipSelection,
   groupSelection,
@@ -211,6 +213,7 @@ export function buildMenu(): { label: string; items: MenuEntry[] } {
     ...ALIGN.map(([mode, key, icon]): MenuEntry => ({ kind: 'action', id: `alinear-${mode}`, label: t.editor.align[key], icon, disabled: readOnly || editable.length < 2, run: () => alignSelection(mode) })),
     { kind: 'action', id: 'repartir-x', label: t.contextMenu.distributeX, icon: AlignHorizontalSpaceAround, disabled: readOnly || editable.length < 3, run: () => distributeSelection('x') },
     { kind: 'action', id: 'repartir-y', label: t.contextMenu.distributeY, icon: AlignVerticalSpaceAround, disabled: readOnly || editable.length < 3, run: () => distributeSelection('y') },
+    { kind: 'action', id: 'juntar', label: t.contextMenu.pack, icon: LayoutGrid, disabled: readOnly || editable.length < 2, run: packSelection },
   ];
 
   // Mejora, bloque 4: un texto solo se puede escribir con el dedo desde aquí o con doble toque.

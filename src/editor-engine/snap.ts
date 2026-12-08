@@ -26,7 +26,7 @@ export interface SnapTargets {
 }
 
 /** Los bordes se "pegan" desde más lejos que el resto de las referencias. */
-export const STICK_FACTOR = 2.5;
+export const STICK_FACTOR = 4;
 
 export interface TargetInput {
   page: { width: number; height: number };

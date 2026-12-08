@@ -26,6 +26,7 @@ import {
   alignInPage,
   bringIntoPageOp,
   distributeInPage,
+  packInPage,
   duplicateObjects,
   groupInPage,
   insertObjects,
@@ -551,6 +552,12 @@ export function alignSelection(mode: AlignMode): void {
 export function distributeSelection(axis: Axis): void {
   const ids = idsOf(editableSelection());
   if (ids.length >= 3) changePage((page) => distributeInPage(page, ids, axis));
+}
+
+/** Junta lo seleccionado en filas, cada pieza pegada a la otra, sin espacio blanco. */
+export function packSelection(): void {
+  const ids = idsOf(editableSelection());
+  if (ids.length >= 2) changePage((page) => packInPage(page, ids));
 }
 
 /** Coloca lo seleccionado (como bloque) en un sitio de la página, con margen. Un paso. */

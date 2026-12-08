@@ -25,6 +25,7 @@ import {
   Trash2,
   Ungroup,
   Unlink2,
+  LayoutGrid,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { AlignMode } from '../../../core/document/align';
@@ -40,6 +41,7 @@ import {
   bringSelectionIntoPage,
   deleteSelection,
   distributeSelection,
+  packSelection,
   duplicateSelection,
   groupSelection,
   patchObject,
@@ -346,6 +348,10 @@ function MultiInspector({ objects }: { objects: DocumentObject[] }) {
           </button>
         </div>
         {editable.length < 3 && <p className="mt-2 text-xs text-soft">{t.editor.inspector.distributeHint}</p>}
+        <button type="button" className="panel-action mt-2 w-full" disabled={editable.length < 2} onClick={packSelection} title={t.editor.inspector.packHint}>
+          <LayoutGrid size={15} aria-hidden />
+          {t.editor.inspector.pack}
+        </button>
       </PanelSection>
       <PanelSection title={t.editor.inspector.group}>
         <div className="grid grid-cols-2 gap-1">
