@@ -29,7 +29,7 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 - [x] 3. Imprimir varias por hoja (menú ⋯ del editor; `src/core/print/imposition.ts`, `src/features/print/`). Marcas de corte, sangrado automático, reversos intercalados y reflejados.
 - [x] 4. Crear en lote (menú ⋯ del editor; `src/core/bulk/merge.ts`, `src/features/bulk/`). {{campo}} en textos; capa de imagen/marco llamada {{imagen}}.
 - [x] 5. Plantillas de negocio: categoría «Para vender» con 7 plantillas (`designs-negocio.ts`).
-- [ ] 6. Contorno de sticker (borde blanco + línea de corte).
+- [x] 6. Contorno de sticker (barra flotante y panel de la imagen; `src/features/sticker/`). Crea una imagen nueva en la Biblioteca; Ctrl+Z regresa.
 - [ ] 8. Grabar tu propia voz (micrófono).
 - [ ] 9. Claude arma videos (animaciones, música, voz, subtítulos por MCP).
 - [ ] 7. Voces automáticas en español (TTS local).

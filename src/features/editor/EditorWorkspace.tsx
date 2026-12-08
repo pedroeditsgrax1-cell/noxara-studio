@@ -1,6 +1,7 @@
 // Distribución del editor a pantalla completa, fuera del marco general de la app.
 import { usePrintSheet } from '../print/state';
 import { useBulk } from '../bulk/state';
+import { useSticker } from '../sticker/state';
 import { RotateCcw, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { isVideoProject } from '../../core/video/video-mode';
@@ -44,6 +45,7 @@ const ExportDialog = lazy(() => import('../export/ExportDialog'));
 // Versión 1.2.2: imprimir varias por hoja.
 const PrintSheetDialog = lazy(() => import('../print/PrintSheetDialog'));
 const BulkDialog = lazy(() => import('../bulk/BulkDialog'));
+const StickerDialog = lazy(() => import('../sticker/StickerDialog'));
 const Timeline = lazy(() => import('../timeline/Timeline'));
 
 function PresentationHost() {
@@ -98,6 +100,17 @@ function BulkHost() {
   return (
     <Suspense fallback={null}>
       <BulkDialog />
+    </Suspense>
+  );
+}
+
+function StickerHost() {
+  const objectId = useSticker((state) => state.objectId);
+  useEffect(() => () => useSticker.setState({ objectId: null }), []);
+  if (!objectId) return null;
+  return (
+    <Suspense fallback={null}>
+      <StickerDialog objectId={objectId} />
     </Suspense>
   );
 }
@@ -264,6 +277,7 @@ export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
       <ExportHost meta={meta} />
       <PrintSheetHost />
       <BulkHost />
+      <StickerHost />
       <PresentationHost />
       {saveStatus === 'conflict' && !conflictHidden && <ConflictDialog onHide={() => setConflictHidden(true)} />}
     </div>

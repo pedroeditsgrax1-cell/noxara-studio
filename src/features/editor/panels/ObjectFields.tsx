@@ -1,5 +1,6 @@
 // Campos propios de cada tipo de objeto, salvo el texto, que tiene su archivo.
-import { ImagePlus, X } from 'lucide-react';
+import { ImagePlus, Sticker, X } from 'lucide-react';
+import { openSticker } from '../../sticker/state';
 import { DESIGN_DEFAULTS } from '../../../core/document/defaults';
 import {
   FRAME_SHAPES,
@@ -239,6 +240,10 @@ export function ImageFields({ object, disabled }: { object: ImageObject; disable
           {t.editor.inspector.replaceImage}
         </button>
         <EditPhotoButton target={{ kind: 'object', id: object.id }} edit={object.edit} disabled={disabled} />
+        <button type="button" className="panel-action" disabled={disabled} onClick={() => openSticker(object.id)}>
+          <Sticker size={15} aria-hidden />
+          Contorno de sticker
+        </button>
       </div>
     </PanelSection>
   );
