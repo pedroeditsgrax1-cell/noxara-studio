@@ -3,7 +3,7 @@
 // Chromium es un sitio seguro normal: así funcionan IndexedDB, OPFS, Workers, WASM, WebGPU, etc.
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell } = require('electron');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -203,6 +203,36 @@ ipcMain.handle('noxara:google', async (event, clientId) => {
     win.focus();
   }
   return profile;
+});
+
+// Imágenes arrastradas desde una página web (versión 1.2.2). El navegador no deja leerlas desde
+// la app (CORS); aquí se descargan, solo por http(s), solo si son imágenes y hasta 60 MB.
+const MAX_DROPPED_IMAGE = 60 * 1024 * 1024;
+
+ipcMain.handle('noxara:descargar-imagen', async (event, url) => {
+  if (!isInside(event.senderFrame ? event.senderFrame.url : '')) throw new Error('No permitido');
+  let parsed;
+  try {
+    parsed = new URL(String(url));
+  } catch {
+    throw new Error('url-invalida');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('url-invalida');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await net.fetch(parsed.href, { signal: controller.signal, credentials: 'omit' });
+    if (!response.ok) throw new Error('descarga-fallida');
+    const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!type.startsWith('image/')) throw new Error('no-es-imagen');
+    const declared = Number(response.headers.get('content-length') || 0);
+    if (declared > MAX_DROPPED_IMAGE) throw new Error('muy-grande');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > MAX_DROPPED_IMAGE) throw new Error('muy-grande');
+    return { bytes, type };
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 function start() {

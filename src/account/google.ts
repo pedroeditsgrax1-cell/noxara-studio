@@ -33,6 +33,8 @@ declare global {
     /** Lo que expone la app de escritorio (desktop/src/preload.cjs). */
     noxaraEscritorio?: {
       iniciarSesionGoogle(clientId: string): Promise<Profile>;
+      /** Versión 1.2.2: descarga una imagen arrastrada desde una página web. */
+      descargarImagen?(url: string): Promise<{ bytes: Uint8Array; type: string }>;
     };
   }
 }

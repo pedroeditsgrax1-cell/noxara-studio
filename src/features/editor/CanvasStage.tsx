@@ -23,6 +23,8 @@ import { cn } from '../../ui/cn';
 import { PreviewOverlay } from '../timeline/PreviewOverlay';
 import { GuidesOverlay } from './GuidesOverlay';
 import { placeFiles } from './importing';
+import { DROP_BLOCKED_MESSAGE, dragHasImage, readDrop, resolveDrop, type DroppedData } from './dropped-images';
+import { toastErrorText } from '../../state/toasts';
 import { Ruler } from './Ruler';
 
 function sameContext(a: PageContext | null, b: PageContext): boolean {
@@ -86,7 +88,14 @@ export function openMenuAt(host: HTMLElement, clientX: number, clientY: number):
 }
 
 function hasFiles(event: DragEvent): boolean {
-  return event.dataTransfer.types.includes('Files');
+  return dragHasImage([...event.dataTransfer.types]);
+}
+
+/** Archivos o imágenes arrastradas desde otra página (versión 1.2.2). */
+async function placeDropped(data: DroppedData, point?: { x: number; y: number }): Promise<void> {
+  const { files, failed } = await resolveDrop(data);
+  if (failed > 0) toastErrorText(DROP_BLOCKED_MESSAGE);
+  if (files.length > 0) await placeFiles(files, point);
 }
 
 function connect(engine: EditorEngine): () => void {
@@ -147,7 +156,7 @@ export function CanvasStage() {
     const rect = hostRef.current?.getBoundingClientRect();
     const { zoom, panX, panY } = useViewport.getState();
     const point = rect ? { x: (event.clientX - rect.left - panX) / zoom, y: (event.clientY - rect.top - panY) / zoom } : undefined;
-    void placeFiles([...event.dataTransfer.files], point);
+    void placeDropped(readDrop(event.dataTransfer), point);
   };
 
   useEffect(() => {
