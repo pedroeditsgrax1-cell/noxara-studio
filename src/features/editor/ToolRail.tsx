@@ -1,5 +1,6 @@
 // Herramientas de inserción. Elementos y Biblioteca abren su panel junto al lienzo.
-import { Circle, FolderOpen, Image, Keyboard, Music, Palette, Shapes, Sparkles, Square, Type, type LucideIcon } from 'lucide-react';
+import { Circle, FolderOpen, Image, Keyboard, Music, Palette, PenLine, Shapes, Sparkles, Square, Type, type LucideIcon } from 'lucide-react';
+import { setDrawing, useDraw } from '../../state/draw';
 import { t } from '../../i18n/es-MX';
 import { insertShape, insertText } from '../../state/editor/actions';
 import { useEditor, type LeftPanel } from '../../state/editor/store';
@@ -30,6 +31,7 @@ function Tool({ icon: Icon, label, onClick, disabled, pressed, guide }: ToolProp
 export function ToolRail() {
   const readOnly = useEditor((state) => state.readOnly);
   const leftPanel = useEditor((state) => state.leftPanel);
+  const drawing = useDraw((state) => state.on);
   return (
     <nav
       aria-label={t.editor.tools.label}
@@ -39,6 +41,8 @@ export function ToolRail() {
       <Tool icon={Square} label={t.editor.tools.rect} disabled={readOnly} onClick={() => insertShape('rect')} />
       <Tool icon={Circle} label={t.editor.tools.ellipse} disabled={readOnly} onClick={() => insertShape('ellipse')} />
       <Tool icon={Type} label={t.editor.tools.text} disabled={readOnly} onClick={insertText} guide="texto" />
+      {/* Versión 1.2.2: lápiz, pincel y marcador a mano libre. */}
+      <Tool icon={PenLine} label="Dibujar" disabled={readOnly} pressed={drawing} onClick={() => setDrawing(!drawing)} />
       <Tool
         icon={Image}
         label={t.editor.tools.image}

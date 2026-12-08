@@ -9,6 +9,7 @@ import { NARROW_EDITOR } from '../../storage/settings';
 import { useMediaQuery } from '../../ui/hooks';
 import { SafeZoneOverlay } from './SafeZoneOverlay';
 import { FloatingBar } from './FloatingBar';
+import { DrawOverlay } from './DrawOverlay';
 import { commitPatches, objectAt, releaseHiddenSelection, removeTextObject, setSelection } from '../../state/editor/actions';
 import { t } from '../../i18n/es-MX';
 import { topLevelIdOf } from '../../core/document/tree';
@@ -262,6 +263,7 @@ export function CanvasStage() {
         <PreviewOverlay />
         <SafeZoneOverlay />
         <FloatingBar />
+        <DrawOverlay />
         {dropping && <p className="stage-drop">{t.library.dropActive}</p>}
       </div>
     </div>
