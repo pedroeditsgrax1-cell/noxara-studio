@@ -39,6 +39,7 @@ import {
   type ObjectPatch,
 } from '../../core/document/operations';
 import { flipObject, type FlipAxis } from '../../core/document/flip';
+import { groupObjects } from '../../core/document/groups';
 import type { PagePosition } from '../../core/document/position';
 import { findObject, isLockedInTree, parentOf } from '../../core/document/tree';
 import { rotatePoint } from '../../core/document/bounds';
@@ -205,6 +206,53 @@ export function insertElement(seed: ElementSeed, name: string, at?: { x: number;
 /** Inserta un SVG ya saneado como objeto editable. */
 export function insertVector(vector: Pick<VectorObject, 'viewWidth' | 'viewHeight' | 'parts'>, name: string): void {
   insertElement({ type: 'vector', ...vector }, name);
+}
+
+/**
+ * Versión 1.2.2: inserta un código QR (dibujo vectorial) a un 40 % del lado corto. Con logo, el
+ * QR, un fondo detrás del logo y el logo van agrupados para moverse juntos.
+ */
+export function insertQrCode(
+  vector: Pick<VectorObject, 'viewWidth' | 'viewHeight' | 'parts'>,
+  name: string,
+  logo?: { src: string; aspect: number; backing: string | null },
+): void {
+  const state = useEditor.getState();
+  const page = currentPage(state);
+  if (!state.doc || !page) return;
+  const side = Math.max(48, Math.round(Math.min(state.doc.width, state.doc.height) * 0.4));
+  const base = baseFor(name, state.doc, page, side, side);
+  const qr = objectFromSeed({ type: 'vector', ...vector }, base);
+  if (!logo) {
+    insertOne(qr);
+    return;
+  }
+  // El logo cubre como máximo el 22 % del lado: con corrección «H» el código se sigue leyendo.
+  const box = side * 0.22;
+  const width = Math.round(logo.aspect >= 1 ? box : box * logo.aspect);
+  const height = Math.round(logo.aspect >= 1 ? box / logo.aspect : box);
+  const pad = Math.round(side * 0.02);
+  const cx = base.x + side / 2;
+  const cy = base.y + side / 2;
+  const parts: DocumentObject[] = [qr];
+  if (logo.backing) {
+    parts.push({
+      ...newObjectBase(`${name} · fondo del logo`),
+      type: 'rect',
+      x: Math.round(cx - width / 2 - pad),
+      y: Math.round(cy - height / 2 - pad),
+      width: width + 2 * pad,
+      height: height + 2 * pad,
+      fill: logo.backing,
+      stroke: null,
+      strokeWidth: 0,
+      gradient: null,
+      cornerRadius: pad,
+    });
+  }
+  parts.push({ ...newObjectBase(`${name} · logo`), type: 'image', src: logo.src, fit: 'contain', x: Math.round(cx - width / 2), y: Math.round(cy - height / 2), width, height });
+  const group = groupObjects(parts, name);
+  if (group) insertOne(group);
 }
 
 export function backgroundIsDark(background: PageBackground): boolean {

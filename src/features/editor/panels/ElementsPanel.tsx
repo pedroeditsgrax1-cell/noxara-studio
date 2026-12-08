@@ -1,6 +1,7 @@
 // Panel de elementos: busca en todo el catálogo. Va en su propio trozo: lo pesado solo se
 // descarga la primera vez que se abre.
-import { Upload } from 'lucide-react';
+import { QrCode, Upload } from 'lucide-react';
+import { openQr } from '../../qr/state';
 import { useMemo, useRef, useState } from 'react';
 import { CATALOG, ELEMENT_KINDS, searchCatalog, type CatalogElement, type ElementKind } from '../../../core/elements/catalog';
 import { t } from '../../../i18n/es-MX';
@@ -107,6 +108,11 @@ export default function ElementsPanel() {
             if (file) void importSvgFile(file);
           }}
         />
+        {/* Versión 1.2.2: código QR propio (enlace, WhatsApp, WiFi…) con logo al centro. */}
+        <button type="button" className="panel-action" disabled={readOnly} onClick={openQr} data-codigo-qr="">
+          <QrCode size={15} aria-hidden />
+          Código QR
+        </button>
         <button type="button" className="panel-action" disabled={readOnly} onClick={() => fileRef.current?.click()}>
           <Upload size={15} aria-hidden />
           {t.elements.importSvg}

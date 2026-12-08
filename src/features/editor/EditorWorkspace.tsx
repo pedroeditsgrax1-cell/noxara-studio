@@ -1,6 +1,7 @@
 // Distribución del editor a pantalla completa, fuera del marco general de la app.
 import { usePrintSheet } from '../print/state';
 import { useBulk } from '../bulk/state';
+import { useQr } from '../qr/state';
 import { useSticker } from '../sticker/state';
 import { RotateCcw, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -45,6 +46,7 @@ const ExportDialog = lazy(() => import('../export/ExportDialog'));
 // Versión 1.2.2: imprimir varias por hoja.
 const PrintSheetDialog = lazy(() => import('../print/PrintSheetDialog'));
 const BulkDialog = lazy(() => import('../bulk/BulkDialog'));
+const QrDialog = lazy(() => import('../qr/QrDialog'));
 const StickerDialog = lazy(() => import('../sticker/StickerDialog'));
 const Timeline = lazy(() => import('../timeline/Timeline'));
 
@@ -100,6 +102,17 @@ function BulkHost() {
   return (
     <Suspense fallback={null}>
       <BulkDialog />
+    </Suspense>
+  );
+}
+
+function QrHost() {
+  const open = useQr((state) => state.open);
+  useEffect(() => () => useQr.setState({ open: false }), []);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <QrDialog />
     </Suspense>
   );
 }
@@ -277,6 +290,7 @@ export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
       <ExportHost meta={meta} />
       <PrintSheetHost />
       <BulkHost />
+      <QrHost />
       <StickerHost />
       <PresentationHost />
       {saveStatus === 'conflict' && !conflictHidden && <ConflictDialog onHide={() => setConflictHidden(true)} />}
