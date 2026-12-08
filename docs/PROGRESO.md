@@ -55,7 +55,7 @@ Orden: 31, 32, 33, 25, 34, 35, 30 (inglés al final). Fuera por ahora: 26 (PDF s
 - [x] 32. Roblox: ropa clásica (camisa y pantalón 585×559 con guías).
 - [x] 33. Roblox: kit de interfaz (botones, marcos, barras de vida, inventario; PNG transparente).
   - Hecho: grupo de tamaños «Roblox» al crear (`sizes.ts`), categoría de plantillas «roblox» (`designs-roblox.ts`: icono, miniatura, insignia, pase, playera, camisa, pantalón, kit de 9 piezas), guía de caras de la ropa en el editor (`core/roblox/clothing.ts`, `RobloxClothingOverlay.tsx`).
-- [ ] 25. Tablas y gráficas.
+- [x] 25. Tablas y gráficas: botones «Tabla» y «Gráfica» en Elementos (`src/features/data/DataDialog.tsx`; núcleo en `src/core/data/`: parse, table, chart, palettes). Datos escritos o pegados de Excel/Sheets; columnas, barras, pastel, dona, líneas; se inserta como grupo editable.
 - [ ] 34. Roblox: hoja de sprites (animación → cuadrícula).
 - [ ] 35. Roblox: videos promocionales (TikTok / YouTube).
 - [ ] 30. Noxara en inglés.

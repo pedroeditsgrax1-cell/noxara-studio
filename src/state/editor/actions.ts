@@ -148,6 +148,20 @@ function insertOne(object: DocumentObject): void {
   changePage((page) => insertObjects(page, [object]), { selection: [object.id] });
 }
 
+/**
+ * Versión 1.2.2 (tablas y gráficas): objetos armados desde la esquina (0, 0) en una caja de
+ * `width` × `height`. Se colocan al centro de lo que se ve, agrupados, en un solo paso.
+ */
+export function insertBuiltGroup(objects: readonly DocumentObject[], name: string, width: number, height: number): void {
+  const state = useEditor.getState();
+  const page = currentPage(state);
+  if (!state.doc || !page || objects.length === 0) return;
+  const place = baseFor(name, state.doc, page, width, height);
+  const shifted = objects.map((object) => ({ ...object, x: object.x + place.x, y: object.y + place.y }));
+  const group = groupObjects(shifted, name);
+  if (group) insertOne(group);
+}
+
 /** Inserta varios objetos ya hechos (títulos animados, logos del kit…) en un solo paso. */
 export function insertReadyObjects(objects: DocumentObject[], selection = objects.map((object) => object.id)): void {
   if (objects.length > 0) changePage((page) => insertObjects(page, objects), { selection });

@@ -20,7 +20,7 @@ export function RobloxClothingOverlay() {
           className="roblox-region"
           style={{ left: region.x * zoom, top: region.y * zoom, width: region.width * zoom, height: region.height * zoom }}
         >
-          {labelled && <span className="roblox-region-tag">{t.editor.robloxRegions[region.part](region.face)}</span>}
+          {labelled && <span className="roblox-region-tag">{`${t.editor.robloxRegions[region.part]} ${t.editor.robloxRegions.faces[region.face]}`}</span>}
         </div>
       ))}
     </div>

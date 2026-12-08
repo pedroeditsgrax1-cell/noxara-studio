@@ -619,9 +619,10 @@ export const t = {
     },
     // Caras de la ropa clásica de Roblox: F frente, B espalda, L izquierda, R derecha, U arriba, D abajo.
     robloxRegions: {
-      torso: (face: string) => `Torso ${face}`,
-      derecho: (face: string) => `Der. ${face}`,
-      izquierdo: (face: string) => `Izq. ${face}`,
+      faces: { F: 'frente', B: 'espalda', L: 'lado izq.', R: 'lado der.', U: 'arriba', D: 'abajo' } as Record<string, string>,
+      torso: 'Torso',
+      derecho: 'Der.',
+      izquierdo: 'Izq.',
     },
     pinZones: {
       tag: (face: number, safe: number) => `Frente ${face} mm · seguro ${safe} mm`,

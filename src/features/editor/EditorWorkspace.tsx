@@ -2,6 +2,7 @@
 import { usePrintSheet } from '../print/state';
 import { useBulk } from '../bulk/state';
 import { useQr } from '../qr/state';
+import { useDataDialog } from '../data/state';
 import { useMockup } from '../mockups/state';
 import { useSticker } from '../sticker/state';
 import { RotateCcw, X } from 'lucide-react';
@@ -48,6 +49,7 @@ const ExportDialog = lazy(() => import('../export/ExportDialog'));
 const PrintSheetDialog = lazy(() => import('../print/PrintSheetDialog'));
 const BulkDialog = lazy(() => import('../bulk/BulkDialog'));
 const QrDialog = lazy(() => import('../qr/QrDialog'));
+const DataDialog = lazy(() => import('../data/DataDialog'));
 const MockupDialog = lazy(() => import('../mockups/MockupDialog'));
 const StickerDialog = lazy(() => import('../sticker/StickerDialog'));
 const Timeline = lazy(() => import('../timeline/Timeline'));
@@ -104,6 +106,17 @@ function BulkHost() {
   return (
     <Suspense fallback={null}>
       <BulkDialog />
+    </Suspense>
+  );
+}
+
+function DataHost() {
+  const mode = useDataDialog((state) => state.mode);
+  useEffect(() => () => useDataDialog.setState({ mode: null }), []);
+  if (!mode) return null;
+  return (
+    <Suspense fallback={null}>
+      <DataDialog key={mode} />
     </Suspense>
   );
 }
@@ -304,6 +317,7 @@ export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
       <PrintSheetHost />
       <BulkHost />
       <QrHost />
+      <DataHost />
       <MockupHost />
       <StickerHost />
       <PresentationHost />

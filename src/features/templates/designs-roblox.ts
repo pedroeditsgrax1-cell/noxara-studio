@@ -54,7 +54,7 @@ export const robloxThumbnail = () =>
 export const robloxBadge = () =>
   square('Roblox · Insignia', 512, [
     page('Insignia', solid(WHITE), [
-      frame([0, 0, 512, 512], 'circle', EMPTY, { name: '{{imagen}}', stroke: GOLD, strokeWidth: 28 }),
+      frame([14, 14, 484, 484], 'circle', EMPTY, { name: '{{imagen}}', stroke: GOLD, strokeWidth: 28 }),
     ]),
   ]);
 
@@ -62,7 +62,7 @@ export const robloxBadge = () =>
 export const robloxGamePass = () =>
   square('Roblox · Pase de juego', 512, [
     page('Pase', solid(WHITE), [
-      frame([0, 0, 512, 512], 'circle', EMPTY, { name: '{{imagen}}', stroke: '#22C55E', strokeWidth: 28 }),
+      frame([14, 14, 484, 484], 'circle', EMPTY, { name: '{{imagen}}', stroke: '#22C55E', strokeWidth: 28 }),
       text('VIP', [156, 372, 200, 80], { font: DISPLAY_FONT, size: 64, weight: 800, color: WHITE, align: 'center', stroke: INK, strokeWidth: 10, name: 'Texto' }),
     ]),
   ]);

@@ -1,7 +1,8 @@
 // Panel de elementos: busca en todo el catálogo. Va en su propio trozo: lo pesado solo se
 // descarga la primera vez que se abre.
-import { QrCode, Upload } from 'lucide-react';
+import { ChartColumn, QrCode, Table2, Upload } from 'lucide-react';
 import { openQr } from '../../qr/state';
+import { openDataDialog } from '../../data/state';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MoreIcon } from '../../../core/elements/more-icons';
 import { CATALOG, ELEMENT_KINDS, searchCatalog, type CatalogElement, type ElementKind } from '../../../core/elements/catalog';
@@ -146,6 +147,15 @@ export default function ElementsPanel() {
           }}
         />
         {/* Versión 1.2.2: código QR propio (enlace, WhatsApp, WiFi…) con logo al centro. */}
+        {/* Versión 1.2.2, etapa 3: tablas y gráficas desde datos escritos o pegados de Excel. */}
+        <button type="button" className="panel-action" disabled={readOnly} onClick={() => openDataDialog('tabla')} data-tabla="">
+          <Table2 size={15} aria-hidden />
+          Tabla
+        </button>
+        <button type="button" className="panel-action" disabled={readOnly} onClick={() => openDataDialog('grafica')} data-grafica="">
+          <ChartColumn size={15} aria-hidden />
+          Gráfica
+        </button>
         <button type="button" className="panel-action" disabled={readOnly} onClick={openQr} data-codigo-qr="">
           <QrCode size={15} aria-hidden />
           Código QR
