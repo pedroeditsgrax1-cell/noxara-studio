@@ -15,7 +15,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const PORT = Number(process.env.NOXARA_PORT) || 8765;
 const APP_URL = 'https://noxara-studio.vercel.app';
 const KNOWN_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
@@ -50,7 +50,9 @@ function originAllowed(origin) {
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 class WsConnection {
-  constructor(socket, onMessage, onClose) {
+  /** `client`: true cuando este proceso es quien se conecta (sus tramas van enmascaradas). */
+  constructor(socket, onMessage, onClose, client = false) {
+    this.client = client;
     this.socket = socket;
     this.onMessage = onMessage;
     this.onClose = onClose;
@@ -104,13 +106,17 @@ class WsConnection {
         length = Number(big);
         offset = 10;
       }
-      if (!masked) return this.close(1002);
-      if (first.length < offset + 4) return;
-      if (this.size < offset + 4 + length) return;
-      const frame = this.take(offset + 4 + length);
-      const mask = frame.subarray(offset, offset + 4);
-      const payload = Buffer.from(frame.subarray(offset + 4));
-      for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
+      // Del navegador siempre llegan enmascaradas; del servidor, nunca.
+      if (masked === this.client) return this.close(1002);
+      const maskLength = masked ? 4 : 0;
+      if (first.length < offset + maskLength) return;
+      if (this.size < offset + maskLength + length) return;
+      const frame = this.take(offset + maskLength + length);
+      const payload = Buffer.from(frame.subarray(offset + maskLength));
+      if (masked) {
+        const mask = frame.subarray(offset, offset + 4);
+        for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
+      }
       this.handleFrame(fin, opcode, payload);
     }
   }
@@ -137,19 +143,28 @@ class WsConnection {
   writeFrame(opcode, payload) {
     if (this.closed) return;
     const length = payload.length;
+    const maskBit = this.client ? 0x80 : 0;
     let header;
     if (length < 126) {
-      header = Buffer.from([0x80 | opcode, length]);
+      header = Buffer.from([0x80 | opcode, maskBit | length]);
     } else if (length < 65536) {
       header = Buffer.alloc(4);
       header[0] = 0x80 | opcode;
-      header[1] = 126;
+      header[1] = maskBit | 126;
       header.writeUInt16BE(length, 2);
     } else {
       header = Buffer.alloc(10);
       header[0] = 0x80 | opcode;
-      header[1] = 127;
+      header[1] = maskBit | 127;
       header.writeBigUInt64BE(BigInt(length), 2);
+    }
+    if (this.client) {
+      const mask = crypto.randomBytes(4);
+      const masked = Buffer.from(payload);
+      for (let i = 0; i < masked.length; i++) masked[i] ^= mask[i & 3];
+      this.socket.write(Buffer.concat([header, mask]));
+      if (length) this.socket.write(masked);
+      return;
     }
     this.socket.write(header);
     if (length) this.socket.write(payload);
@@ -244,6 +259,7 @@ function onAppClose(connection) {
 }
 
 function callApp(method, params = {}, timeoutMs = 45000) {
+  if (!app && relay) return callThroughRelay(method, params, timeoutMs);
   return new Promise((resolve, reject) => {
     if (!app) {
       reject(
@@ -296,6 +312,10 @@ httpServer.on('upgrade', (request, socket) => {
     socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
     return;
   }
+  if (!request.headers.origin && request.headers['x-noxara-relay'] === '1') {
+    acceptRelayPeer(request, socket, String(key));
+    return;
+  }
   if (!originAllowed(request.headers.origin)) {
     log('Conexión rechazada desde', request.headers.origin || '(sin origen)', '— si es tu Noxara, agrégala en «Direcciones extra» del conector.');
     socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
@@ -317,23 +337,149 @@ httpServer.on('upgrade', (request, socket) => {
   greetApp();
 });
 
+// ---------------------------------------------------------------------------
+// Varias copias del conector. Algunas apps de IA abren una copia por ventana o modo (por ejemplo
+// Claude Desktop con Cowork o Code). Solo una puede escuchar en el puerto: esa es la principal y
+// Noxara se conecta a ella. Las demás le pasan sus peticiones por una conexión de relevo, que
+// solo puede abrir un programa del propio equipo (un navegador siempre manda «Origin»).
+// ---------------------------------------------------------------------------
+const peers = new Set();
+
+function acceptRelayPeer(request, socket, key) {
+  const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  const peer = new WsConnection(
+    socket,
+    (text) => {
+      let message;
+      try {
+        message = JSON.parse(text);
+      } catch {
+        return;
+      }
+      const ask = message && message.relay;
+      if (!ask) return;
+      const timeout = Math.min(Number(ask.timeout) || 45000, 300000);
+      callApp(String(ask.method), ask.params || {}, timeout).then(
+        (result) => peer.send({ relayResult: { id: ask.id, result } }),
+        (error) => peer.send({ relayResult: { id: ask.id, error: error && error.message ? error.message : String(error) } }),
+      );
+    },
+    (closed) => peers.delete(closed),
+  );
+  peers.add(peer);
+  log('Otra copia del conector se conectó para pasar sus peticiones.');
+}
+
+let relay = null;
+let relayConnecting = false;
+let relaySequence = 0;
+const relayPending = new Map();
+
+function callThroughRelay(method, params, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const id = ++relaySequence;
+    const timer = setTimeout(() => {
+      relayPending.delete(id);
+      reject(new Error('Noxara tardó demasiado en responder.'));
+    }, timeoutMs + 5000);
+    relayPending.set(id, { resolve, reject, timer });
+    relay.send({ relay: { id, method, params, timeout: timeoutMs } });
+  });
+}
+
+function onRelayMessage(text) {
+  let message;
+  try {
+    message = JSON.parse(text);
+  } catch {
+    return;
+  }
+  const answer = message && message.relayResult;
+  if (!answer) return;
+  const waiting = relayPending.get(answer.id);
+  if (!waiting) return;
+  relayPending.delete(answer.id);
+  clearTimeout(waiting.timer);
+  if (answer.error) waiting.reject(new Error(answer.error));
+  else waiting.resolve(answer.result);
+}
+
+function onRelayClose(connection) {
+  if (relay !== connection) return;
+  relay = null;
+  for (const [id, waiting] of relayPending) {
+    clearTimeout(waiting.timer);
+    waiting.reject(new Error('La copia principal del conector se cerró. Vuelve a intentarlo en unos segundos.'));
+    relayPending.delete(id);
+  }
+  // Quizá la principal ya no existe: esta copia intenta ocupar su lugar.
+  if (!listening) listen();
+}
+
+function connectRelay() {
+  if (listening || relay || relayConnecting) return;
+  relayConnecting = true;
+  const key = crypto.randomBytes(16).toString('base64');
+  const request = http.request({
+    host: '127.0.0.1',
+    port: PORT,
+    headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': key, 'x-noxara-relay': '1' },
+  });
+  request.on('upgrade', (response, socket, head) => {
+    relayConnecting = false;
+    const expected = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
+    if (response.headers['sec-websocket-accept'] !== expected) {
+      socket.destroy();
+      setTimeout(listen, 5000);
+      return;
+    }
+    const connection = new WsConnection(socket, onRelayMessage, onRelayClose, true);
+    relay = connection;
+    if (head && head.length) connection.receive(head);
+    log('Esta copia pasa sus peticiones a la copia principal del conector.');
+  });
+  request.on('response', (response) => {
+    // Responde algo que no es el conector (otro programa usa el puerto).
+    relayConnecting = false;
+    response.resume();
+    log(`El puerto ${PORT} lo usa otro programa. Cambia el puerto en el conector y en Noxara.`);
+    setTimeout(listen, 5000);
+  });
+  request.on('error', () => {
+    relayConnecting = false;
+    setTimeout(listen, 2000);
+  });
+  request.end();
+}
+
 let listening = false;
+let busyWarned = false;
 function listen() {
-  httpServer.listen(PORT, '127.0.0.1');
+  if (listening) return;
+  try {
+    httpServer.listen(PORT, '127.0.0.1');
+  } catch {
+    // Ya estaba intentando: el evento «error» o «listening» decide.
+  }
 }
 httpServer.on('listening', () => {
   listening = true;
+  busyWarned = false;
+  if (relay) relay.close(1000);
   log(`Esperando a Noxara en ws://127.0.0.1:${PORT}`);
 });
 httpServer.on('error', (error) => {
   if (error && error.code === 'EADDRINUSE') {
-    log(`El puerto ${PORT} está ocupado (¿otra app de IA ya abrió el conector?). Reintento en 5 s.`);
-    setTimeout(listen, 5000);
+    if (!busyWarned) log(`El puerto ${PORT} ya lo usa otra copia del conector: esta le pasará sus peticiones.`);
+    busyWarned = true;
+    connectRelay();
     return;
   }
   log('Error del servidor local:', error && error.message);
 });
 listen();
+setInterval(() => relay && relay.ping(), 25000).unref();
 setInterval(() => app && app.ping(), 25000).unref();
 
 // ---------------------------------------------------------------------------
