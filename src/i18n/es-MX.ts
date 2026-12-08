@@ -29,6 +29,8 @@ const errors: Record<ErrorCode, string> = {
   'asset-damaged': 'Esta imagen está dañada y no se pudo leer.',
   'export-failed': 'No se pudo crear la imagen. Cierra otras pestañas e inténtalo de nuevo.',
   'export-cancelled': 'Exportación cancelada. No se descargó nada.',
+  'backup-invalid': 'Ese archivo no es una copia de seguridad de Noxara, o está dañado.',
+  'backup-newer': 'Esa copia se hizo con una versión más nueva de Noxara. Actualiza Noxara y vuelve a intentarlo.',
   'photo-failed': 'No se pudo procesar la foto. Cierra otras pestañas e inténtalo de nuevo.',
   'font-too-large': 'Esta fuente pesa demasiado. El máximo es de 20 MB.',
   'font-unsupported': 'Este archivo no es una fuente compatible. Usa TTF, OTF, WOFF o WOFF2.',

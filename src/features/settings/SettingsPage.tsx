@@ -14,6 +14,7 @@ import { BrandLogo } from '../themes/BrandLogo';
 import { ThemeOptions } from '../themes/ThemeOptions';
 import { AccountSection } from '../../account/AccountSection';
 import { AiBridgeSection } from './AiBridgeSection';
+import { BackupSection } from './BackupSection';
 import { AiModelsSection } from './AiModelsSection';
 import { HelpSection } from './HelpSection';
 import { StorageSection } from './StorageSection';
@@ -74,6 +75,8 @@ export function SettingsPage() {
         </section>
 
         <StorageSection />
+
+        <BackupSection />
 
         <AiModelsSection />
 
