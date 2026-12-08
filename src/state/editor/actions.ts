@@ -41,6 +41,7 @@ import {
 } from '../../core/document/operations';
 import { flipObject, type FlipAxis } from '../../core/document/flip';
 import { groupObjects } from '../../core/document/groups';
+import { catalogFont } from '../../fonts/catalog';
 import type { PagePosition } from '../../core/document/position';
 import { findObject, isLockedInTree, parentOf } from '../../core/document/tree';
 import { rotatePoint } from '../../core/document/bounds';
@@ -731,6 +732,10 @@ export async function setTextFont(id: string, fontFamily: string): Promise<void>
   const model = findObject(currentPage(useEditor.getState())?.objects ?? [], id);
   if (model?.type !== 'text') return;
   await getEngine()?.prepareFonts([{ ...model, fontFamily }]);
+  // Versión 1.2.2: las «Más fuentes» se descargan; sin internet se avisa y se usa igual (se verá al volver la conexión).
+  if (catalogFont(fontFamily)?.remote && typeof document !== 'undefined' && !document.fonts.check(`16px "${fontFamily}"`)) {
+    toastErrorText('No se pudo descargar esa fuente. Revisa tu conexión a internet e inténtalo otra vez.');
+  }
   patchText(id, { fontFamily });
 }
 

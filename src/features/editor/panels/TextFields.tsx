@@ -99,7 +99,17 @@ function FontPicker({ object, disabled }: { object: TextObject; disabled: boolea
         )}
         {CATEGORIES.map((category) => (
           <optgroup key={category} label={t.editor.inspector.fontCategories[category]}>
-            {FONT_CATALOG.filter((font) => font.category === category).map((font) => (
+            {FONT_CATALOG.filter((font) => font.category === category && !font.remote).map((font) => (
+              <option key={font.family} value={font.family}>
+                {font.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+        {/* Versión 1.2.2: más de 100 fuentes libres que se descargan al usarlas. */}
+        {CATEGORIES.map((category) => (
+          <optgroup key={`mas-${category}`} label={`Más fuentes · ${t.editor.inspector.fontCategories[category]} (se descargan)`}>
+            {FONT_CATALOG.filter((font) => font.category === category && font.remote).map((font) => (
               <option key={font.family} value={font.family}>
                 {font.label}
               </option>
