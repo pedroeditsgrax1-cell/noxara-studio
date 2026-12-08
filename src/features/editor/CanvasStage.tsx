@@ -10,7 +10,7 @@ import { useMediaQuery } from '../../ui/hooks';
 import { SafeZoneOverlay } from './SafeZoneOverlay';
 import { FloatingBar } from './FloatingBar';
 import { DrawOverlay } from './DrawOverlay';
-import { commitPatches, objectAt, releaseHiddenSelection, removeTextObject, setSelection } from '../../state/editor/actions';
+import { commitPatches, insertImage, objectAt, releaseHiddenSelection, removeTextObject, setSelection } from '../../state/editor/actions';
 import { t } from '../../i18n/es-MX';
 import { topLevelIdOf } from '../../core/document/tree';
 import { closeContextMenu, openContextMenu } from '../../state/editor/context-menu';
@@ -23,8 +23,8 @@ import { getTheme } from '../../theme/themes';
 import { cn } from '../../ui/cn';
 import { PreviewOverlay } from '../timeline/PreviewOverlay';
 import { GuidesOverlay } from './GuidesOverlay';
-import { placeFiles } from './importing';
-import { DROP_BLOCKED_MESSAGE, dragHasImage, readDrop, resolveDrop, type DroppedData } from './dropped-images';
+import { placeFiles, placePhotoAt } from './importing';
+import { ASSET_DRAG_TYPE, DROP_BLOCKED_MESSAGE, dragHasImage, readDrop, resolveDrop, type DroppedData } from './dropped-images';
 import { toastErrorText } from '../../state/toasts';
 import { Ruler } from './Ruler';
 
@@ -89,7 +89,14 @@ export function openMenuAt(host: HTMLElement, clientX: number, clientY: number):
 }
 
 function hasFiles(event: DragEvent): boolean {
-  return dragHasImage([...event.dataTransfer.types]);
+  return dragHasImage([...event.dataTransfer.types]) || event.dataTransfer.types.includes(ASSET_DRAG_TYPE);
+}
+
+/** Una foto arrastrada desde la Biblioteca: llena el marco o la figura que esté debajo (versión 1.2.2). */
+async function placeLibraryAsset(id: string, point?: { x: number; y: number }): Promise<void> {
+  const asset = await getAsset(id);
+  if (!asset) return;
+  if (!point || !placePhotoAt(asset, point)) insertImage(asset, point);
 }
 
 /** Archivos o imágenes arrastradas desde otra página (versión 1.2.2). */
@@ -157,7 +164,9 @@ export function CanvasStage() {
     const rect = hostRef.current?.getBoundingClientRect();
     const { zoom, panX, panY } = useViewport.getState();
     const point = rect ? { x: (event.clientX - rect.left - panX) / zoom, y: (event.clientY - rect.top - panY) / zoom } : undefined;
-    void placeDropped(readDrop(event.dataTransfer), point);
+    const assetId = event.dataTransfer.getData(ASSET_DRAG_TYPE);
+    if (assetId) void placeLibraryAsset(assetId, point);
+    else void placeDropped(readDrop(event.dataTransfer), point);
   };
 
   useEffect(() => {

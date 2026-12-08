@@ -50,6 +50,9 @@ export function urlsFromUriList(text: string): string[] {
  * Lee lo arrastrado en el mismo momento del evento (después ya no se puede). Prefiere los
  * archivos; si no hay, las imágenes del HTML; si no, las direcciones sueltas.
  */
+/** Arrastrar una foto de la Biblioteca al lienzo (versión 1.2.2). */
+export const ASSET_DRAG_TYPE = 'application/x-noxara-asset';
+
 export function readDrop(transfer: DataTransfer): DroppedData {
   const files = [...transfer.files];
   if (files.length > 0) return { files, urls: [] };

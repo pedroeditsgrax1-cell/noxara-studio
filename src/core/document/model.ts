@@ -356,6 +356,8 @@ export interface VectorObject extends BaseObject {
 export const FRAME_SHAPES = [
   'circle',
   'rounded',
+  // Versión 1.2.2: un cuadrado o rectángulo con esquinas rectas (al soltar una foto en un rectángulo).
+  'square',
   'squircle',
   'arch',
   'hexagon',

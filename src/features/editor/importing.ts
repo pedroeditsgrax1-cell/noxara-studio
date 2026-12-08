@@ -5,7 +5,9 @@ import { NoxaraError } from '../../core/errors';
 import { fitName } from '../../core/names';
 import { sanitizeSvg, type SvgResult } from '../../core/svg/sanitize';
 import { t } from '../../i18n/es-MX';
-import { frameAt, insertImage, insertVector, setObjectImage } from '../../state/editor/actions';
+import { insertImage, insertVector, photoTargetAt, putPhotoInto } from '../../state/editor/actions';
+import { assetRef } from '../../core/document/model';
+import { useEditor } from '../../state/editor/store';
 import { toastError, toastErrorText, toastSuccess } from '../../state/toasts';
 import type { AssetRecord } from '../../storage/types';
 import { importFiles } from '../library/actions';
@@ -41,6 +43,17 @@ export async function insertEditableAsset(asset: AssetRecord): Promise<void> {
   if (!insertSanitized(await asset.blob.text(), asset.name)) toastErrorText(t.errors['svg-unusable']);
 }
 
+/**
+ * Una foto soltada sobre un marco lo llena; sobre un círculo, cuadrado, estrella o hexágono, lo
+ * vuelve marco con la foto (versión 1.2.2). Una figura casi del tamaño de la página no cuenta.
+ */
+export function placePhotoAt(asset: AssetRecord, point: { x: number; y: number }): boolean {
+  if (!isImageMime(asset.type)) return false;
+  const doc = useEditor.getState().doc;
+  const target = photoTargetAt(point, doc ? { maxArea: doc.width * doc.height * 0.6 } : {});
+  return target ? putPhotoInto(target.id, assetRef(asset.id)) : false;
+}
+
 /** Inserta archivos en un punto de la página. Una imagen soltada sobre un marco lo llena. */
 export async function placeFiles(files: readonly File[], at?: { x: number; y: number }): Promise<void> {
   const assets = await importFiles(files);
@@ -54,8 +67,6 @@ export async function placeFiles(files: readonly File[], at?: { x: number; y: nu
   images.forEach((asset, index) => {
     const offset = index * OFFSET_BETWEEN_FILES;
     const point = at ? { x: at.x + offset, y: at.y + offset } : undefined;
-    const frame = point && index === 0 ? frameAt(point) : null;
-    if (frame) setObjectImage(frame.id, asset);
-    else insertImage(asset, point);
+    if (!point || index > 0 || !placePhotoAt(asset, point)) insertImage(asset, point);
   });
 }

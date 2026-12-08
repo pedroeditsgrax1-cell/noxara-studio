@@ -84,6 +84,7 @@ export function ellipsePath(cx: number, cy: number, rx: number, ry: number): str
 const FRAME_PATHS: Record<FrameShape, string> = {
   circle: ellipsePath(50, 50, 50, 50),
   rounded: roundedRectPath(0, 0, 100, 100, 14),
+  square: 'M0 0H100V100H0Z',
   squircle: 'M50 0C86 0 100 14 100 50S86 100 50 100 0 86 0 50 14 0 50 0Z',
   arch: 'M0 100V50a50 50 0 0 1 100 0V100Z',
   hexagon: 'M25 0H75L100 50 75 100H25L0 50Z',

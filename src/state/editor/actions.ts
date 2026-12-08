@@ -43,7 +43,8 @@ import { flipObject, type FlipAxis } from '../../core/document/flip';
 import { groupObjects } from '../../core/document/groups';
 import { catalogFont } from '../../fonts/catalog';
 import type { PagePosition } from '../../core/document/position';
-import { findObject, isLockedInTree, parentOf } from '../../core/document/tree';
+import { findObject, isLockedInTree, parentOf, replaceObject } from '../../core/document/tree';
+import { frameShapeFor, shapeToFrame } from '../../core/document/photo-target';
 import { rotatePoint } from '../../core/document/bounds';
 import { checkPixelSize } from '../../core/document/units';
 import { editForReplacement } from '../../core/photo/replace';
@@ -373,6 +374,41 @@ export function frameAt(point: { x: number; y: number }): FrameObject | null {
   const top = [...objects].reverse().find((object) => object.visible && containsPoint(object, point));
   return top?.type === 'frame' && !top.locked ? top : null;
 }
+
+/**
+ * Versión 1.2.2: dónde cae una foto soltada en un punto. Un marco, o una figura que puede volverse
+ * marco (círculo, cuadrado, estrella, hexágono). `maxArea` evita que una figura grande del fondo
+ * se trague la foto al moverla por encima.
+ */
+export function photoTargetAt(point: { x: number; y: number }, options: { ignore?: string; maxArea?: number } = {}): DocumentObject | null {
+  const objects = currentPage(useEditor.getState())?.objects ?? [];
+  const top = [...objects].reverse().find((object) => object.id !== options.ignore && object.visible && containsPoint(object, point));
+  if (!top || top.locked) return null;
+  if (top.type === 'frame') return top;
+  if (!frameShapeFor(top)) return null;
+  if (options.maxArea !== undefined && top.width * top.height > options.maxArea) return null;
+  return top;
+}
+
+/** Pone la foto en el marco o convierte la figura en marco con la foto. `remove` quita otro objeto (la foto movida) en el mismo paso. */
+export function putPhotoInto(targetId: string, src: string, remove?: string): boolean {
+  const page = currentPage(useEditor.getState());
+  const target = page ? findObject(page.objects, targetId) : null;
+  if (!page || !target) return false;
+  let next: DocumentObject | null = null;
+  if (target.type === 'frame') next = { ...target, src, edit: editForReplacement(target.edit), fit: 'cover' };
+  else next = shapeToFrame(target, src);
+  if (!next) return false;
+  const filled = next;
+  changePage(
+    (current) => {
+      const replaced = { ...current, objects: replaceObject(current.objects, targetId, () => filled) };
+      return remove ? removeObjects(replaced, [remove]) : replaced;
+    },
+    { selection: [targetId] },
+  );
+  return true;
+}
 // ---- Selección ----
 
 export function setSelection(ids: string[]): void {
@@ -679,11 +715,25 @@ export function toggleTextList(id: string, kind: ListKind): void {
   patchText(id, { text: renumber(toggleList(model.text, kind)) });
 }
 
+function dropPhotoOnTarget(page: Page, entry: ObjectPatch): boolean {
+  const keys = Object.keys(entry.patch);
+  if (keys.length === 0 || keys.some((field) => field !== 'x' && field !== 'y')) return false;
+  const model = page.objects.find((object) => object.id === entry.id);
+  if (model?.type !== 'image' || model.locked) return false;
+  const moved = { ...model, ...(entry.patch as Partial<ImageObject>) };
+  const center = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 };
+  // Una figura bastante más grande que la foto (un fondo, una tarjeta) no se la traga.
+  const target = photoTargetAt(center, { ignore: model.id, maxArea: model.width * model.height * 1.5 });
+  return target ? putPhotoInto(target.id, model.src, model.id) : false;
+}
+
 /** Parches que llegan del lienzo al terminar un gesto. No cierran la edición de texto. */
 export function commitPatches(patches: ObjectPatch[], key: StepKey | null): void {
   const state = useEditor.getState();
   const page = currentPage(state);
   if (!state.doc || !page) return;
+  // Versión 1.2.2: una foto movida encima de un marco o de una figura (círculo, cuadrado…) entra en ella.
+  if (patches.length === 1 && dropPhotoOnTarget(page, patches[0] as ObjectPatch)) return;
   const fitted = page.objects.length > 0 ? withFitting(page, patches) : patches;
   if (getEngine()?.isEditingText()) {
     const ids = patches.filter((entry) => (findObject(page.objects, entry.id) as TextObject | undefined)?.fitHeight).map((entry) => entry.id);

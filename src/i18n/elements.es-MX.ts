@@ -265,6 +265,7 @@ const STICKERS: Texts = {
 const FRAMES: Texts = {
   circle: ['Marco circular', 'foto redondo'],
   rounded: ['Marco redondeado', 'foto esquinas'],
+  square: ['Marco cuadrado', 'foto rectangulo recto'],
   squircle: ['Marco suave', 'foto cuadrado redondeado'],
   arch: ['Marco de arco', 'foto ventana'],
   hexagon: ['Marco hexagonal', 'foto'],
