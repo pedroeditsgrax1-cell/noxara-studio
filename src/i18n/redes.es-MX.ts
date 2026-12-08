@@ -16,6 +16,7 @@ export const TEMPLATE_CATEGORIES = [
   'presentacion',
   'impresos',
   'negocio',
+  'roblox',
 ] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 
@@ -33,6 +34,7 @@ export const redes = {
     presentacion: 'Presentación',
     impresos: 'Impresos',
     negocio: 'Para vender (cartas, stickers, pines)',
+    roblox: 'Roblox (iconos, ropa e interfaz)',
   } satisfies Record<TemplateCategory, string>,
   categoryFilter: 'Filtrar por categoría',
   templateCount: (count: number) => `${count} ${plural(count, 'plantilla', 'plantillas')}`,

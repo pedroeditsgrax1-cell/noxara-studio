@@ -22,6 +22,7 @@ import {
   squareSticker,
   tradingCard,
 } from './designs-negocio';
+import { robloxBadge, robloxGamePass, robloxIcon, robloxPants, robloxShirt, robloxThumbnail, robloxTShirt, robloxUiKit } from './designs-roblox';
 import { dailyQuote, productLaunch, seasonOffer, weeklyPoll } from './designs-social';
 import {
   postProduct,
@@ -127,6 +128,15 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('etiqueta-precio', 'negocio', 'etiqueta precio producto tienda lote', priceTag),
   entry('volante-media-carta', 'negocio', 'volante flyer publicidad media carta', smallFlyer),
   entry('sobre-cartas', 'negocio', 'sobre bolsita cartas booster sorpresa', cardPack),
+  // Versión 1.2.2, etapa 3: Roblox.
+  entry('roblox-icono', 'roblox', 'roblox icono juego icon 512', robloxIcon),
+  entry('roblox-miniatura', 'roblox', 'roblox miniatura thumbnail juego 1920', robloxThumbnail),
+  entry('roblox-insignia', 'roblox', 'roblox insignia badge logro círculo', robloxBadge),
+  entry('roblox-pase', 'roblox', 'roblox pase game pass vip círculo', robloxGamePass),
+  entry('roblox-playera', 'roblox', 'roblox playera t-shirt camiseta', robloxTShirt),
+  entry('roblox-camisa', 'roblox', 'roblox camisa shirt ropa clásica plantilla 585', robloxShirt),
+  entry('roblox-pantalon', 'roblox', 'roblox pantalón pants ropa clásica plantilla 585', robloxPants),
+  entry('roblox-interfaz', 'roblox', 'roblox interfaz ui botones barra vida inventario moneda kit', robloxUiKit),
 ];
 
 const thumbnails = new Map<string, string>();

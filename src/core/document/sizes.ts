@@ -6,7 +6,7 @@ export interface SizePreset {
   id: string;
   kind: DesignKind;
   /** Grupo con el que se muestra en la pantalla de crear. */
-  group: 'social' | 'video' | 'slides' | 'print' | 'paper';
+  group: 'social' | 'video' | 'slides' | 'print' | 'paper' | 'roblox';
   value: { width: number; height: number; unit: Unit };
   dpi: number;
 }
@@ -37,6 +37,12 @@ export const SIZE_PRESETS: readonly SizePreset[] = [
   { id: 'doc-b5', kind: 'document', group: 'paper', value: { width: 176, height: 250, unit: 'mm' }, dpi: DPI_PRINT },
   { id: 'photo-4x6', kind: 'document', group: 'paper', value: { width: 4, height: 6, unit: 'in' }, dpi: DPI_PRINT },
   { id: 'photo-5x7', kind: 'document', group: 'paper', value: { width: 5, height: 7, unit: 'in' }, dpi: DPI_PRINT },
+  // Versión 1.2.2, etapa 3: formatos de Roblox (tamaños que pide Roblox al subir cada cosa).
+  { id: 'roblox-icon', kind: 'square', group: 'roblox', value: { width: 512, height: 512, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'roblox-thumbnail', kind: 'thumbnail', group: 'roblox', value: { width: 1920, height: 1080, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'roblox-badge', kind: 'square', group: 'roblox', value: { width: 512, height: 512, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'roblox-shirt', kind: 'custom', group: 'roblox', value: { width: 585, height: 559, unit: 'px' }, dpi: DPI_SCREEN },
+  { id: 'roblox-tshirt', kind: 'square', group: 'roblox', value: { width: 512, height: 512, unit: 'px' }, dpi: DPI_SCREEN },
   { id: 'photo-8x10', kind: 'document', group: 'paper', value: { width: 8, height: 10, unit: 'in' }, dpi: DPI_PRINT },
 ];
 

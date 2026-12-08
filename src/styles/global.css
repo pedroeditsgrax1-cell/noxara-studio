@@ -2560,6 +2560,26 @@ html[data-reduce-motion='true'] .loading-mark {
     border-radius: 0.25rem;
   }
 
+  /* Guía de la ropa clásica de Roblox (versión 1.2.2): cada cara de la hoja. Nunca se exporta. */
+  .roblox-region {
+    position: absolute;
+    border: 1.5px dashed var(--color-highlight);
+    outline: 1px dashed var(--color-ground);
+  }
+
+  .roblox-region-tag {
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    padding: 0 0.2rem;
+    font-size: 0.5625rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    border-radius: 0.2rem;
+  }
+
   .safe-band {
     position: absolute;
     background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 30%, transparent) 0 6px, transparent 6px 12px);

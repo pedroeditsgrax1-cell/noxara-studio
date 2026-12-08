@@ -49,6 +49,17 @@ Además: 5 temas «más oscuros que el negro» (Abismo, Eclipse, Medianoche, Obs
 - [x] 23. Mockups para redes: chapa, carta, sticker, teléfono, cartel (menú ⋯; `src/core/mockups/compose.ts`).
 - [x] 24. Listas (viñetas/números) y «Ajustar la letra a la caja» (`fitHeight`, `src/core/document/text-lists.ts`).
 
+### Etapa 3: «Todavía no las necesitamos» (25–36, del PDF «Plan de mejoras» del 7 dic 2026)
+Orden: 31, 32, 33, 25, 34, 35, 30 (inglés al final). Fuera por ahora: 26 (PDF se deja como está), 27 (nube: servidor de paga), 28 (IA de imágenes local: no hay modelo libre ligero), 29 (quitar fondo de videos: al final si da tiempo), 36 (firma: costo anual).
+- [x] 31. Roblox: formatos listos (icono 512×512, miniatura 1920×1080, insignias y pases con zona circular).
+- [x] 32. Roblox: ropa clásica (camisa y pantalón 585×559 con guías).
+- [x] 33. Roblox: kit de interfaz (botones, marcos, barras de vida, inventario; PNG transparente).
+  - Hecho: grupo de tamaños «Roblox» al crear (`sizes.ts`), categoría de plantillas «roblox» (`designs-roblox.ts`: icono, miniatura, insignia, pase, playera, camisa, pantalón, kit de 9 piezas), guía de caras de la ropa en el editor (`core/roblox/clothing.ts`, `RobloxClothingOverlay.tsx`).
+- [ ] 25. Tablas y gráficas.
+- [ ] 34. Roblox: hoja de sprites (animación → cuadrícula).
+- [ ] 35. Roblox: videos promocionales (TikTok / YouTube).
+- [ ] 30. Noxara en inglés.
+
 ### Pedidos de la persona después de probar (8 dic 2026)
 - [x] Plantilla de pin sin efecto de profundidad. Luego: TODAS las plantillas «Para vender» quedan sin textos, solo un marco `{{imagen}}` a tamaño real (carta 63×88 frente/reverso, sticker redondo y cuadrado 5 cm, pin 58 mm en papel de 70 mm, llavero 35×55, etiqueta 50×30, volante media carta, sobre 70×95).
 - [x] Fotos que entran solas en marcos y figuras (círculo→marco circular, rectángulo→cuadrado/redondeado, estrella de 5, hexágono): al soltar archivos, al arrastrar desde la Biblioteca, al moverlas encima (si la figura no es mucho más grande que la foto) y al elegirlas con el marco seleccionado. `src/core/document/photo-target.ts`, `putPhotoInto` en actions.ts. Nueva forma de marco `square`.

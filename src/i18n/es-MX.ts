@@ -186,6 +186,7 @@ export const t = {
     groupSlides: 'Presentaciones',
     groupPrint: 'Impresión y documentos',
     groupPaper: 'Hojas para tu impresora',
+    groupRoblox: 'Roblox',
     customTitle: 'Tamaño personalizado',
     name: 'Nombre (opcional)',
     namePlaceholder: 'Diseño sin título',
@@ -238,6 +239,11 @@ export const t = {
     'photo-4x6': 'Foto 4 × 6 (10 × 15 cm)',
     'photo-5x7': 'Foto 5 × 7 (13 × 18 cm)',
     'photo-8x10': 'Foto 8 × 10 (20 × 25 cm)',
+    'roblox-icon': 'Icono del juego (512 × 512)',
+    'roblox-thumbnail': 'Miniatura del juego (1920 × 1080)',
+    'roblox-badge': 'Insignia o pase (512 × 512, se ve en círculo)',
+    'roblox-shirt': 'Camisa o pantalón clásico (585 × 559)',
+    'roblox-tshirt': 'Playera (T-shirt, 512 × 512)',
   } as Record<string, string>,
   projects: {
     title: 'Proyectos',
@@ -605,11 +611,17 @@ export const t = {
       guides: 'Guías',
       grid: 'Cuadrícula',
       snap: 'Ajuste inteligente',
-      safeZones: 'Zonas seguras (redes y pines)',
+      safeZones: 'Zonas seguras (redes, pines y Roblox)',
       toggle: (name: string, active: boolean) => `${active ? 'Ocultar' : 'Mostrar'}: ${name}`,
     },
     safeZones: {
       tag: 'Zona segura',
+    },
+    // Caras de la ropa clásica de Roblox: F frente, B espalda, L izquierda, R derecha, U arriba, D abajo.
+    robloxRegions: {
+      torso: (face: string) => `Torso ${face}`,
+      derecho: (face: string) => `Der. ${face}`,
+      izquierdo: (face: string) => `Izq. ${face}`,
     },
     pinZones: {
       tag: (face: number, safe: number) => `Frente ${face} mm · seguro ${safe} mm`,

@@ -9,6 +9,7 @@ import { NARROW_EDITOR } from '../../storage/settings';
 import { useMediaQuery } from '../../ui/hooks';
 import { SafeZoneOverlay } from './SafeZoneOverlay';
 import { PinZoneOverlay } from './PinZoneOverlay';
+import { RobloxClothingOverlay } from './RobloxClothingOverlay';
 import { FloatingBar } from './FloatingBar';
 import { DrawOverlay } from './DrawOverlay';
 import { adjustFrame, FrameAdjustOverlay } from './FrameAdjustOverlay';
@@ -280,6 +281,7 @@ export function CanvasStage() {
         <PreviewOverlay />
         <SafeZoneOverlay />
         <PinZoneOverlay />
+        <RobloxClothingOverlay />
         <FloatingBar />
         <DrawOverlay />
         <FrameAdjustOverlay />
