@@ -115,7 +115,7 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('hoja-pines-70', 'negocio', 'hoja carta pines botones chapas 58 mm 70 mm imprimir', sheetPins70),
   entry('hoja-photocards', 'negocio', 'hoja carta photocards fotocartas kpop anime 55 85 imprimir', sheetPhotocards),
   entry('hoja-sobresitos', 'negocio', 'hoja carta sobres sobresitos 52 75 imprimir', sheetEnvelopes),
-  entry('hoja-cartas', 'negocio', 'hoja carta cartas coleccionables tcg 63 88 imprimir', sheetCards),
+  entry('hoja-cartas', 'negocio', 'hoja carta 8 cartas coleccionables tcg 63 88 imprimir', sheetCards),
   entry('hoja-stickers', 'negocio', 'hoja carta stickers calcomanías redondos 5 cm imprimir', sheetStickers),
   entry('carta-tcg', 'negocio', 'carta coleccionable tcg juego anime tipo rareza lote reverso', tradingCard),
   entry('sticker-redondo', 'negocio', 'sticker calcomanía etiqueta círculo vinil', roundSticker),

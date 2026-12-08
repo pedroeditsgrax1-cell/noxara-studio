@@ -95,7 +95,7 @@ export default function PrintSheetDialog({ doc }: { doc: NoxaraDocument }) {
   const [custom, setCustom] = useState(false);
   const [widthMm, setWidthMm] = useState(String(Math.min(63, mm(real.width))));
   const [margin, setMargin] = useState('5');
-  const [marginBottom, setMarginBottom] = useState('9');
+  const [marginBottom, setMarginBottom] = useState('16');
   const [gap, setGap] = useState('0');
   const [bleed, setBleed] = useState('0');
   const [marks, setMarks] = useState(true);
@@ -117,7 +117,7 @@ export default function PrintSheetDialog({ doc }: { doc: NoxaraDocument }) {
     copies: Math.round(numberOr(copies, 1, 1, 999)),
     itemWidthMm: custom ? numberOr(widthMm, 63, 5, 1000) : null,
     marginMm: numberOr(margin, 5, 0, 50),
-    marginBottomMm: numberOr(marginBottom, 9, 0, 80),
+    marginBottomMm: numberOr(marginBottom, 16, 0, 80),
     gapMm: numberOr(gap, 0, 0, 50),
     bleedMm: numberOr(bleed, 0, 0, 10),
     marks,

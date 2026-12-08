@@ -96,9 +96,9 @@ describe('margen de abajo (versión 1.2.2)', () => {
 
 describe('medidas reales en carta con las opciones de Noxara (versión 1.2.2)', () => {
   const sheet = { width: mmToPt(215.9), height: mmToPt(279.4) };
-  const per = (w: number, h: number) => layoutSheet({ sheet, item: { width: mmToPt(w), height: mmToPt(h) }, margin: mmToPt(5), marginBottom: mmToPt(9), gap: 0, bleed: 0, marks: true }).perSheet;
+  const per = (w: number, h: number) => layoutSheet({ sheet, item: { width: mmToPt(w), height: mmToPt(h) }, margin: mmToPt(5), marginBottom: mmToPt(16), gap: 0, bleed: 0, marks: true }).perSheet;
   it('cabe lo máximo dejando espacio abajo', () => {
-    expect(per(63, 88)).toBe(9); // cartas coleccionables
+    expect(per(63, 88)).toBe(8); // cartas coleccionables (hoja acostada)
     expect(per(70, 70)).toBe(6); // pines de 58 mm (papel de 70 mm)
     expect(per(50, 50)).toBe(20); // stickers de 5 cm
     expect(per(35, 55)).toBe(21); // llaveros
