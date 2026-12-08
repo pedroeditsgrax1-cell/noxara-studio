@@ -277,6 +277,16 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
             },
           },
           {
+            // Versión 1.2.2: directo a la impresora, sin exportar un PDF antes (Ctrl+P).
+            label: 'Imprimir (Ctrl+P)',
+            icon: <Printer size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              const doc = useEditor.getState().doc;
+              if (doc) void import('../print/direct-print').then(({ printDocument }) => printDocument(doc));
+            },
+          },
+          {
             // Versión 1.2.2: cartas, stickers y etiquetas acomodadas en hojas, con marcas de corte.
             label: 'Imprimir varias por hoja',
             icon: <Printer size={15} aria-hidden />,

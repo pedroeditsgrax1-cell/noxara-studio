@@ -63,6 +63,12 @@ function run(action: ShortcutAction): void {
     case 'select-all':
       selectAll();
       return;
+    case 'print': {
+      engine?.finishTextEditing();
+      const doc = useEditor.getState().doc;
+      if (doc) void import('../print/direct-print').then(({ printDocument }) => printDocument(doc));
+      return;
+    }
     case 'copy-style':
       if (copyStyle()) toastSuccess(t.contextMenu.styleCopied);
       return;

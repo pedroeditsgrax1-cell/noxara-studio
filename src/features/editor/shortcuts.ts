@@ -22,6 +22,7 @@ export type ShortcutAction =
   | { type: 'lock' }
   | { type: 'context-menu' }
   /** Versión 1.2.2: copiar y pegar estilo (Ctrl+Alt+C y Ctrl+Alt+V, como en otros editores). */
+  | { type: 'print' }
   | { type: 'copy-style' }
   | { type: 'paste-style' };
 
@@ -59,6 +60,7 @@ export const SHORTCUT_LABELS = {
   zoom100: 'Ctrl+1',
   addPage: 'Ctrl+Intro',
   menu: 'Mayús+F10',
+  print: 'Ctrl+P',
   copyStyle: 'Ctrl+Alt+C',
   pasteStyle: 'Ctrl+Alt+V',
 } as const;
@@ -96,6 +98,8 @@ function commandShortcut(key: string, shift: boolean): ShortcutAction | null {
       return shift ? null : { type: 'add-page' };
     case 'a':
       return shift ? null : { type: 'select-all' };
+    case 'p':
+      return shift ? null : { type: 'print' };
     case 'l':
       return shift ? { type: 'lock' } : null;
     default:

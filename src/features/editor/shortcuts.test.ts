@@ -105,3 +105,9 @@ describe('copiar y pegar estilo (versión 1.2.2)', () => {
     expect(key('c', { ctrl: true })).toEqual({ type: 'copy' });
   });
 });
+
+describe('imprimir directo (versión 1.2.2)', () => {
+  it('Ctrl+P abre la impresión de Noxara', () => {
+    expect(key('p', { ctrl: true })).toEqual({ type: 'print' });
+  });
+});
