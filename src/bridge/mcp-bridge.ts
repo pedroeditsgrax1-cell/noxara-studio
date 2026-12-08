@@ -28,6 +28,8 @@ import { currentPage, useEditor } from '../state/editor/store';
 import { announceChange } from '../state/sync';
 import { errorMessage, toastSuccess } from '../state/toasts';
 import { NoxaraError } from '../core/errors';
+import { encodeQr, QrTooLongError } from '../core/qr/encode';
+import { QR_DEFAULT_LOOK, qrParts, type QrEyeStyle, type QrModuleStyle } from '../core/qr/vector';
 import { bridgeEnabled, bridgePort, useBridge } from './bridge-state';
 import {
   BridgeError,
@@ -321,6 +323,32 @@ const methods: Record<string, (params: Params) => Promise<unknown>> = {
       return { doc: made.doc, pageId: page.id, selection: made.ids };
     });
     return { ids, donde: where(result.live), proyecto: result.meta.id };
+  },
+
+  /** Versión 1.2.2: un código QR propio como dibujo vectorial (se imprime nítido). */
+  async crear_qr(params) {
+    const content = String(params.contenido ?? '').trim();
+    if (!content) throw new BridgeError('Falta «contenido»: el enlace o texto del código.');
+    const modules = (['square', 'dots', 'rounded'] as const).includes(params.puntos as QrModuleStyle) ? (params.puntos as QrModuleStyle) : 'square';
+    const eyes = (['square', 'rounded', 'circle'] as const).includes(params.esquinas as QrEyeStyle) ? (params.esquinas as QrEyeStyle) : 'square';
+    let vector;
+    try {
+      vector = qrParts(encodeQr(content, 'M'), {
+        modules,
+        eyes,
+        color: typeof params.color === 'string' ? params.color : QR_DEFAULT_LOOK.color,
+        ...(typeof params.color_esquinas === 'string' ? { eyeColor: params.color_esquinas } : {}),
+        background: params.fondo === null ? null : typeof params.fondo === 'string' ? params.fondo : QR_DEFAULT_LOOK.background,
+        margin: 4,
+      });
+    } catch (error) {
+      if (error instanceof QrTooLongError) throw new BridgeError('Es demasiado texto para un código QR (usa un enlace más corto).');
+      throw error;
+    }
+    const size = params.tamano === undefined ? 400 : Number(params.tamano);
+    if (!Number.isFinite(size) || size < 40) throw new BridgeError('«tamano» debe ser de 40 px o más.');
+    const spec = { type: 'vector', name: String(params.nombre ?? 'Código QR'), x: Number(params.x ?? 0), y: Number(params.y ?? 0), width: size, height: size, ...vector };
+    return methods.agregar_objetos!({ proyecto: params.proyecto, pagina: params.pagina, objetos: [spec] });
   },
 
   async editar_objeto(params) {

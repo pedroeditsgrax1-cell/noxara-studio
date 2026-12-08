@@ -521,6 +521,9 @@ IMÁGENES: noxara_listar_imagenes da los ids de las imágenes que la persona tie
 (puedes buscar por nombre). noxara_importar_imagen sube a la Biblioteca una imagen de la computadora
 (ruta completa) y devuelve su id. No inventes ids.
 
+CÓDIGOS QR: noxara_crear_qr pone un QR vectorial con un enlace o texto (redes, WhatsApp, WiFi).
+Usa color oscuro sobre fondo claro y al menos 2 cm de lado si se va a imprimir.
+
 EXPORTAR: noxara_exportar_imagen (PNG/JPG/WebP), noxara_exportar_pdf (para imprimir, 300 ppp) y
 noxara_exportar_video (MP4) guardan los archivos en Descargas (o en «carpeta») y dicen la ruta.
 
@@ -834,6 +837,30 @@ const TOOLS = [
       },
     },
     run: forward('agregar_musica', 180000),
+  },
+  {
+    name: 'noxara_crear_qr',
+    title: 'Crear código QR',
+    description: 'Pone un código QR propio (dibujo vectorial, nítido al imprimir) con un enlace o texto: redes sociales, WhatsApp (https://wa.me/52...), WiFi (WIFI:T:WPA;S:red;P:clave;;), etc.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        pagina: pageProp,
+        contenido: { type: 'string', description: 'Enlace o texto que guarda el código.' },
+        x: { type: 'number', description: 'Esquina izquierda en px.' },
+        y: { type: 'number', description: 'Esquina superior en px.' },
+        tamano: { type: 'number', minimum: 40, description: 'Lado en px (por omisión 400). Para imprimir, al menos 2 cm.' },
+        color: { type: 'string', description: 'Color de los puntos (#RRGGBB). Oscuro sobre fondo claro.' },
+        color_esquinas: { type: 'string', description: 'Color de los tres cuadros de las esquinas.' },
+        fondo: { type: ['string', 'null'], description: 'Color del fondo, o null para transparente.' },
+        puntos: { type: 'string', enum: ['square', 'dots', 'rounded'] },
+        esquinas: { type: 'string', enum: ['square', 'rounded', 'circle'] },
+        nombre: { type: 'string' },
+      },
+      required: ['contenido'],
+    },
+    run: forward('crear_qr', 60000),
   },
   {
     name: 'noxara_agregar_audio',
