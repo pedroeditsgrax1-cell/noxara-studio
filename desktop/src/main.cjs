@@ -55,16 +55,54 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+// Versión 1.2.2: archivos .noxara abiertos con doble clic, en espera de que la web los pida.
+const MAX_OPEN_BYTES = 2 * 1024 * 1024 * 1024;
+const openQueue = [];
+
+function noxaraArgs(argv) {
+  return argv.slice(1).filter((arg) => typeof arg === 'string' && arg.toLowerCase().endsWith('.noxara'));
+}
+
+function queueFiles(files) {
+  const fresh = files.map((file) => path.resolve(file)).filter((file) => !openQueue.includes(file));
+  if (fresh.length === 0) return;
+  openQueue.push(...fresh);
+  const [win] = BrowserWindow.getAllWindows();
+  if (win) win.webContents.send('noxara:archivo-nuevo');
+}
+
+queueFiles(noxaraArgs(process.argv));
+// macOS manda el archivo con este evento (en Windows llega en los argumentos).
+app.on('open-file', (event, file) => {
+  event.preventDefault();
+  queueFiles([file]);
+});
+
+ipcMain.handle('noxara:archivo-abierto', async () => {
+  while (openQueue.length > 0) {
+    const file = openQueue.shift();
+    try {
+      const stat = await fs.promises.stat(file);
+      if (!stat.isFile() || stat.size > MAX_OPEN_BYTES) continue;
+      return { name: path.basename(file), bytes: new Uint8Array(await fs.promises.readFile(file)) };
+    } catch {
+      // Archivo movido o sin permiso: se sigue con el siguiente.
+    }
+  }
+  return null;
+});
+
 // Una sola ventana: si se abre otra vez, se enseña la que ya está.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
     const [win] = BrowserWindow.getAllWindows();
     if (win) {
       if (win.isMinimized()) win.restore();
       win.focus();
     }
+    queueFiles(noxaraArgs(argv));
   });
   app.whenReady().then(start);
   app.on('window-all-closed', () => app.quit());

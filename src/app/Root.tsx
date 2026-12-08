@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AssistantHosts } from '../features/assistant/AssistantButton';
+import { OpenFromDesktop } from '../features/desktop/OpenFromDesktop';
 import { UpdateBanner } from '../features/pwa/InstallApp';
 import { startDataSync } from '../state/data';
 import { DialogHost } from '../ui/DialogHost';
@@ -20,6 +21,7 @@ export function Root() {
       <DialogHost />
       <Tooltips />
       <AssistantHosts />
+      <OpenFromDesktop />
     </>
   );
 }

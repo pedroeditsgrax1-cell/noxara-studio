@@ -35,6 +35,10 @@ declare global {
       iniciarSesionGoogle(clientId: string): Promise<Profile>;
       /** Versión 1.2.2: descarga una imagen arrastrada desde una página web. */
       descargarImagen?(url: string): Promise<{ bytes: Uint8Array; type: string }>;
+      /** Versión 1.2.2: el siguiente .noxara abierto con doble clic (o `null`). */
+      tomarArchivoAbierto?(): Promise<{ name: string; bytes: Uint8Array } | null>;
+      /** Avisa cuando llega otro archivo con la app abierta. Devuelve cómo dejar de escuchar. */
+      alAbrirArchivo?(listener: () => void): () => void;
     };
   }
 }

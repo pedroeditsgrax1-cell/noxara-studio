@@ -27,6 +27,9 @@
     "files": ["src/**", "web/**", "build/icono.ico", "package.json"],
     "asar": true,
     "publish": [{ "provider": "github", "owner": "pedroeditsgrax1-cell", "repo": "noxara-studio" }],
+    "fileAssociations": [
+      { "ext": "noxara", "name": "Proyecto NOXARA", "description": "Proyecto de NOXARA STUDIO", "icon": "icono.ico", "role": "Editor" }
+    ],
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
       "icon": "build/icono.ico",
