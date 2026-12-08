@@ -21,14 +21,16 @@ export function PinZoneOverlay() {
       style={{ left: (cx - radius) * zoom, top: (cy - radius) * zoom, width: radius * 2 * zoom, height: radius * 2 * zoom }}
     />
   );
-  const labelled = zoom * zones[0]!.safeRadius > 40;
+  // Con letrero solo el primero, salvo que haya zoom de sobra: en una hoja llena se enciman.
+  const roomy = zoom * zones[0]!.faceRadius * 2 > 240;
+  const labelled = (index: number) => zoom * zones[0]!.safeRadius > 40 && (roomy || index === 0);
   return (
     <div className="pin-zones" style={{ left: panX, top: panY }} aria-hidden data-zonas-pin="">
-      {zones.map((zone) => (
+      {zones.map((zone, index) => (
         <div key={zone.id}>
           {circle(zone.cx, zone.cy, zone.faceRadius, 'frente')}
           {circle(zone.cx, zone.cy, zone.safeRadius, 'segura')}
-          {labelled && (
+          {labelled(index) && (
             <span className="pin-zone-tag" style={{ left: zone.cx * zoom, top: (zone.cy + zone.safeRadius) * zoom }}>
               {t.editor.pinZones.tag(zone.size.face, zone.size.safe)}
             </span>
