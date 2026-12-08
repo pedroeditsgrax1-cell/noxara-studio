@@ -150,7 +150,7 @@ export function FrameAdjustOverlay() {
         onPointerMove={move}
         onPointerUp={end}
         onPointerCancel={end}
-        onWheel={(event) => apply({ ...framing, zoom: Math.min(MAX_FRAME_ZOOM, Math.max(1, framing.zoom * (event.deltaY < 0 ? 1.08 : 1 / 1.08))) })}
+        onWheel={(event) => apply({ ...framing, zoom: Math.min(MAX_FRAME_ZOOM, Math.max(1, framing.zoom * Math.exp(-event.deltaY * 0.002))) })}
       >
         <div
           className="pointer-events-none absolute"
@@ -165,7 +165,7 @@ export function FrameAdjustOverlay() {
               style={{ left: ghost.x * zoom, top: ghost.y * zoom, width: ghost.width * zoom, height: ghost.height * zoom }}
             />
             {/* El marco: aquí se ve la foto completa, sin transparencia. */}
-            <div className="absolute inset-0 overflow-hidden outline-2 outline-highlight">
+            <div className={`absolute inset-0 overflow-hidden outline-2 outline-highlight ${frame.shape === 'circle' ? 'rounded-full' : ''}`}>
               <img
                 src={photo.url}
                 alt=""

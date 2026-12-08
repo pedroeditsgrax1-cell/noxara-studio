@@ -559,7 +559,8 @@ class CanvasEngine implements EditorEngine {
       if (photoId && page && !isLockedInTree(page.objects, photoId)) this.callbacks.onEditPhoto(photoId);
       return;
     }
-    if (isPhoto(target)) {
+    // Versión 1.2.2: doble clic en un marco: acomodar su foto (lo decide el editor).
+    if (isPhoto(target) || target instanceof FrameBox) {
       const id = nodeId(target);
       if (id) this.callbacks.onEditPhoto(id);
       return;

@@ -181,6 +181,7 @@ export function CanvasStage() {
       onEditPhoto: (id) => {
         const object = currentPage(useEditor.getState())?.objects.find((entry) => entry.id === id);
         if (object?.type === 'frame' && object.src) adjustFrame(id);
+        else if (object?.type === 'frame') useEditor.setState({ imagePicker: { mode: 'replace', id } });
         else enterPhotoMode({ kind: 'object', id });
       },
       onChildEditClosed: () => reselect(engine),
