@@ -8,7 +8,9 @@ export type ModelId =
   | 'swin2sr-x4'
   | 'isnet'
   // Mejora, bloque 7: reconocimiento de voz (Whisper), cinco archivos por calidad.
-  | `whisper-${'base' | 'small'}-${'encoder' | 'decoder' | 'vocab' | 'config' | 'generation'}`;
+  | `whisper-${'base' | 'small'}-${'encoder' | 'decoder' | 'vocab' | 'config' | 'generation'}`
+  // Versión 1.2.2: voz automática en español.
+  | 'piper-es-mx';
 
 export interface ModelInfo {
   id: ModelId;
@@ -70,6 +72,29 @@ export const ISNET_MODEL: ModelInfo = {
   license: 'Apache-2.0',
   inputSide: 1024,
 };
+
+/**
+ * Voz Piper «ald» (español de México, calidad media, 22 050 Hz), versión 1.2.2. Repositorio
+ * rhasspy/piper-voices (MIT); grabaciones del conjunto «Ald» (Unlicense), afinada sobre la voz
+ * española «davefx». Revisada el 2026-12-08.
+ */
+const PIPER_REPO = 'rhasspy/piper-voices';
+const PIPER_REV = '53a69cdc2086f67104aed8f7e1e35706a90b040d';
+const PIPER_PATH = 'es/es_MX/ald/medium/es_MX-ald-medium.onnx';
+
+export const PIPER_ES_MODEL: ModelInfo = {
+  id: 'piper-es-mx',
+  name: 'Voz Piper «ald» (español de México)',
+  fileName: 'es_MX-ald-medium.onnx',
+  url: `https://huggingface.co/${PIPER_REPO}/resolve/${PIPER_REV}/${PIPER_PATH}`,
+  size: 63_201_294,
+  sha256: '019b3803293c93e34a206dd2e53a3889209a514e786fd7144f7b70196c579b63',
+  license: 'MIT (voz) · Unlicense (grabaciones)',
+  inputSide: 0,
+};
+
+/** Ajustes de la voz (su .onnx.json). Si se descarga, su mapa de fonemas sustituye al de la app. */
+export const PIPER_ES_CONFIG_URL = `https://huggingface.co/${PIPER_REPO}/resolve/${PIPER_REV}/${PIPER_PATH}.json`;
 
 export const MODELS: readonly ModelInfo[] = [LAMA_MODEL, SWIN2SR_MODEL, ISNET_MODEL];
 

@@ -836,6 +836,23 @@ const TOOLS = [
     run: forward('agregar_musica', 180000),
   },
   {
+    name: 'noxara_agregar_voz',
+    title: 'Agregar voz (texto a voz)',
+    description: 'Lee un texto en voz alta con una voz en español de México y lo pone en la escena, en el segundo indicado. La voz se crea en la computadora de la persona.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        pagina: pageProp,
+        texto: { type: 'string', description: 'Lo que dice la voz (hasta 5000 caracteres). Escribe los números como se dicen si quieres controlarlos.' },
+        velocidad: { type: 'number', minimum: 0.5, maximum: 2, description: '1 = normal; 0.85 más lenta; 1.15 más rápida.' },
+        inicio: { type: 'number', minimum: 0, description: 'Segundos desde el inicio de la escena.' },
+      },
+      required: ['texto'],
+    },
+    run: forward('agregar_voz', 600000),
+  },
+  {
     name: 'noxara_agregar_audio',
     title: 'Agregar audio de la computadora',
     description: 'Pone un audio (MP3, WAV, OGG o M4A) que está en la computadora, en una escena y un segundo.',

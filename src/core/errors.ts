@@ -68,7 +68,9 @@ export type ErrorCode =
   | 'gif-failed'
   | 'audio-limit'
   | 'backup-invalid'
-  | 'backup-newer';
+  | 'backup-newer'
+  | 'tts-empty'
+  | 'tts-no-voice';
 
 export class NoxaraError extends Error {
   readonly code: ErrorCode;
