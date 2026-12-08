@@ -1,0 +1,483 @@
+// Puente entre NOXARA STUDIO y un servidor MCP local (carpeta `mcp/` del repositorio).
+// Con él, cualquier app de IA compatible con MCP (Claude Desktop, Cursor, VS Code, LM Studio…)
+// puede crear y editar diseños. Solo habla con 127.0.0.1: nada sale del equipo, y solo se
+// activa si la persona lo enciende en Configuración (o abre la app con ?ia=on).
+//
+// Si el proyecto está abierto en el editor, los cambios entran por applyDocument: se ven al
+// momento, se deshacen con Ctrl+Z y se guardan como cualquier edición. Si no, se escriben en la
+// base y Noxara guarda antes una versión cuando corresponde (pestaña Versiones).
+import { paths } from '../app/paths';
+import { APP_VERSION } from '../core/app-info';
+import { cloneDocument, createDocument } from '../core/document/create';
+import { parseDocument } from '../core/document/validate';
+import { UNITS, checkPixelSize, fromPixels, toPixels, type Unit } from '../core/document/units';
+import type { NoxaraDocument } from '../core/document/model';
+import { isDesktopApp } from '../config/links';
+import { renderPageBlob } from '../editor-engine/render-page';
+import { exportProject } from '../project-format/write';
+import { importProjectBytes } from '../project-format/import';
+import { getAsset } from '../storage/assets';
+import { createProject, getDocument, getProject, listProjects, saveDocument } from '../storage/projects';
+import type { ProjectMeta } from '../storage/types';
+import { applyProjectMeta, mutate as mutateData } from '../state/data';
+import { applyDocument, flushNow } from '../state/editor/session';
+import { currentPage, useEditor } from '../state/editor/store';
+import { announceChange } from '../state/sync';
+import { toastSuccess } from '../state/toasts';
+import { bridgeEnabled, bridgePort, useBridge } from './bridge-state';
+import {
+  BridgeError,
+  addObjects,
+  addPage,
+  deleteObjects,
+  deletePage,
+  editObject,
+  readPage,
+  renamePage,
+  reorderObject,
+  resolvePage,
+  setPageBackground,
+  summarize,
+  toBackground,
+  type PageRef,
+} from './doc-ops';
+
+type Params = Record<string, unknown>;
+
+// ---------- utilidades ----------
+
+/** Navega sin recargar: el enrutador escucha popstate y lee la dirección nueva. */
+function navigate(path: string): void {
+  const state = window.history.state as { idx?: number } | null;
+  const idx = (typeof state?.idx === 'number' ? state.idx : 0) + 1;
+  window.history.pushState({ usr: null, key: Math.random().toString(36).slice(2, 10), idx }, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+
+function fromBase64(text: string): Uint8Array {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function describeMeta(meta: ProjectMeta) {
+  return {
+    id: meta.id,
+    nombre: meta.name,
+    paginas: meta.pageCount,
+    anchoPx: meta.width,
+    altoPx: meta.height,
+    unidad: meta.unit,
+    dpi: meta.dpi,
+    medida: `${round(fromPixels(meta.width, meta.unit, meta.dpi))} × ${round(fromPixels(meta.height, meta.unit, meta.dpi))} ${meta.unit}`,
+    actualizado: new Date(meta.updatedAt).toISOString(),
+  };
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** El proyecto abierto en el editor, si lo hay y es editable. */
+function openEditor(): { projectId: string; doc: NoxaraDocument; pageId: string | null; readOnly: boolean } | null {
+  const state = useEditor.getState();
+  if (!state.projectId || !state.doc) return null;
+  return { projectId: state.projectId, doc: state.doc, pageId: state.pageId, readOnly: state.readOnly };
+}
+
+/**
+ * Acepta el id, el nombre exacto (sin distinguir mayúsculas) o nada: sin proyecto se usa el que
+ * está abierto en el editor. Lo que está en la papelera no cuenta.
+ */
+async function resolveProject(ref: unknown): Promise<ProjectMeta> {
+  const all = (await listProjects()).filter((project) => project.trashedAt === null);
+  if (ref === undefined || ref === null || ref === '' || ref === 'actual') {
+    const open = openEditor();
+    const meta = open ? all.find((project) => project.id === open.projectId) : undefined;
+    if (meta) return meta;
+    throw new BridgeError('No hay ningún proyecto abierto en el editor. Indica cuál (id o nombre); noxara_listar_proyectos los muestra.');
+  }
+  const text = String(ref).trim();
+  const byId = all.find((project) => project.id === text);
+  if (byId) return byId;
+  const byName = all.filter((project) => project.name.toLowerCase() === text.toLowerCase());
+  if (byName.length === 1 && byName[0]) return byName[0];
+  if (byName.length > 1) throw new BridgeError(`Hay ${byName.length} proyectos llamados «${text}». Usa su id: ${byName.map((p) => p.id).join(', ')}.`);
+  throw new BridgeError(`No encuentro el proyecto «${text}». Usa noxara_listar_proyectos.`);
+}
+
+/** El documento más reciente: el del editor si está abierto (con lo aún no guardado), si no el de la base. */
+async function readDocument(ref: unknown): Promise<{ meta: ProjectMeta; doc: NoxaraDocument; live: boolean }> {
+  const meta = await resolveProject(ref);
+  const open = openEditor();
+  if (open && open.projectId === meta.id) return { meta, doc: open.doc, live: true };
+  const doc = await getDocument(meta.id);
+  if (!doc) throw new BridgeError('No pude leer el proyecto.');
+  return { meta, doc, live: false };
+}
+
+/** La página a usar: la indicada, o la que se ve en el editor, o la primera. */
+function pageRef(value: unknown, doc: NoxaraDocument, live: boolean): PageRef {
+  if (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) return value;
+  const open = openEditor();
+  if (live && open?.pageId && doc.pages.some((page) => page.id === open.pageId)) return open.pageId;
+  return 1;
+}
+
+interface ChangeResult {
+  doc: NoxaraDocument;
+  /** Página que conviene mostrar en el editor tras el cambio. */
+  pageId?: string;
+  /** Objetos que conviene dejar seleccionados. */
+  selection?: string[];
+}
+
+/** Aplica un cambio en el editor (en vivo, con deshacer) o en la base si el proyecto está cerrado. */
+async function change(ref: unknown, run: (doc: NoxaraDocument, live: boolean) => ChangeResult): Promise<{ meta: ProjectMeta; doc: NoxaraDocument; live: boolean }> {
+  const meta = await resolveProject(ref);
+  const open = openEditor();
+  if (open && open.projectId === meta.id) {
+    if (open.readOnly) throw new BridgeError('El proyecto está en modo de solo lectura en el editor. Resuelve el aviso en Noxara y vuelve a intentarlo.');
+    const result = run(open.doc, true);
+    const keepPage = open.pageId && result.doc.pages.some((page) => page.id === open.pageId) ? open.pageId : result.doc.pages[0]?.id;
+    const pageId = result.pageId ?? keepPage ?? undefined;
+    applyDocument(result.doc, { key: null, ...(pageId ? { pageId } : {}), ...(result.selection ? { selection: result.selection } : {}) });
+    return { meta, doc: result.doc, live: true };
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const [fresh, stored] = await Promise.all([getProject(meta.id), getDocument(meta.id)]);
+    if (!fresh || !stored) throw new BridgeError('No pude leer el proyecto.');
+    const result = run(stored, false);
+    const saved = await saveDocument(result.doc, { baseRevision: fresh.revision ?? 0 });
+    if (saved.status === 'saved') {
+      applyProjectMeta(saved.meta);
+      announceChange();
+      return { meta: saved.meta, doc: result.doc, live: false };
+    }
+  }
+  throw new BridgeError('Otra pestaña está guardando este proyecto. Vuelve a intentarlo en un momento.');
+}
+
+function where(live: boolean): string {
+  return live ? 'editor (en vivo; se deshace con Ctrl+Z)' : 'guardado en la base';
+}
+
+// ---------- métodos que llama el servidor MCP ----------
+
+const methods: Record<string, (params: Params) => Promise<unknown>> = {
+  async estado() {
+    const open = openEditor();
+    const state = useEditor.getState();
+    const page = open ? currentPage(state) : null;
+    return {
+      app: 'NOXARA STUDIO',
+      version: APP_VERSION,
+      escritorio: isDesktopApp(),
+      ruta: window.location.pathname,
+      proyectoAbierto: open
+        ? {
+            id: open.projectId,
+            nombre: open.doc.name,
+            anchoPx: open.doc.width,
+            altoPx: open.doc.height,
+            paginaActual: page ? open.doc.pages.indexOf(page) + 1 : null,
+            paginas: open.doc.pages.length,
+            seleccion: state.selection,
+            soloLectura: open.readOnly,
+          }
+        : null,
+    };
+  },
+
+  async listar_proyectos() {
+    return (await listProjects()).filter((project) => project.trashedAt === null).map(describeMeta);
+  },
+
+  async crear_proyecto(params) {
+    const unit = String(params.unidad ?? 'px') as Unit;
+    if (!UNITS.includes(unit)) throw new BridgeError(`Unidad inválida. Usa ${UNITS.join(', ')}.`);
+    const dpi = Number(params.dpi ?? (unit === 'px' ? 72 : 300));
+    const width = Number(params.ancho);
+    const height = Number(params.alto);
+    if (!(width > 0 && height > 0 && dpi >= 1 && dpi <= 2400)) throw new BridgeError('Ancho, alto y dpi deben ser números positivos.');
+    // El documento guarda su tamaño en píxeles; la unidad solo dice cómo mostrarlo.
+    const widthPx = toPixels(width, unit, dpi);
+    const heightPx = toPixels(height, unit, dpi);
+    const issue = checkPixelSize(widthPx, heightPx);
+    if (issue) throw new BridgeError(`Tamaño no permitido (${issue}): ${widthPx} × ${heightPx} px.`);
+    const name = String(params.nombre ?? 'Diseño con IA').trim().slice(0, 120) || 'Diseño con IA';
+    const doc = createDocument({ name, kind: 'custom', width: widthPx, height: heightPx, unit, dpi }, 'Página 1');
+    const meta = await mutateData(() => createProject(doc));
+    if (params.abrir !== false) navigate(paths.project(meta.id));
+    return describeMeta(meta);
+  },
+
+  async resumen(params) {
+    const { doc, live } = await readDocument(params.proyecto);
+    return { ...summarize(doc), fuente: live ? 'editor' : 'base' };
+  },
+
+  async leer_pagina(params) {
+    const { doc, live } = await readDocument(params.proyecto);
+    return readPage(doc, pageRef(params.pagina, doc, live), params.completo === true);
+  },
+
+  async ver_pagina(params) {
+    const { doc, live } = await readDocument(params.proyecto);
+    const page = resolvePage(doc, pageRef(params.pagina, doc, live));
+    const side = Math.min(2000, Math.max(256, Number(params.lado ?? 1200) || 1200));
+    const scale = Math.min(1, side / Math.max(doc.width, doc.height));
+    const blob = await renderPageBlob(doc, page, async (id) => (await getAsset(id))?.blob, { scale, type: 'image/jpeg', quality: 0.86 });
+    return {
+      mime: 'image/jpeg',
+      base64: toBase64(new Uint8Array(await blob.arrayBuffer())),
+      pagina: doc.pages.indexOf(page) + 1,
+      anchoPx: Math.round(doc.width * scale),
+      altoPx: Math.round(doc.height * scale),
+      escala: round(scale),
+    };
+  },
+
+  async agregar_objetos(params) {
+    let ids: string[] = [];
+    const result = await change(params.proyecto, (doc, live) => {
+      const page = resolvePage(doc, pageRef(params.pagina, doc, live));
+      const made = addObjects(doc, page.id, params.objetos);
+      ids = made.ids;
+      return { doc: made.doc, pageId: page.id, selection: made.ids };
+    });
+    return { ids, donde: where(result.live), proyecto: result.meta.id };
+  },
+
+  async editar_objeto(params) {
+    const result = await change(params.proyecto, (doc) => ({ doc: editObject(doc, String(params.objeto ?? ''), params.cambios) }));
+    return { ok: true, donde: where(result.live) };
+  },
+
+  async eliminar_objetos(params) {
+    let removed = 0;
+    const result = await change(params.proyecto, (doc) => {
+      const made = deleteObjects(doc, params.objetos);
+      removed = made.removed;
+      return { doc: made.doc, selection: [] };
+    });
+    return { eliminados: removed, donde: where(result.live) };
+  },
+
+  async ordenar_objeto(params) {
+    const result = await change(params.proyecto, (doc) => ({ doc: reorderObject(doc, String(params.objeto ?? ''), String(params.mover ?? '')) }));
+    return { ok: true, donde: where(result.live) };
+  },
+
+  async agregar_pagina(params) {
+    let number = 0;
+    let pageId = '';
+    const result = await change(params.proyecto, (doc) => {
+      const duplicate = params.duplicar as PageRef | undefined;
+      const made = addPage(doc, {
+        ...(typeof params.nombre === 'string' ? { name: params.nombre } : {}),
+        ...(params.fondo !== undefined ? { background: toBackground(params.fondo) } : {}),
+        ...(duplicate !== undefined && duplicate !== '' ? { duplicateOf: duplicate } : {}),
+      });
+      number = made.number;
+      pageId = made.pageId;
+      return { doc: made.doc, pageId: made.pageId, selection: [] };
+    });
+    return { pagina: number, id: pageId, donde: where(result.live) };
+  },
+
+  async eliminar_pagina(params) {
+    const result = await change(params.proyecto, (doc, live) => ({ doc: deletePage(doc, pageRef(params.pagina, doc, live)), selection: [] }));
+    return { paginas: result.doc.pages.length, donde: where(result.live) };
+  },
+
+  async cambiar_pagina(params) {
+    const result = await change(params.proyecto, (doc, live) => {
+      const page = resolvePage(doc, pageRef(params.pagina, doc, live));
+      let next = doc;
+      const background = toBackground(params.fondo);
+      if (background) next = setPageBackground(next, page.id, background);
+      if (typeof params.nombre === 'string') next = renamePage(next, page.id, params.nombre);
+      if (next === doc) throw new BridgeError('Indica «fondo», «nombre» o ambos.');
+      return { doc: next, pageId: page.id };
+    });
+    return { ok: true, donde: where(result.live) };
+  },
+
+  async abrir_proyecto(params) {
+    const meta = await resolveProject(params.proyecto);
+    navigate(paths.project(meta.id));
+    return describeMeta(meta);
+  },
+
+  async exportar_proyecto(params) {
+    const meta = await resolveProject(params.proyecto);
+    if (openEditor()?.projectId === meta.id) await flushNow();
+    const out = await exportProject(meta.id);
+    return {
+      nombreArchivo: out.fileName,
+      base64: toBase64(new Uint8Array(await out.blob.arrayBuffer())),
+      fuentesOmitidas: out.omittedFonts,
+    };
+  },
+
+  async importar_archivo(params) {
+    const bytes = fromBase64(String(params.base64 ?? ''));
+    const name = String(params.nombre ?? '').toLowerCase();
+    let meta: ProjectMeta;
+    if (name.endsWith('.json')) {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        throw new BridgeError('El archivo .json no es JSON válido.');
+      }
+      const doc = cloneDocument(parseDocument(raw));
+      meta = await mutateData(() => createProject(doc));
+    } else {
+      meta = await mutateData(() => importProjectBytes(bytes));
+    }
+    if (params.abrir !== false) navigate(paths.project(meta.id));
+    return describeMeta(meta);
+  },
+};
+
+// ---------- conexión ----------
+
+let socket: WebSocket | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let retryDelay = 2000;
+let announcedClient: string | null = null;
+let listening = false;
+
+function setStatus(status: 'waiting' | 'connected' | 'replaced' | 'off', client: string | null = null): void {
+  useBridge.setState({ status, client });
+}
+
+function scheduleRetry(): void {
+  if (retryTimer || !bridgeEnabled()) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    connect();
+  }, retryDelay);
+  retryDelay = Math.min(retryDelay * 1.6, 30000);
+}
+
+function connect(): void {
+  if (!bridgeEnabled() || socket) return;
+  let ws: WebSocket;
+  try {
+    ws = new WebSocket(`ws://127.0.0.1:${bridgePort()}`);
+  } catch {
+    scheduleRetry();
+    return;
+  }
+  socket = ws;
+  let replaced = false;
+  if (useBridge.getState().status !== 'connected') setStatus('waiting');
+
+  ws.onopen = () => {
+    retryDelay = 2000;
+    setStatus('connected', useBridge.getState().client);
+    ws.send(JSON.stringify({ hello: { app: 'noxara', version: APP_VERSION, escritorio: isDesktopApp() } }));
+  };
+
+  ws.onmessage = async (event) => {
+    let id: number | undefined;
+    try {
+      const message = JSON.parse(String(event.data)) as {
+        id?: number;
+        method?: string;
+        params?: Params;
+        hello?: { cliente?: string | null };
+        bye?: string;
+      };
+      if (message.bye) {
+        replaced = true;
+        return;
+      }
+      if (message.hello) {
+        const client = message.hello.cliente ?? null;
+        setStatus('connected', client);
+        if (client && client !== announcedClient) {
+          announcedClient = client;
+          toastSuccess(`IA conectada: ${client}`);
+        }
+        return;
+      }
+      id = message.id;
+      const run = message.method ? methods[message.method] : undefined;
+      if (!run) throw new BridgeError(`Método desconocido: ${message.method ?? '(vacío)'}. Actualiza Noxara o el conector.`);
+      const result = await run(message.params ?? {});
+      ws.send(JSON.stringify({ id, result: result ?? null }));
+    } catch (error) {
+      if (id !== undefined && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ id, error: error instanceof Error ? error.message : String(error) }));
+      }
+    }
+  };
+
+  ws.onclose = () => {
+    if (socket === ws) socket = null;
+    if (!bridgeEnabled()) {
+      setStatus('off');
+      return;
+    }
+    if (replaced) {
+      // Otra pestaña tomó la conexión: esta vuelve a intentarlo cuando la persona la use.
+      setStatus('replaced');
+      return;
+    }
+    setStatus('waiting');
+    scheduleRetry();
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+/** La pestaña que la persona está usando recupera la conexión si otra se la quitó. */
+function takeOverOnFocus(): void {
+  if (useBridge.getState().status === 'replaced' && document.visibilityState === 'visible') {
+    retryDelay = 2000;
+    connect();
+  }
+}
+
+/** Arranca el puente si está encendido. Se llama al iniciar la app y al encenderlo en Configuración. */
+export function startMcpBridge(): void {
+  if (!listening) {
+    listening = true;
+    window.addEventListener('focus', takeOverOnFocus);
+    document.addEventListener('visibilitychange', takeOverOnFocus);
+  }
+  if (!bridgeEnabled()) {
+    setStatus('off');
+    return;
+  }
+  retryDelay = 2000;
+  connect();
+}
+
+/** Apaga el puente en esta pestaña (la preferencia se guarda aparte). */
+export function stopMcpBridge(): void {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  const ws = socket;
+  socket = null;
+  ws?.close();
+  announcedClient = null;
+  setStatus('off');
+}
+
+/** Reconecta, por ejemplo después de cambiar el puerto o para que esta pestaña tome la conexión. */
+export function reconnectMcpBridge(): void {
+  stopMcpBridge();
+  startMcpBridge();
+}

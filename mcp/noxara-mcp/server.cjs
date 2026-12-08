@@ -1,0 +1,685 @@
+#!/usr/bin/env node
+// Servidor MCP de NOXARA STUDIO: conecta cualquier app de IA compatible con MCP (Claude Desktop,
+// Cursor, VS Code, LM Studio, Claude Code…) con Noxara abierta en el navegador o en la app de
+// escritorio. Sin dependencias: solo Node 18 o más nuevo (Claude Desktop ya trae el suyo).
+//
+//   App de IA ⇄ (stdio, JSON-RPC)  ⇄ este servidor ⇄ (WebSocket en 127.0.0.1) ⇄ Noxara
+//
+// Seguridad: solo escucha en 127.0.0.1 (nada de fuera del equipo puede entrar) y solo acepta
+// conexiones cuyo origen sea Noxara. Por stdout solo viaja el protocolo; los avisos van a stderr.
+'use strict';
+
+const http = require('node:http');
+const crypto = require('node:crypto');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+
+const VERSION = '1.0.0';
+const PORT = Number(process.env.NOXARA_PORT) || 8765;
+const APP_URL = 'https://noxara-studio.vercel.app';
+const KNOWN_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
+const MAX_MESSAGE = 400 * 1024 * 1024;
+const MAX_TEXT = 80000;
+
+const log = (...args) => console.error('[noxara-mcp]', ...args);
+process.on('uncaughtException', (error) => log('Error inesperado:', error && error.stack ? error.stack : error));
+process.on('unhandledRejection', (error) => log('Promesa rechazada:', error));
+
+// ---------------------------------------------------------------------------
+// Orígenes permitidos: la web publicada, la app de escritorio (app://) y el modo desarrollo.
+// ---------------------------------------------------------------------------
+const EXTRA_ORIGINS = new Set(
+  String(process.env.NOXARA_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter(Boolean),
+);
+
+function originAllowed(origin) {
+  const value = String(origin || '').replace(/\/+$/, '');
+  if (!value) return false;
+  if (value === APP_URL || EXTRA_ORIGINS.has(value)) return true;
+  if (value.startsWith('app://')) return true;
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(value);
+}
+
+// ---------------------------------------------------------------------------
+// WebSocket mínimo (RFC 6455) sobre node:http, solo lo que este puente necesita.
+// ---------------------------------------------------------------------------
+const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+
+class WsConnection {
+  constructor(socket, onMessage, onClose) {
+    this.socket = socket;
+    this.onMessage = onMessage;
+    this.onClose = onClose;
+    this.chunks = [];
+    this.size = 0;
+    this.fragments = [];
+    this.fragmentSize = 0;
+    this.alive = true;
+    this.closed = false;
+    socket.setNoDelay(true);
+    socket.on('data', (chunk) => this.receive(chunk));
+    socket.on('close', () => this.finish());
+    socket.on('error', () => this.finish());
+  }
+
+  take(bytes) {
+    const all = this.chunks.length === 1 ? this.chunks[0] : Buffer.concat(this.chunks, this.size);
+    const head = all.subarray(0, bytes);
+    const rest = all.subarray(bytes);
+    this.chunks = rest.length ? [rest] : [];
+    this.size = rest.length;
+    return head;
+  }
+
+  peek(bytes) {
+    if (this.chunks.length > 1 && this.chunks[0].length < bytes) {
+      const all = Buffer.concat(this.chunks, this.size);
+      this.chunks = [all];
+    }
+    return this.chunks[0].subarray(0, bytes);
+  }
+
+  receive(chunk) {
+    this.chunks.push(chunk);
+    this.size += chunk.length;
+    while (!this.closed && this.size >= 2) {
+      const first = this.peek(Math.min(this.size, 14));
+      const fin = (first[0] & 0x80) !== 0;
+      const opcode = first[0] & 0x0f;
+      const masked = (first[1] & 0x80) !== 0;
+      let length = first[1] & 0x7f;
+      let offset = 2;
+      if (length === 126) {
+        if (first.length < 4) return;
+        length = first.readUInt16BE(2);
+        offset = 4;
+      } else if (length === 127) {
+        if (first.length < 10) return;
+        const big = first.readBigUInt64BE(2);
+        if (big > BigInt(MAX_MESSAGE)) return this.close(1009);
+        length = Number(big);
+        offset = 10;
+      }
+      if (!masked) return this.close(1002);
+      if (first.length < offset + 4) return;
+      if (this.size < offset + 4 + length) return;
+      const frame = this.take(offset + 4 + length);
+      const mask = frame.subarray(offset, offset + 4);
+      const payload = Buffer.from(frame.subarray(offset + 4));
+      for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
+      this.handleFrame(fin, opcode, payload);
+    }
+  }
+
+  handleFrame(fin, opcode, payload) {
+    if (opcode === 0x8) return this.close(1000);
+    if (opcode === 0x9) return this.writeFrame(0xa, payload);
+    if (opcode === 0xa) {
+      this.alive = true;
+      return;
+    }
+    if (opcode !== 0x0 && opcode !== 0x1 && opcode !== 0x2) return this.close(1002);
+    this.fragments.push(payload);
+    this.fragmentSize += payload.length;
+    if (this.fragmentSize > MAX_MESSAGE) return this.close(1009);
+    if (!fin) return;
+    const text = Buffer.concat(this.fragments, this.fragmentSize).toString('utf8');
+    this.fragments = [];
+    this.fragmentSize = 0;
+    this.alive = true;
+    this.onMessage(text);
+  }
+
+  writeFrame(opcode, payload) {
+    if (this.closed) return;
+    const length = payload.length;
+    let header;
+    if (length < 126) {
+      header = Buffer.from([0x80 | opcode, length]);
+    } else if (length < 65536) {
+      header = Buffer.alloc(4);
+      header[0] = 0x80 | opcode;
+      header[1] = 126;
+      header.writeUInt16BE(length, 2);
+    } else {
+      header = Buffer.alloc(10);
+      header[0] = 0x80 | opcode;
+      header[1] = 127;
+      header.writeBigUInt64BE(BigInt(length), 2);
+    }
+    this.socket.write(header);
+    if (length) this.socket.write(payload);
+  }
+
+  send(value) {
+    this.writeFrame(0x1, Buffer.from(JSON.stringify(value), 'utf8'));
+  }
+
+  ping() {
+    if (!this.alive) return this.finish();
+    this.alive = false;
+    this.writeFrame(0x9, Buffer.alloc(0));
+  }
+
+  close(code = 1000) {
+    if (this.closed) return;
+    const payload = Buffer.alloc(2);
+    payload.writeUInt16BE(code, 0);
+    this.writeFrame(0x8, payload);
+    this.socket.end();
+    this.finish();
+  }
+
+  finish() {
+    if (this.closed) return;
+    this.closed = true;
+    this.socket.destroy();
+    this.onClose(this);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Conexión con Noxara
+// ---------------------------------------------------------------------------
+let app = null;
+let appInfo = null;
+let clientInfo = null;
+let sequence = 0;
+const pending = new Map();
+
+const PRETTY_CLIENTS = {
+  'claude-ai': 'Claude',
+  'claude-code': 'Claude Code',
+  'cursor-vscode': 'Cursor',
+  'visual studio code': 'VS Code',
+  lmstudio: 'LM Studio',
+  'lm-studio': 'LM Studio',
+  'windsurf-client': 'Windsurf',
+};
+
+function clientName() {
+  if (!clientInfo) return null;
+  const raw = String(clientInfo.title || clientInfo.name || '').trim();
+  return PRETTY_CLIENTS[raw.toLowerCase()] || raw || null;
+}
+
+function greetApp() {
+  if (app) app.send({ hello: { cliente: clientName(), servidor: VERSION } });
+}
+
+function onAppMessage(connection, text) {
+  let message;
+  try {
+    message = JSON.parse(text);
+  } catch {
+    return;
+  }
+  if (message.hello) {
+    appInfo = message.hello;
+    log(`Noxara ${appInfo.version || ''} conectada${appInfo.escritorio ? ' (app de escritorio)' : ''}.`);
+    return;
+  }
+  const waiting = pending.get(message.id);
+  if (!waiting) return;
+  pending.delete(message.id);
+  clearTimeout(waiting.timer);
+  if (message.error) waiting.reject(new Error(message.error));
+  else waiting.resolve(message.result);
+}
+
+function onAppClose(connection) {
+  if (app !== connection) return;
+  app = null;
+  appInfo = null;
+  for (const [id, waiting] of pending) {
+    clearTimeout(waiting.timer);
+    waiting.reject(new Error('Noxara se desconectó antes de responder.'));
+    pending.delete(id);
+  }
+  log('Noxara se desconectó.');
+}
+
+function callApp(method, params = {}, timeoutMs = 45000) {
+  return new Promise((resolve, reject) => {
+    if (!app) {
+      reject(
+        new Error(
+          'Noxara no está conectada. Pide a la persona que abra Noxara (web o app de escritorio), entre a ' +
+            'Configuración → «Conexión con IA (MCP)», encienda «Permitir que una app de IA use Noxara» y deje la ventana abierta.',
+        ),
+      );
+      return;
+    }
+    const id = ++sequence;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('Noxara tardó demasiado en responder.'));
+    }, timeoutMs);
+    pending.set(id, { resolve, reject, timer });
+    app.send({ id, method, params });
+  });
+}
+
+const httpServer = http.createServer((request, response) => {
+  response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  response.end(JSON.stringify({ servidor: 'noxara-mcp', version: VERSION, noxaraConectada: Boolean(app), app: clientName() }));
+});
+
+httpServer.on('upgrade', (request, socket) => {
+  const key = request.headers['sec-websocket-key'];
+  if (!key || String(request.headers.upgrade || '').toLowerCase() !== 'websocket') {
+    socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+    return;
+  }
+  if (!originAllowed(request.headers.origin)) {
+    log('Conexión rechazada desde', request.headers.origin || '(sin origen)', '— si es tu Noxara, agrégala en «Direcciones extra» del conector.');
+    socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    return;
+  }
+  const accept = crypto.createHash('sha1').update(String(key) + WS_GUID).digest('base64');
+  socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  const connection = new WsConnection(
+    socket,
+    (text) => onAppMessage(connection, text),
+    (closed) => onAppClose(closed),
+  );
+  if (app) {
+    // Una sola Noxara a la vez: la ventana nueva toma la conexión y la anterior se entera.
+    app.send({ bye: 'reemplazada' });
+    app.close(1000);
+  }
+  app = connection;
+  greetApp();
+});
+
+let listening = false;
+function listen() {
+  httpServer.listen(PORT, '127.0.0.1');
+}
+httpServer.on('listening', () => {
+  listening = true;
+  log(`Esperando a Noxara en ws://127.0.0.1:${PORT}`);
+});
+httpServer.on('error', (error) => {
+  if (error && error.code === 'EADDRINUSE') {
+    log(`El puerto ${PORT} está ocupado (¿otra app de IA ya abrió el conector?). Reintento en 5 s.`);
+    setTimeout(listen, 5000);
+    return;
+  }
+  log('Error del servidor local:', error && error.message);
+});
+listen();
+setInterval(() => app && app.ping(), 25000).unref();
+
+// ---------------------------------------------------------------------------
+// Herramientas
+// ---------------------------------------------------------------------------
+const GUIDE = `GUÍA DE NOXARA STUDIO
+
+MEDIDAS: x, y, width y height van en PÍXELES del documento, con el origen arriba a la izquierda.
+Un diseño en mm a 300 ppp mide px = mm × 300 / 25.4 (1 mm ≈ 11.81 px). noxara_crear_proyecto y
+noxara_resumen dicen el tamaño en píxeles. fontSize también va en píxeles: puntos × dpi / 72.
+COLORES: #RGB, #RRGGBB o #RRGGBBAA (con transparencia).
+
+PROYECTO Y PÁGINA: si no indicas «proyecto», se usa el que está abierto en el editor; si no indicas
+«pagina», la que se está viendo. Las páginas se cuentan desde 1. Con el proyecto abierto, cada cambio
+se ve al momento y la persona puede deshacerlo con Ctrl+Z.
+
+OBJETOS (solo escribe lo que quieras distinto; lo demás se completa):
+Todos: { type, x, y, width, height, name?, rotation? (grados), opacity? (0-1), locked?, visible?,
+         shadow?: { color, blur, offsetX, offsetY } | null }
+- rect: fill, stroke|null, strokeWidth, gradient|null {angle, from, to}, cornerRadius
+- ellipse: fill, stroke, strokeWidth, gradient
+- polygon: lo de ellipse + sides (3 o más)
+- star: lo de ellipse + points, innerRatio (0.1 a 0.95)
+- line: stroke, strokeWidth, dash ("solid"|"dashed"|"dotted"), startCap/endCap ("none"|"arrow"|"triangle"|"circle").
+  Es horizontal y centrada en su caja; se orienta con rotation.
+- text: text, fontFamily, fontSize, fontWeight (100-900), italic, underline, color, align ("left"|"center"|"right"),
+  lineHeight, letterSpacing, stroke|null, strokeWidth, gradient|null, curve (-100 a 100),
+  box?: {color, padding, radius} (caja detrás de cada línea). El texto se ajusta al width de su caja.
+- vector: viewWidth, viewHeight, parts: [{ d (ruta SVG: M L H V C S Q T A Z), fill|null, stroke|null,
+  strokeWidth, opacity, linecap ("butt"|"round"|"square"), linejoin ("miter"|"round"|"bevel"),
+  fillRule ("nonzero"|"evenodd"), transform: [a,b,c,d,e,f] | null }]  → iconos y siluetas
+- frame: hueco para foto con forma: shape ("circle"|"rounded"|"squircle"|"arch"|"hexagon"|"diamond"|"heart"|"star"|"blob"|"ticket"), fill
+- group: children: [objetos], con x/y RELATIVOS a la caja del grupo
+Las fotos se ponen desde la Biblioteca de Noxara; por aquí no se pueden crear imágenes.
+
+Ejemplo: {"type":"text","x":80,"y":60,"width":900,"height":120,"text":"GOJO","fontFamily":"Oswald Variable","fontSize":96,"fontWeight":700,"color":"#FFFFFF"}
+
+FUENTES INCLUIDAS: Inter Variable, Sora Variable, Montserrat Variable, Nunito Variable, Space Grotesk
+Variable, Oswald Variable, Bebas Neue, Anton, Abril Fatface, Playfair Display Variable, Lora Variable,
+Pacifico, Lobster, Dancing Script Variable, Caveat Variable, JetBrains Mono Variable.
+
+FONDO DE PÁGINA: "#FFFFFF", {type:"solid", color} o {type:"linear", angle, from, to} (angle 90 = de arriba abajo).
+
+FLUJO: noxara_estado → noxara_crear_proyecto (o usar el abierto) → noxara_agregar_objetos (hasta 200
+por llamada) → noxara_ver_pagina para MIRAR el resultado y corregir → repetir. Para repetir un diseño,
+noxara_agregar_pagina con «duplicar». Los ids que devuelve agregar_objetos sirven para editar, ordenar o eliminar.`;
+
+const projectProp = { type: 'string', description: 'Id o nombre del proyecto. Si se omite, el que está abierto en el editor.' };
+const pageProp = { anyOf: [{ type: 'integer' }, { type: 'string' }], description: 'Número de página (desde 1), id o nombre. Si se omite, la que se ve en el editor.' };
+const backgroundProp = { anyOf: [{ type: 'string' }, { type: 'object' }], description: 'Color "#RRGGBB" o {type:"linear", angle, from, to}.' };
+
+function textResult(value) {
+  let text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  if (text.length > MAX_TEXT) text = `${text.slice(0, MAX_TEXT)}\n… (recortado: pide menos datos, por ejemplo leer_pagina sin «completo»)`;
+  return { content: [{ type: 'text', text }] };
+}
+
+const forward = (method, timeout) => async (args) => textResult(await callApp(method, args, timeout));
+
+async function uniquePath(folder, fileName) {
+  const parsed = path.parse(path.basename(fileName));
+  let candidate = path.join(folder, parsed.base);
+  for (let n = 2; n < 1000; n++) {
+    try {
+      await fs.access(candidate);
+      candidate = path.join(folder, `${parsed.name} (${n})${parsed.ext}`);
+    } catch {
+      return candidate;
+    }
+  }
+  return candidate;
+}
+
+const TOOLS = [
+  {
+    name: 'noxara_guia',
+    title: 'Guía de Noxara',
+    description: 'Explica cómo describir páginas y objetos (medidas, tipos, fuentes, fondos). Léela antes de crear diseños.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true },
+    run: async () => textResult(GUIDE),
+  },
+  {
+    name: 'noxara_estado',
+    title: 'Estado de Noxara',
+    description: 'Comprueba si Noxara está conectada y qué proyecto, página y selección tiene abiertos.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true },
+    run: forward('estado'),
+  },
+  {
+    name: 'noxara_listar_proyectos',
+    title: 'Listar proyectos',
+    description: 'Lista los proyectos guardados en Noxara (nombre, id, tamaño, páginas).',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true },
+    run: forward('listar_proyectos'),
+  },
+  {
+    name: 'noxara_crear_proyecto',
+    title: 'Crear proyecto',
+    description: 'Crea un diseño vacío del tamaño indicado y lo abre en el editor. Devuelve su tamaño en píxeles.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        nombre: { type: 'string' },
+        ancho: { type: 'number', exclusiveMinimum: 0 },
+        alto: { type: 'number', exclusiveMinimum: 0 },
+        unidad: { type: 'string', enum: ['px', 'mm', 'cm', 'in'], description: 'Por omisión px.' },
+        dpi: { type: 'number', description: 'Por omisión 72 en px y 300 en mm, cm o in.' },
+        abrir: { type: 'boolean', description: 'Abrirlo en el editor (por omisión sí).' },
+      },
+      required: ['nombre', 'ancho', 'alto'],
+    },
+    run: forward('crear_proyecto'),
+  },
+  {
+    name: 'noxara_resumen',
+    title: 'Resumen del proyecto',
+    description: 'Tamaño en píxeles, páginas y fondos de un proyecto.',
+    inputSchema: { type: 'object', properties: { proyecto: projectProp } },
+    annotations: { readOnlyHint: true },
+    run: forward('resumen'),
+  },
+  {
+    name: 'noxara_leer_pagina',
+    title: 'Leer página',
+    description: 'Objetos de una página: ids, tipos, posiciones y textos. Con completo=true devuelve todas sus propiedades.',
+    inputSchema: { type: 'object', properties: { proyecto: projectProp, pagina: pageProp, completo: { type: 'boolean' } } },
+    annotations: { readOnlyHint: true },
+    run: forward('leer_pagina'),
+  },
+  {
+    name: 'noxara_ver_pagina',
+    title: 'Ver página',
+    description: 'Dibuja una página y la devuelve como imagen para revisar cómo se ve.',
+    inputSchema: {
+      type: 'object',
+      properties: { proyecto: projectProp, pagina: pageProp, lado: { type: 'integer', minimum: 256, maximum: 2000, description: 'Lado mayor en píxeles (por omisión 1200).' } },
+    },
+    annotations: { readOnlyHint: true },
+    run: async (args) => {
+      const result = await callApp('ver_pagina', args, 120000);
+      return {
+        content: [
+          { type: 'image', data: result.base64, mimeType: result.mime || 'image/jpeg' },
+          { type: 'text', text: `Página ${result.pagina}, vista a ${result.anchoPx} × ${result.altoPx} px (escala ${result.escala}).` },
+        ],
+      };
+    },
+  },
+  {
+    name: 'noxara_agregar_objetos',
+    title: 'Agregar objetos',
+    description: 'Agrega textos, formas, líneas, dibujos vectoriales, marcos o grupos a una página (hasta 200). Ver noxara_guia.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        pagina: pageProp,
+        objetos: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'object' } },
+      },
+      required: ['objetos'],
+    },
+    run: forward('agregar_objetos', 90000),
+  },
+  {
+    name: 'noxara_editar_objeto',
+    title: 'Editar objeto',
+    description: 'Cambia propiedades de un objeto por su id (posición, colores, texto, fuente…).',
+    inputSchema: {
+      type: 'object',
+      properties: { proyecto: projectProp, objeto: { type: 'string', description: 'Id del objeto' }, cambios: { type: 'object' } },
+      required: ['objeto', 'cambios'],
+    },
+    run: forward('editar_objeto', 90000),
+  },
+  {
+    name: 'noxara_eliminar_objetos',
+    title: 'Eliminar objetos',
+    description: 'Elimina objetos por id.',
+    inputSchema: {
+      type: 'object',
+      properties: { proyecto: projectProp, objetos: { type: 'array', minItems: 1, items: { type: 'string' } } },
+      required: ['objetos'],
+    },
+    annotations: { destructiveHint: true },
+    run: forward('eliminar_objetos', 90000),
+  },
+  {
+    name: 'noxara_ordenar_objeto',
+    title: 'Ordenar capa',
+    description: 'Mueve un objeto al frente, atrás, una capa arriba o una abajo.',
+    inputSchema: {
+      type: 'object',
+      properties: { proyecto: projectProp, objeto: { type: 'string' }, mover: { type: 'string', enum: ['frente', 'atras', 'subir', 'bajar'] } },
+      required: ['objeto', 'mover'],
+    },
+    run: forward('ordenar_objeto', 90000),
+  },
+  {
+    name: 'noxara_agregar_pagina',
+    title: 'Agregar página',
+    description: 'Agrega una página vacía al final, o una copia de otra con «duplicar».',
+    inputSchema: {
+      type: 'object',
+      properties: { proyecto: projectProp, nombre: { type: 'string' }, fondo: backgroundProp, duplicar: pageProp },
+    },
+    run: forward('agregar_pagina', 90000),
+  },
+  {
+    name: 'noxara_cambiar_pagina',
+    title: 'Cambiar página',
+    description: 'Cambia el fondo o el nombre de una página.',
+    inputSchema: { type: 'object', properties: { proyecto: projectProp, pagina: pageProp, fondo: backgroundProp, nombre: { type: 'string' } } },
+    run: forward('cambiar_pagina', 90000),
+  },
+  {
+    name: 'noxara_eliminar_pagina',
+    title: 'Eliminar página',
+    description: 'Elimina una página (un proyecto conserva al menos una).',
+    inputSchema: { type: 'object', properties: { proyecto: projectProp, pagina: pageProp }, required: ['pagina'] },
+    annotations: { destructiveHint: true },
+    run: forward('eliminar_pagina', 90000),
+  },
+  {
+    name: 'noxara_abrir_proyecto',
+    title: 'Abrir proyecto',
+    description: 'Abre un proyecto en el editor de Noxara.',
+    inputSchema: { type: 'object', properties: { proyecto: projectProp }, required: ['proyecto'] },
+    run: forward('abrir_proyecto'),
+  },
+  {
+    name: 'noxara_exportar_proyecto',
+    title: 'Exportar proyecto',
+    description: 'Guarda el proyecto como archivo .noxara en una carpeta de la computadora (por omisión, Descargas).',
+    inputSchema: { type: 'object', properties: { proyecto: projectProp, carpeta: { type: 'string', description: 'Ruta completa de la carpeta.' } } },
+    run: async (args) => {
+      const result = await callApp('exportar_proyecto', { proyecto: args.proyecto }, 180000);
+      const folder = args.carpeta ? path.resolve(String(args.carpeta)) : path.join(os.homedir(), 'Downloads');
+      await fs.mkdir(folder, { recursive: true });
+      const target = await uniquePath(folder, result.nombreArchivo || 'proyecto.noxara');
+      await fs.writeFile(target, Buffer.from(String(result.base64), 'base64'));
+      return textResult({ guardado: target, fuentesOmitidas: result.fuentesOmitidas || [] });
+    },
+  },
+  {
+    name: 'noxara_importar_archivo',
+    title: 'Importar archivo',
+    description: 'Abre en Noxara un archivo .noxara (o un documento .json) que esté en la computadora.',
+    inputSchema: {
+      type: 'object',
+      properties: { ruta: { type: 'string', description: 'Ruta completa del archivo.' }, abrir: { type: 'boolean' } },
+      required: ['ruta'],
+    },
+    run: async (args) => {
+      const file = path.resolve(String(args.ruta || ''));
+      const extension = path.extname(file).toLowerCase();
+      if (extension !== '.noxara' && extension !== '.json') throw new Error('Solo se pueden importar archivos .noxara o .json.');
+      const stat = await fs.stat(file).catch(() => null);
+      if (!stat || !stat.isFile()) throw new Error(`No encuentro el archivo ${file}.`);
+      if (stat.size > 300 * 1024 * 1024) throw new Error('El archivo es demasiado grande (máximo 300 MB).');
+      const bytes = await fs.readFile(file);
+      return textResult(await callApp('importar_archivo', { base64: bytes.toString('base64'), nombre: path.basename(file), abrir: args.abrir }, 180000));
+    },
+  },
+];
+
+const TOOL_BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
+
+const INSTRUCTIONS =
+  'Herramientas para crear y editar diseños en NOXARA STUDIO. Lee noxara_guia antes del primer diseño, ' +
+  'trabaja en píxeles y usa noxara_ver_pagina para revisar el resultado. Sin «proyecto», se usa el abierto en el editor.';
+
+// ---------------------------------------------------------------------------
+// MCP por stdio (JSON-RPC 2.0, un mensaje por línea)
+// ---------------------------------------------------------------------------
+function send(message) {
+  process.stdout.write(`${JSON.stringify(message)}\n`);
+}
+
+function reply(id, result) {
+  send({ jsonrpc: '2.0', id, result });
+}
+
+function replyError(id, code, message) {
+  send({ jsonrpc: '2.0', id, error: { code, message } });
+}
+
+async function handle(message) {
+  if (!message || typeof message !== 'object' || Array.isArray(message)) return;
+  const { id, method, params } = message;
+  if (typeof method !== 'string') return; // respuesta del cliente: no se espera ninguna
+  const isRequest = id !== undefined && id !== null;
+  if (!isRequest) return; // notificaciones: initialized, cancelled…
+
+  switch (method) {
+    case 'initialize': {
+      clientInfo = (params && params.clientInfo) || null;
+      const requested = params && params.protocolVersion;
+      const protocolVersion = KNOWN_PROTOCOLS.includes(requested) ? requested : KNOWN_PROTOCOLS[KNOWN_PROTOCOLS.length - 1];
+      log(`Conectado con ${clientName() || 'una app de IA'} (protocolo ${protocolVersion}).`);
+      greetApp();
+      return reply(id, {
+        protocolVersion,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: 'noxara', title: 'NOXARA STUDIO', version: VERSION },
+        instructions: INSTRUCTIONS,
+      });
+    }
+    case 'ping':
+      return reply(id, {});
+    case 'tools/list':
+      return reply(id, {
+        tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({
+          name,
+          title,
+          description,
+          inputSchema,
+          annotations: { title, ...(annotations || {}) },
+        })),
+      });
+    case 'tools/call': {
+      const tool = TOOL_BY_NAME.get(params && params.name);
+      if (!tool) return replyError(id, -32602, `Herramienta desconocida: ${params && params.name}`);
+      try {
+        return reply(id, await tool.run((params && params.arguments) || {}));
+      } catch (error) {
+        return reply(id, { content: [{ type: 'text', text: error && error.message ? error.message : String(error) }], isError: true });
+      }
+    }
+    case 'resources/list':
+      return reply(id, { resources: [] });
+    case 'resources/templates/list':
+      return reply(id, { resourceTemplates: [] });
+    case 'prompts/list':
+      return reply(id, { prompts: [] });
+    default:
+      return replyError(id, -32601, `Método no disponible: ${method}`);
+  }
+}
+
+let input = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (chunk) => {
+  input += chunk;
+  let newline = input.indexOf('\n');
+  while (newline !== -1) {
+    const line = input.slice(0, newline).trim();
+    input = input.slice(newline + 1);
+    if (line) {
+      let message;
+      try {
+        message = JSON.parse(line);
+      } catch {
+        replyError(null, -32700, 'JSON inválido');
+        message = null;
+      }
+      if (message) Promise.resolve(handle(message)).catch((error) => log('Error al atender', error));
+    }
+    newline = input.indexOf('\n');
+  }
+});
+process.stdin.on('end', () => {
+  log('La app de IA cerró la conexión. Adiós.');
+  if (listening) httpServer.close();
+  process.exit(0);
+});
+
+log(`NOXARA MCP ${VERSION} listo.`);

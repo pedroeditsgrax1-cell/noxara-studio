@@ -12,6 +12,7 @@ import { DesktopAppSection } from '../desktop/DownloadWindows';
 import { emptyTrashWithConfirm } from '../projects/actions';
 import { BrandLogo } from '../themes/BrandLogo';
 import { ThemeOptions } from '../themes/ThemeOptions';
+import { AiBridgeSection } from './AiBridgeSection';
 import { AiModelsSection } from './AiModelsSection';
 import { HelpSection } from './HelpSection';
 import { StorageSection } from './StorageSection';
@@ -72,6 +73,8 @@ export function SettingsPage() {
         <StorageSection />
 
         <AiModelsSection />
+
+        <AiBridgeSection />
 
         <section>
           <SectionLabel>{t.settings.trash}</SectionLabel>

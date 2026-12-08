@@ -1,0 +1,66 @@
+{
+  "manifest_version": "0.3",
+  "name": "noxara-studio",
+  "display_name": "NOXARA STUDIO",
+  "version": "1.0.0",
+  "description": "Crea y edita diseños en NOXARA STUDIO desde tu app de IA: páginas, textos, formas, fondos, vista previa y archivos .noxara.",
+  "long_description": "Conecta tu app de IA con NOXARA STUDIO (web o app de escritorio). Todo ocurre en tu computadora: el conector solo escucha en 127.0.0.1 y solo acepta a Noxara. En Noxara, entra a Configuración → «Conexión con IA (MCP)» y enciende el permiso.",
+  "author": { "name": "rolitoq132" },
+  "homepage": "https://noxara-studio.vercel.app",
+  "icon": "icon.png",
+  "license": "Propietaria",
+  "server": {
+    "type": "node",
+    "entry_point": "server.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server.cjs"],
+      "env": {
+        "NOXARA_PORT": "${user_config.puerto}",
+        "NOXARA_ORIGINS": "${user_config.origenes}"
+      }
+    }
+  },
+  "user_config": {
+    "puerto": {
+      "type": "number",
+      "title": "Puerto local",
+      "description": "Puerto de 127.0.0.1 por el que Noxara se conecta. Déjalo en 8765 salvo que esté ocupado (y usa el mismo en Noxara).",
+      "default": 8765,
+      "min": 1024,
+      "max": 65535,
+      "required": false
+    },
+    "origenes": {
+      "type": "string",
+      "title": "Direcciones extra de Noxara",
+      "description": "Solo si abres Noxara desde otra dirección (por ejemplo tu propio dominio). Separa varias con comas.",
+      "default": "",
+      "required": false
+    }
+  },
+  "tools": [
+    { "name": "noxara_guia", "description": "Cómo describir páginas y objetos." },
+    { "name": "noxara_estado", "description": "Si Noxara está conectada y qué tiene abierto." },
+    { "name": "noxara_listar_proyectos", "description": "Lista los proyectos guardados." },
+    { "name": "noxara_crear_proyecto", "description": "Crea un diseño del tamaño que pidas." },
+    { "name": "noxara_resumen", "description": "Tamaño y páginas de un proyecto." },
+    { "name": "noxara_leer_pagina", "description": "Objetos de una página." },
+    { "name": "noxara_ver_pagina", "description": "Imagen de una página para revisarla." },
+    { "name": "noxara_agregar_objetos", "description": "Agrega textos, formas, dibujos y grupos." },
+    { "name": "noxara_editar_objeto", "description": "Cambia un objeto." },
+    { "name": "noxara_eliminar_objetos", "description": "Quita objetos." },
+    { "name": "noxara_ordenar_objeto", "description": "Cambia el orden de las capas." },
+    { "name": "noxara_agregar_pagina", "description": "Agrega o duplica una página." },
+    { "name": "noxara_cambiar_pagina", "description": "Cambia el fondo o el nombre de una página." },
+    { "name": "noxara_eliminar_pagina", "description": "Quita una página." },
+    { "name": "noxara_abrir_proyecto", "description": "Abre un proyecto en el editor." },
+    { "name": "noxara_exportar_proyecto", "description": "Guarda un .noxara en tu computadora." },
+    { "name": "noxara_importar_archivo", "description": "Abre un .noxara o .json en Noxara." }
+  ],
+  "keywords": ["diseño", "noxara", "canva", "cartas", "editor"],
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}
