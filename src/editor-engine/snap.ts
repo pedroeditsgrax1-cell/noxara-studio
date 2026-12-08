@@ -96,11 +96,12 @@ function overlaps(a: { start: number; end: number }, b: { start: number; end: nu
 
 /**
  * Pegado entre piezas: un borde de la caja se pega al borde de otra pieza que tenga a un lado,
- * para que no quede un hueco blanco. Solo cuenta si las dos piezas están a la par (no una fila lejos).
+ * para que no quede un hueco blanco. Cuenta si están a la par o casi tocándose (también en diagonal), nunca con una fila lejos.
  */
 function stickOffset(edges: readonly number[], stops: readonly Stop[], span: { start: number; end: number }, threshold: number): number | null {
-  const reachable = stops.filter((stop) => overlaps(span, stop, threshold));
-  return bestOffset(edges, reachable, null, threshold * STICK_FACTOR);
+  const reach = threshold * STICK_FACTOR;
+  const reachable = stops.filter((stop) => overlaps(span, stop, reach));
+  return bestOffset(edges, reachable, null, reach);
 }
 
 /** Ajuste al mover: se comparan los bordes y el centro de la caja. */

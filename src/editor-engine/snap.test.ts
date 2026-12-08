@@ -80,6 +80,13 @@ describe('pegado entre piezas', () => {
     expect(snapMove(box(200, 312), scene, 6).dy).toBe(-12);
   });
 
+  it('en diagonal, justo debajo, se acomoda en los dos sentidos', () => {
+    // Queda 15 por debajo y 15 a la derecha de la esquina de la vecina.
+    const result = snapMove(box(215, 315), scene, 6);
+    expect(result.dy).toBe(-15);
+    expect(result.dx).toBe(-15);
+  });
+
   it('no se pega a una pieza de otra fila', () => {
     expect(snapMove(box(312, 500), scene, 6).dx).toBe(0);
   });
