@@ -90,7 +90,8 @@ export function WelcomeScreen() {
                 {busy ? COPY.waitingDesktop : COPY.googleDesktop}
               </Button>
             ) : (
-              <div ref={buttonRef} />
+              {/* Sin esto, el botón de Google sale con un recuadro blanco en los temas oscuros. */}
+              <div ref={buttonRef} style={{ colorScheme: 'light' }} />
             )}
           </div>
           {hasOldProjects && <p className="mt-4 text-xs text-soft">{COPY.legacy}</p>}
