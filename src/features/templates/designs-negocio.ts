@@ -70,7 +70,6 @@ export function buttonPin() {
 /** Llavero rectangular 35 × 55 mm con su agujero. */
 export function keychain() {
   const w = mm(35);
-  const h = mm(55);
   return printDesign('Llavero', 35, 55, [
     page('Frente', solid('#0FA3B1'), [
       ellipse([w / 2 - mm(2.5), mm(3), mm(5), mm(5)], '#FFFFFF', { stroke: '#0B7A85', strokeWidth: mm(0.5), name: 'Agujero' }),
