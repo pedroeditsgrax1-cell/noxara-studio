@@ -31,6 +31,11 @@ export interface LayoutInput {
   /** Tamaño final de cada pieza (sin sangrado). */
   item: Size;
   margin: number;
+  /**
+   * Versión 1.2.2: margen de abajo aparte (si falta, el mismo `margin`). Muchas impresoras no
+   * imprimen bien hasta abajo de la hoja, así que conviene dejar más espacio ahí.
+   */
+  marginBottom?: number;
   /** Espacio entre piezas, de borde a borde. */
   gap: number;
   /** Sangrado: la imagen se extiende esto por fuera del corte. */
@@ -70,12 +75,14 @@ function fit(available: number, size: number, gap: number): number {
 function layoutOn(sheet: Size, input: LayoutInput, landscape: boolean): SheetLayout {
   const gap = pitchGap(input);
   const edge = Math.max(input.margin, markSpace(input));
+  const edgeBottom = Math.max(input.marginBottom ?? input.margin, markSpace(input));
   const cols = fit(sheet.width - 2 * edge, input.item.width, gap);
-  const rows = fit(sheet.height - 2 * edge, input.item.height, gap);
+  const rows = fit(sheet.height - edge - edgeBottom, input.item.height, gap);
   const gridWidth = cols * input.item.width + Math.max(0, cols - 1) * gap;
   const gridHeight = rows * input.item.height + Math.max(0, rows - 1) * gap;
   const left = (sheet.width - gridWidth) / 2;
-  const top = (sheet.height - gridHeight) / 2;
+  // Centrado en el espacio útil: con más margen abajo, todo sube un poco.
+  const top = edge + (sheet.height - edge - edgeBottom - gridHeight) / 2;
   const cells: Point[] = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {

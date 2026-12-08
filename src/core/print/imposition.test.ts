@@ -80,3 +80,28 @@ describe('imprimir varias por hoja', () => {
     expect(letter?.size.height).toBeCloseTo(792, 3);
   });
 });
+
+describe('margen de abajo (versión 1.2.2)', () => {
+  it('deja más espacio abajo y sube la cuadrícula', () => {
+    const sheet = { width: mmToPt(215.9), height: mmToPt(279.4) };
+    const item = { width: mmToPt(63), height: mmToPt(88) };
+    const even = layoutSheet({ sheet, item, margin: mmToPt(5), gap: 0, bleed: 0, marks: false });
+    const lower = layoutSheet({ sheet, item, margin: mmToPt(5), marginBottom: mmToPt(10), gap: 0, bleed: 0, marks: false });
+    expect(lower.perSheet).toBe(9);
+    const bottom = Math.max(...lower.cells.map((cell) => cell.y + item.height));
+    expect(sheet.height - bottom).toBeGreaterThanOrEqual(mmToPt(10) - 0.01);
+    expect(lower.cells[0]!.y).toBeLessThan(even.cells[0]!.y);
+  });
+});
+
+describe('medidas reales en carta con las opciones de Noxara (versión 1.2.2)', () => {
+  const sheet = { width: mmToPt(215.9), height: mmToPt(279.4) };
+  const per = (w: number, h: number) => layoutSheet({ sheet, item: { width: mmToPt(w), height: mmToPt(h) }, margin: mmToPt(5), marginBottom: mmToPt(9), gap: 0, bleed: 0, marks: true }).perSheet;
+  it('cabe lo máximo dejando espacio abajo', () => {
+    expect(per(63, 88)).toBe(9); // cartas coleccionables
+    expect(per(70, 70)).toBe(6); // pines de 58 mm (papel de 70 mm)
+    expect(per(50, 50)).toBe(20); // stickers de 5 cm
+    expect(per(35, 55)).toBe(21); // llaveros
+    expect(per(50, 30)).toBe(32); // etiquetas de precio
+  });
+});

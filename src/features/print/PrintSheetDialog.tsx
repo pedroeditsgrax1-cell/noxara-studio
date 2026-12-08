@@ -26,7 +26,9 @@ const COPY = {
   sizeReal: (w: number, h: number) => `Tamaño real (${w} × ${h} mm)`,
   sizeCustom: 'Otro ancho',
   width: 'Ancho en mm (el alto se ajusta solo)',
-  margin: 'Margen de la hoja (mm)',
+  margin: 'Margen arriba y a los lados (mm)',
+  marginBottom: 'Margen de abajo (mm)',
+  marginBottomHint: 'Más espacio abajo: muchas impresoras cortan esa orilla.',
   gap: 'Espacio entre piezas (mm)',
   bleed: 'Sangrado (mm)',
   bleedHint: 'Extiende la orilla del diseño para que no quede una raya blanca si el corte se mueve. Usa 0 si cortas con tijera.',
@@ -92,7 +94,8 @@ export default function PrintSheetDialog({ doc }: { doc: NoxaraDocument }) {
   const [copies, setCopies] = useState('1');
   const [custom, setCustom] = useState(false);
   const [widthMm, setWidthMm] = useState(String(Math.min(63, mm(real.width))));
-  const [margin, setMargin] = useState('8');
+  const [margin, setMargin] = useState('5');
+  const [marginBottom, setMarginBottom] = useState('9');
   const [gap, setGap] = useState('0');
   const [bleed, setBleed] = useState('0');
   const [marks, setMarks] = useState(true);
@@ -113,7 +116,8 @@ export default function PrintSheetDialog({ doc }: { doc: NoxaraDocument }) {
     pages,
     copies: Math.round(numberOr(copies, 1, 1, 999)),
     itemWidthMm: custom ? numberOr(widthMm, 63, 5, 1000) : null,
-    marginMm: numberOr(margin, 8, 0, 50),
+    marginMm: numberOr(margin, 5, 0, 50),
+    marginBottomMm: numberOr(marginBottom, 9, 0, 80),
     gapMm: numberOr(gap, 0, 0, 50),
     bleedMm: numberOr(bleed, 0, 0, 10),
     marks,
@@ -184,6 +188,7 @@ export default function PrintSheetDialog({ doc }: { doc: NoxaraDocument }) {
           </SelectField>
           {custom && <TextField label={COPY.width} inputMode="decimal" value={widthMm} onChange={(event) => setWidthMm(event.target.value)} />}
           <TextField label={COPY.margin} inputMode="decimal" value={margin} onChange={(event) => setMargin(event.target.value)} />
+          <TextField label={COPY.marginBottom} hint={COPY.marginBottomHint} inputMode="decimal" value={marginBottom} onChange={(event) => setMarginBottom(event.target.value)} />
           <TextField label={COPY.gap} inputMode="decimal" value={gap} onChange={(event) => setGap(event.target.value)} />
           <TextField label={COPY.bleed} hint={COPY.bleedHint} inputMode="decimal" value={bleed} onChange={(event) => setBleed(event.target.value)} />
           <div className="sm:col-span-2">

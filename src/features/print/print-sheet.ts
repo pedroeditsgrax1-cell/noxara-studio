@@ -30,6 +30,8 @@ export interface PrintSheetOptions {
   /** Ancho final de cada pieza en mm; null = tamaño real del diseño. */
   itemWidthMm: number | null;
   marginMm: number;
+  /** Versión 1.2.2: margen de abajo (las impresoras suelen cortar ahí). */
+  marginBottomMm?: number;
   gapMm: number;
   bleedMm: number;
   marks: boolean;
@@ -54,6 +56,7 @@ export function planSheets(doc: NoxaraDocument, options: PrintSheetOptions): { l
     sheet: options.sheet,
     item,
     margin: mmToPt(options.marginMm),
+    marginBottom: mmToPt(options.marginBottomMm ?? options.marginMm),
     gap: mmToPt(options.gapMm),
     bleed: mmToPt(options.bleedMm),
     marks: options.marks,
