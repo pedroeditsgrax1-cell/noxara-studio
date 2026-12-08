@@ -15,7 +15,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const PORT = Number(process.env.NOXARA_PORT) || 8765;
 const APP_URL = 'https://noxara-studio.vercel.app';
 const KNOWN_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
@@ -264,9 +264,30 @@ function callApp(method, params = {}, timeoutMs = 45000) {
   });
 }
 
+// Página de estado. Noxara la consulta para explicar por qué no conecta (conector apagado,
+// navegador que bloquea la red local o dirección no permitida).
 const httpServer = http.createServer((request, response) => {
-  response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-  response.end(JSON.stringify({ servidor: 'noxara-mcp', version: VERSION, noxaraConectada: Boolean(app), app: clientName() }));
+  const origin = request.headers.origin;
+  const allowed = originAllowed(origin);
+  const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+  if (origin) {
+    headers['access-control-allow-origin'] = String(origin);
+    headers['vary'] = 'Origin';
+    headers['access-control-allow-private-network'] = 'true';
+  }
+  if (request.method === 'OPTIONS') {
+    headers['access-control-allow-methods'] = 'GET';
+    headers['access-control-allow-headers'] = '*';
+    response.writeHead(204, headers);
+    response.end();
+    return;
+  }
+  response.writeHead(200, headers);
+  // A una página ajena solo se le dice que su dirección no está permitida.
+  const body = origin && !allowed
+    ? { servidor: 'noxara-mcp', origenPermitido: false }
+    : { servidor: 'noxara-mcp', version: VERSION, origenPermitido: true, noxaraConectada: Boolean(app), app: clientName() };
+  response.end(JSON.stringify(body));
 });
 
 httpServer.on('upgrade', (request, socket) => {

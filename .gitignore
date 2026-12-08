@@ -7,3 +7,6 @@ dist/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+desktop/node_modules
+desktop/web
+desktop/salida

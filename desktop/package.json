@@ -1,0 +1,43 @@
+{
+  "name": "noxara-studio-escritorio",
+  "productName": "NOXARA STUDIO",
+  "version": "1.2.0",
+  "description": "NOXARA STUDIO para Windows: la misma app web, como programa de escritorio.",
+  "private": true,
+  "main": "src/main.cjs",
+  "author": "NOXARA STUDIO",
+  "license": "UNLICENSED",
+  "scripts": {
+    "web": "node scripts/copiar-web.cjs",
+    "start": "npm run web && electron .",
+    "instalador": "npm run web && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "studio.noxara.app",
+    "productName": "NOXARA STUDIO",
+    "copyright": "NOXARA STUDIO",
+    "directories": { "output": "salida", "buildResources": "build" },
+    "files": ["src/**", "web/**", "build/icono.ico", "package.json"],
+    "asar": true,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icono.ico",
+      "artifactName": "NOXARA-STUDIO-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NOXARA STUDIO",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icono.ico",
+      "uninstallerIcon": "build/icono.ico"
+    }
+  }
+}

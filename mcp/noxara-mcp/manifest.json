@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "noxara-studio",
   "display_name": "NOXARA STUDIO",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Crea y edita diseños en NOXARA STUDIO desde tu app de IA: páginas, textos, formas, fondos, vista previa y archivos .noxara.",
   "long_description": "Conecta tu app de IA con NOXARA STUDIO (web o app de escritorio). Todo ocurre en tu computadora: el conector solo escucha en 127.0.0.1 y solo acepta a Noxara. En Noxara, entra a Configuración → «Conexión con IA (MCP)» y enciende el permiso.",
   "author": { "name": "rolitoq132" },
