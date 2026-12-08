@@ -90,7 +90,6 @@ export function WelcomeScreen() {
                 {busy ? COPY.waitingDesktop : COPY.googleDesktop}
               </Button>
             ) : (
-              {/* Sin esto, el botón de Google sale con un recuadro blanco en los temas oscuros. */}
               <div ref={buttonRef} style={{ colorScheme: 'normal' }} />
             )}
           </div>
