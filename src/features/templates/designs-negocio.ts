@@ -51,18 +51,23 @@ export function roundSticker() {
   ]);
 }
 
-/** Pin o botón de 58 mm: el círculo externo (doblez) va por fuera del diseño visible. */
+/**
+ * Pin o botón de 58 mm. Plano, listo para imprimir: el fondo llena todo el círculo de 70 mm (la
+ * parte de afuera se dobla hacia atrás en la máquina), sin sombras ni efecto de profundidad.
+ * La línea guía marca dónde empieza el doblez: queda escondida al armar el pin.
+ */
 export function buttonPin() {
   const s = mm(70);
   const face = mm(58);
   const offset = (s - face) / 2;
+  const guide = mm(60);
+  const guideOffset = (s - guide) / 2;
   return printDesign('Pin (botón 58 mm)', 70, 70, [
     page('Página 1', solid('#FFFFFF'), [
-      ellipse([0, 0, s, s], '#4C2A85', { name: 'Doblez (se esconde atrás)' }),
-      ellipse([offset, offset, face, face], '#6B48B8', { name: 'Cara del pin' }),
+      ellipse([0, 0, s, s], '#6B48B8', { name: 'Fondo del pin (llega hasta el doblez)' }),
+      ellipse([guideOffset, guideOffset, guide, guide], '#00000000', { stroke: '#FFFFFF66', strokeWidth: mm(0.25), name: 'Guía: de aquí para afuera se dobla (puedes borrarla)' }),
       star([offset + mm(19), offset + mm(8), mm(20), mm(20)], '#FFD23F', 5, 0.45, { name: 'Estrella' }),
       text('{{nombre}}', [offset + mm(4), offset + mm(30), face - mm(8), mm(10)], { size: mm(7.5), weight: 800, color: '#FFFFFF', font: DISPLAY_FONT, align: 'center', name: 'Texto' }),
-      text('Lo visible es el círculo interior', [0, s - mm(5), s, mm(3)], { size: mm(2), color: '#C9B8F0', align: 'center', name: 'Aviso (bórralo)' }),
     ]),
   ]);
 }
@@ -92,7 +97,7 @@ export function priceTag() {
       rect([0, 0, mm(14), h], '#F25F5C', { name: 'Franja' }),
       ellipse([mm(4.5), h / 2 - mm(2.5), mm(5), mm(5)], '#FFFFFF', { name: 'Ojal' }),
       text('{{producto}}', [mm(16), mm(4), w - mm(18), mm(8)], { size: mm(3.8), weight: 600, color: '#247BA0', lineHeight: 1.1, name: 'Producto' }),
-      text('${{precio}}', [mm(16), mm(13), w - mm(18), mm(11)], { size: mm(9), weight: 800, color: '#F25F5C', font: DISPLAY_FONT, name: 'Precio' }),
+      text('${{precio}}', [mm(16), mm(13), w - mm(18), mm(11)], { size: mm(6.5), weight: 800, color: '#F25F5C', font: DISPLAY_FONT, name: 'Precio' }),
       line([mm(16), h - mm(4.5), w - mm(18), 0], '#C9D6DF', mm(0.3), { name: 'Línea' }),
     ]),
   ]);
