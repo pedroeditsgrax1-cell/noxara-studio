@@ -49,7 +49,13 @@ Además: 5 temas «más oscuros que el negro» (Abismo, Eclipse, Medianoche, Obs
 - [x] 23. Mockups para redes: chapa, carta, sticker, teléfono, cartel (menú ⋯; `src/core/mockups/compose.ts`).
 - [x] 24. Listas (viñetas/números) y «Ajustar la letra a la caja» (`fitHeight`, `src/core/document/text-lists.ts`).
 
-### Pendiente aparte
+### Pedidos de la persona después de probar (8 dic 2026)
+- [x] Plantilla de pin sin efecto de profundidad. Luego: TODAS las plantillas «Para vender» quedan sin textos, solo un marco `{{imagen}}` a tamaño real (carta 63×88 frente/reverso, sticker redondo y cuadrado 5 cm, pin 58 mm en papel de 70 mm, llavero 35×55, etiqueta 50×30, volante media carta, sobre 70×95).
+- [x] Fotos que entran solas en marcos y figuras (círculo→marco circular, rectángulo→cuadrado/redondeado, estrella de 5, hexágono): al soltar archivos, al arrastrar desde la Biblioteca, al moverlas encima (si la figura no es mucho más grande que la foto) y al elegirlas con el marco seleccionado. `src/core/document/photo-target.ts`, `putPhotoInto` en actions.ts. Nueva forma de marco `square`.
+- [x] Acomodar la foto en el marco: doble clic (o botón del panel) → mover arrastrando, agrandar con rueda/esquinas/barra. Se guarda como recorte de la edición (`src/core/photo/framing.ts`, `FrameAdjustOverlay.tsx`).
+- [x] Imprimir varias por hoja: carta por omisión, margen 5 mm y margen de abajo aparte (9 mm). En A4 la impresora de la persona corta abajo (usa papel carta). Con esto caben 9 cartas, 6 pines, 20 stickers de 5 cm por hoja carta.
+- Probado en la página de prueba (navegador del panel de Claude, con su sesión de Vercel): todo lo anterior funciona.
+
 - [ ] Probar en la vista previa: cerrar sesión, modo invitado y el aviso de invitado.
 - [ ] La app de escritorio solo se puede probar después de publicar la 1.2.2 (abre la web publicada).
 - [ ] PR #6 (portada para la verificación de marca de Google): en espera; solo si la persona quiere el logo en la ventana de Google.
