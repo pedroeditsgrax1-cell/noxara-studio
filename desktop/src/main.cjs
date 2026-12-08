@@ -313,4 +313,42 @@ function start() {
   });
 
   void win.loadURL(`${ORIGIN}/`);
+  win.once('ready-to-show', () => setTimeout(() => setupUpdates(win), 8000));
+}
+
+// Actualización automática (versión 1.2.2): busca la versión nueva en GitHub Releases, la descarga
+// sin molestar y pregunta si reiniciar. Si se dice «Después», se instala al cerrar Noxara.
+// Los proyectos viven en los datos del programa y no se tocan al actualizar.
+const UPDATE_EVERY = 6 * 60 * 60 * 1000;
+
+function setupUpdates(win) {
+  if (!app.isPackaged) return;
+  let autoUpdater;
+  try {
+    ({ autoUpdater } = require('electron-updater'));
+  } catch {
+    return;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('error', (error) => console.warn('[actualizar]', error && error.message));
+  let asked = false;
+  autoUpdater.on('update-downloaded', async (info) => {
+    if (asked || win.isDestroyed()) return;
+    asked = true;
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info',
+      title: TITLE,
+      message: `Hay una versión nueva de NOXARA STUDIO (${info.version}).`,
+      detail: 'Ya se descargó. Se instala al reiniciar el programa; tus proyectos no se tocan.',
+      buttons: ['Reiniciar y actualizar', 'Después'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response === 0) autoUpdater.quitAndInstall(true, true);
+  });
+  const check = () => autoUpdater.checkForUpdates().catch(() => undefined);
+  void check();
+  setInterval(check, UPDATE_EVERY).unref();
 }
