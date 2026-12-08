@@ -11,6 +11,7 @@ import { useEditor } from '../../../state/editor/store';
 import { cn } from '../../../ui/cn';
 import { EditPhotoButton } from '../../photo/EditPhotoButton';
 import { ColorField, RangeField, SmallSelect } from './fields';
+import { ReadyBackgrounds } from './ReadyBackgrounds';
 
 type Kind = 'solid' | 'linear' | 'pattern' | 'texture' | 'photo' | 'custom';
 
@@ -185,6 +186,8 @@ export function BackgroundFields({ background, pageId, disabled }: { background:
         </>
       )}
       {background.type === 'image' && <ImageBackgroundFields background={background} pageId={pageId} disabled={disabled} update={update} />}
+      {/* Versión 1.2.2: fondos, texturas y efectos generados por la app. */}
+      <ReadyBackgrounds disabled={disabled} />
     </div>
   );
 }
