@@ -98,6 +98,12 @@ export async function renderGoogleButton(container: HTMLElement, onCredential: (
     ux_mode: 'popup',
   });
   container.replaceChildren();
+  // El botón llega dentro de un iframe. Si su esquema de color no coincide con el de la página
+  // (oscuro), el navegador le pinta un fondo blanco: se le pone «normal», como su contenido.
+  const observer = new MutationObserver(() => {
+    for (const frame of container.querySelectorAll('iframe')) frame.style.colorScheme = 'normal';
+  });
+  observer.observe(container, { childList: true, subtree: true });
   google.accounts.id.renderButton(container, {
     type: 'standard',
     theme: 'filled_black',

@@ -36,7 +36,7 @@ export function DesktopLoginPage({ request }: { request: { port: number; state: 
         <h1 className="mt-8 text-xl font-semibold">{COPY.title}</h1>
         <p className="mt-2 text-sm text-muted">{COPY.lead}</p>
         <div className="mt-6 flex min-h-11 justify-center">
-          <div ref={buttonRef} style={{ colorScheme: 'light' }} />
+          <div ref={buttonRef} style={{ colorScheme: 'normal' }} />
         </div>
         {message && (
           <p role="status" className="mt-5 text-sm text-soft">
