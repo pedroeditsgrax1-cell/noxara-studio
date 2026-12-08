@@ -73,3 +73,4 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 
 - Pegado entre piezas al arrastrar (editor-engine/snap.ts: stickX/stickY, STICK_FACTOR=2.5), con pruebas en snap.test.ts.
 - "Juntar piezas": packObjects (align.ts), packInPage, packSelection; botón en Inspector y ContextMenu. Pegado STICK_FACTOR=4.
+- Pines 44 mm: core/print/pin-zones.ts + PinZoneOverlay (zonas 44/40 mm, solo pantalla); regla de 5 cm en hojas carta (rulerPlace); plantilla pin-44.

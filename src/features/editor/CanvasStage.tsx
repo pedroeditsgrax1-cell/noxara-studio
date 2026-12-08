@@ -8,6 +8,7 @@ import { useSettings } from '../../state/settings';
 import { NARROW_EDITOR } from '../../storage/settings';
 import { useMediaQuery } from '../../ui/hooks';
 import { SafeZoneOverlay } from './SafeZoneOverlay';
+import { PinZoneOverlay } from './PinZoneOverlay';
 import { FloatingBar } from './FloatingBar';
 import { DrawOverlay } from './DrawOverlay';
 import { adjustFrame, FrameAdjustOverlay } from './FrameAdjustOverlay';
@@ -278,6 +279,7 @@ export function CanvasStage() {
         <GuidesOverlay stageRef={hostRef} />
         <PreviewOverlay />
         <SafeZoneOverlay />
+        <PinZoneOverlay />
         <FloatingBar />
         <DrawOverlay />
         <FrameAdjustOverlay />

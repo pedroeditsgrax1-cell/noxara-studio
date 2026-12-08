@@ -605,11 +605,14 @@ export const t = {
       guides: 'Guías',
       grid: 'Cuadrícula',
       snap: 'Ajuste inteligente',
-      safeZones: 'Zonas seguras (redes)',
+      safeZones: 'Zonas seguras (redes y pines)',
       toggle: (name: string, active: boolean) => `${active ? 'Ocultar' : 'Mostrar'}: ${name}`,
     },
     safeZones: {
       tag: 'Zona segura',
+    },
+    pinZones: {
+      tag: (face: number, safe: number) => `Frente ${face} mm · seguro ${safe} mm`,
     },
     save: {
       saving: 'Guardando…',

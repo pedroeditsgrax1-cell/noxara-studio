@@ -3,8 +3,8 @@
 // Biblioteca), se acomoda con doble clic y se imprime con «Imprimir varias por hoja».
 // Medidas reales (300 ppp). El marco se llama {{imagen}}: también sirve para «Crear en lote».
 import { DPI_PRINT, toPixels } from '../../core/document/units';
-import type { FrameShape } from '../../core/document/model';
-import { design, frame, page, solid } from './builders';
+import type { DocumentObject, FrameShape } from '../../core/document/model';
+import { design, frame, page, rect, solid, text } from './builders';
 
 const mm = (value: number) => toPixels(value, 'mm', DPI_PRINT);
 /** Gris claro de «aquí va tu foto»: si se imprime sin foto, apenas se nota. */
@@ -34,6 +34,13 @@ export const roundSticker = () => printDesign('Sticker redondo 5 cm', 50, 50, 'c
 
 /** Sticker cuadrado de 5 cm. */
 export const squareSticker = () => printDesign('Sticker cuadrado 5 cm', 50, 50, 'square');
+
+/**
+ * Pin de 44 mm (máquina de 44 mm): el papel mide 54 mm y la orilla (unos 5 mm por lado) se dobla
+ * hacia atrás. Al frente se ven 44 mm; caras, texto y logos van en los 40 mm del centro. En el
+ * editor, la guía punteada marca las dos zonas.
+ */
+export const buttonPin44 = () => printDesign('Pin 44 mm (papel de 54 mm)', 54, 54, 'circle');
 
 /**
  * Pin de 58 mm: el papel mide 70 mm porque la orilla se dobla hacia atrás en la máquina. Lo
@@ -119,8 +126,59 @@ export function cellBox(spec: SheetSpec, cell: SheetCell): { x: number; y: numbe
   return cell.rotated ? { x: cell.x, y: cell.y, width: spec.item.height, height: spec.item.width } : { x: cell.x, y: cell.y, ...spec.item };
 }
 
+/** Espacio mínimo (mm) que necesita la regla de 5 cm, con su letrero. */
+const RULER_ROOM = 10;
+const RULER_INK = '#111827';
+
+export interface RulerPlace {
+  /** Inicio de la regla (mm). Acostada: de izquierda a derecha; parada: de arriba abajo. */
+  x: number;
+  y: number;
+  vertical: boolean;
+}
+
+/**
+ * Dónde cabe la regla de 5 cm para comprobar que se imprimió al 100 %: abajo de las piezas si
+ * sobra lugar (sin entrar a los 16 mm que corta la impresora); si no, en la orilla izquierda.
+ * Si la hoja está llena (stickers), no lleva regla.
+ */
+export function rulerPlace(spec: SheetSpec): RulerPlace | null {
+  const boxes = sheetCells(spec).map((cell) => cellBox(spec, cell));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  const left = Math.min(...boxes.map((box) => box.x));
+  if (SHEET_USABLE.bottom - bottom >= RULER_ROOM) return { x: (LETTER.width - 50) / 2, y: bottom + (SHEET_USABLE.bottom - bottom) / 2 - 3, vertical: false };
+  if (left - SHEET_SIDE_MIN >= RULER_ROOM) return { x: SHEET_SIDE_MIN + (left - SHEET_SIDE_MIN) / 2 - 2, y: SHEET_TOP + 2, vertical: true };
+  return null;
+}
+
+/** Regla de 5 cm con rayas cada centímetro y su letrero. Se puede borrar antes de imprimir. */
+function ruler(place: RulerPlace) {
+  const thick = 0.35;
+  const line = (x: number, y: number, w: number, h: number) => rect([mm(x), mm(y), mm(w), mm(h)], RULER_INK, { name: 'Regla de 5 cm' });
+  const parts: DocumentObject[] = [];
+  if (place.vertical) {
+    parts.push(line(place.x, place.y, thick, 50));
+    for (let cm = 0; cm <= 5; cm++) parts.push(line(place.x, place.y + cm * 10 - thick / 2, cm % 5 === 0 ? 4 : 2.5, thick));
+    parts.push(text('5 cm', [mm(place.x - 1), mm(place.y + 51.5), mm(8), mm(3)], { size: mm(2.4), weight: 700, color: RULER_INK, name: 'Regla de 5 cm' }));
+  } else {
+    parts.push(line(place.x, place.y, 50, thick));
+    for (let cm = 0; cm <= 5; cm++) parts.push(line(place.x + cm * 10 - thick / 2, place.y - (cm % 5 === 0 ? 4 : 2.5) + thick, thick, cm % 5 === 0 ? 4 : 2.5));
+    parts.push(
+      text('5 cm · si mide 5 cm, se imprimió al 100 %', [mm(place.x - 15), mm(place.y + 1.2), mm(80), mm(3.5)], {
+        size: mm(2.4),
+        weight: 700,
+        color: RULER_INK,
+        align: 'center',
+        name: 'Regla de 5 cm',
+      }),
+    );
+  }
+  return parts;
+}
+
 function letterSheet(spec: SheetSpec) {
-  const objects = sheetCells(spec).map((cell, index) => {
+  const place = rulerPlace(spec);
+  const pieces = sheetCells(spec).map((cell, index) => {
     const { width: w, height: h } = spec.item;
     // Una pieza acostada es la misma pieza girada 90°: la foto se ve derecha al recortarla.
     const box: [number, number, number, number] = cell.rotated
@@ -132,6 +190,7 @@ function letterSheet(spec: SheetSpec) {
       ...(spec.cutLine ? { stroke: CUT_LINE, strokeWidth: mm(0.2) } : {}),
     });
   });
+  const objects = place ? [...pieces, ...ruler(place)] : pieces;
   return design({
     name: spec.name,
     kind: 'custom',

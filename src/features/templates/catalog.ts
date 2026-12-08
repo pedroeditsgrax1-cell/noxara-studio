@@ -7,6 +7,7 @@ import { commercialDeck, channelCover, tutorialThumbnail } from './designs-video
 import { neighborhoodPoster, quoteLetter, simpleResume } from './designs-print';
 import {
   buttonPin,
+  buttonPin44,
   cardPack,
   keychain,
   priceTag,
@@ -120,6 +121,7 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('carta-tcg', 'negocio', 'carta coleccionable tcg juego anime tipo rareza lote reverso', tradingCard),
   entry('sticker-redondo', 'negocio', 'sticker calcomanía etiqueta círculo vinil', roundSticker),
   entry('sticker-cuadrado', 'negocio', 'sticker calcomanía cuadrado vinil', squareSticker),
+  entry('pin-44', 'negocio', 'pin botón chapa button 44 mm papel 54 mm', buttonPin44),
   entry('pin-58', 'negocio', 'pin botón chapa button 58 mm', buttonPin),
   entry('llavero', 'negocio', 'llavero acrílico recuerdo', keychain),
   entry('etiqueta-precio', 'negocio', 'etiqueta precio producto tienda lote', priceTag),
