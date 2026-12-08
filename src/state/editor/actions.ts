@@ -721,9 +721,9 @@ function dropPhotoOnTarget(page: Page, entry: ObjectPatch): boolean {
   // Solo al moverla: si cambió de tamaño o de giro es otro gesto.
   const patch = entry.patch as Record<string, unknown>;
   const same = (field: 'width' | 'height' | 'rotation') => patch[field] === undefined || Math.abs((patch[field] as number) - model[field]) < 0.5;
-  const moved = (patch.x !== undefined && patch.x !== model.x) || (patch.y !== undefined && patch.y !== model.y);
+  const shifted = (patch.x !== undefined && patch.x !== model.x) || (patch.y !== undefined && patch.y !== model.y);
   const geometryOnly = Object.keys(patch).every((field) => ['x', 'y', 'width', 'height', 'rotation', 'scaleX', 'scaleY'].includes(field));
-  if (!moved || !geometryOnly || !same('width') || !same('height') || !same('rotation')) return false;
+  if (!shifted || !geometryOnly || !same('width') || !same('height') || !same('rotation')) return false;
   const moved = { ...model, ...(entry.patch as Partial<ImageObject>) };
   const center = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 };
   // Una figura bastante más grande que la foto (un fondo, una tarjeta) no se la traga.
