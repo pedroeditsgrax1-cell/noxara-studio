@@ -132,23 +132,23 @@ const LOGIN_DONE_PAGE = `<!doctype html><html lang="es"><meta charset="utf-8"><t
 <div style="text-align:center;padding:24px"><h1 style="font-size:22px">Listo</h1><p>Ya puedes volver a NOXARA STUDIO.</p></div></body></html>`;
 let pendingLogin = null;
 
-function readGoogleProfile(credential, clientId) {
-  // Google confirma el pase y dice para qué app es (aud) y si el correo está verificado.
-  const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`;
-  return fetch(url).then(async (response) => {
-    if (!response.ok) throw new Error('google-invalid');
-    const info = await response.json();
-    const verified = info.email_verified === true || info.email_verified === 'true';
-    if (info.aud !== clientId || !verified || typeof info.sub !== 'string' || typeof info.email !== 'string') {
-      throw new Error('google-invalid');
-    }
-    return {
-      sub: info.sub,
-      email: info.email,
-      name: typeof info.name === 'string' && info.name.trim() ? info.name : info.email,
-      picture: typeof info.picture === 'string' && info.picture.startsWith('https://') ? info.picture : null,
-    };
-  });
+async function readGoogleProfile(accessToken, clientId) {
+  // Google confirma que el permiso es para Noxara (aud) y luego da el perfil de la cuenta.
+  const info = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+  if (!info.ok) throw new Error('google-invalid');
+  const token = await info.json();
+  if (token.aud !== clientId && token.azp !== clientId) throw new Error('google-invalid');
+  const response = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) throw new Error('google-invalid');
+  const user = await response.json();
+  const verified = user.email_verified === true || user.email_verified === 'true';
+  if (!verified || typeof user.sub !== 'string' || typeof user.email !== 'string') throw new Error('google-invalid');
+  return {
+    sub: user.sub,
+    email: user.email,
+    name: typeof user.name === 'string' && user.name.trim() ? user.name : user.email,
+    picture: typeof user.picture === 'string' && user.picture.startsWith('https://') ? user.picture : null,
+  };
 }
 
 function googleSignIn(clientId) {

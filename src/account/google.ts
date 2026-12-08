@@ -1,20 +1,28 @@
 // Inicio de sesión con Google (versión 1.2.2).
-// En la web se usa el botón oficial de Google (Google Identity Services). La app de escritorio
-// no puede mostrarlo (su dirección es app://), así que abre la web en el navegador y recibe el
-// resultado en este mismo equipo (ver desktop/src/main.cjs).
+// En la web se abre la ventana de Google (Google Identity Services, sin el botón en iframe, que en
+// los temas oscuros sale con un recuadro blanco). La app de escritorio no puede abrirla (su
+// dirección es app://): abre la web en el navegador y recibe el resultado en este mismo equipo
+// (ver desktop/src/main.cjs).
 import { GOOGLE_CLIENT_ID } from '../config/google';
 import type { Profile } from './session';
 
-interface CredentialResponse {
-  credential?: string;
+interface TokenResponse {
+  access_token?: string;
+  error?: string;
+}
+
+interface TokenClient {
+  callback: (response: TokenResponse) => void;
+  error_callback?: (error: { type?: string }) => void;
+  requestAccessToken(options?: Record<string, unknown>): void;
 }
 
 interface GoogleIdentity {
   accounts: {
-    id: {
-      initialize(options: Record<string, unknown>): void;
-      renderButton(element: HTMLElement, options: Record<string, unknown>): void;
-      disableAutoSelect(): void;
+    id?: { disableAutoSelect(): void };
+    oauth2: {
+      initTokenClient(options: Record<string, unknown>): TokenClient;
+      revoke?(token: string, done?: () => void): void;
     };
   };
 }
@@ -30,16 +38,18 @@ declare global {
 }
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
+const SCOPES = 'openid email profile';
 let loading: Promise<GoogleIdentity> | null = null;
+let tokenClient: TokenClient | null = null;
 
 function loadGoogle(): Promise<GoogleIdentity> {
-  if (window.google?.accounts?.id) return Promise.resolve(window.google);
+  if (window.google?.accounts?.oauth2) return Promise.resolve(window.google);
   if (!loading) {
     loading = new Promise<GoogleIdentity>((resolve, reject) => {
       const script = document.createElement('script');
       script.src = GIS_SRC;
       script.async = true;
-      script.onload = () => (window.google ? resolve(window.google) : reject(new Error('google-unavailable')));
+      script.onload = () => (window.google?.accounts?.oauth2 ? resolve(window.google) : reject(new Error('google-unavailable')));
       script.onerror = () => {
         loading = null;
         reject(new Error('google-unavailable'));
@@ -50,6 +60,67 @@ function loadGoogle(): Promise<GoogleIdentity> {
   return loading;
 }
 
+/**
+ * Carga Google antes del clic: el navegador solo deja abrir la ventana de Google si se abre en el
+ * mismo momento del clic, sin esperar a descargar nada.
+ */
+export async function prepareGoogle(): Promise<void> {
+  const google = await loadGoogle();
+  tokenClient ??= google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: SCOPES,
+    prompt: 'select_account',
+    callback: () => undefined,
+  });
+}
+
+/** Con el permiso de Google, lee el perfil y comprueba que el permiso es para Noxara. */
+export async function profileFromAccessToken(accessToken: string, fetcher: typeof fetch = fetch): Promise<Profile> {
+  const info = await fetcher(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+  if (!info.ok) throw new Error('google-invalid');
+  const token = (await info.json()) as { aud?: string; azp?: string };
+  if (token.aud !== GOOGLE_CLIENT_ID && token.azp !== GOOGLE_CLIENT_ID) throw new Error('google-invalid');
+  const response = await fetcher('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) throw new Error('google-invalid');
+  const user = (await response.json()) as Record<string, unknown>;
+  const verified = user.email_verified === true || user.email_verified === 'true';
+  if (typeof user.sub !== 'string' || typeof user.email !== 'string' || !verified) throw new Error('google-invalid');
+  return {
+    sub: user.sub,
+    email: user.email,
+    name: typeof user.name === 'string' && user.name.trim() !== '' ? user.name : user.email,
+    picture: typeof user.picture === 'string' && user.picture.startsWith('https://') ? user.picture : null,
+  };
+}
+
+/**
+ * Abre la ventana de Google. Llamar desde el clic, después de prepareGoogle(). Devuelve el permiso
+ * de Google (un pase de acceso de corta duración) sin leer el perfil todavía.
+ */
+export function requestGoogleAccess(): Promise<string> {
+  const client = tokenClient;
+  if (!client) return Promise.reject(new Error('google-unavailable'));
+  return new Promise<string>((resolve, reject) => {
+    client.callback = (response) => {
+      if (response.access_token) resolve(response.access_token);
+      else reject(new Error(response.error ?? 'google-cancelled'));
+    };
+    client.error_callback = (error) => reject(new Error(error.type ?? 'google-cancelled'));
+    client.requestAccessToken();
+  });
+}
+
+/** Web: ventana de Google y perfil de la cuenta elegida. */
+export async function signInWithGoogle(): Promise<Profile> {
+  return profileFromAccessToken(await requestGoogleAccess());
+}
+
+/** ¿Cerró la persona la ventana de Google sin elegir cuenta? (no es un error que mostrar). */
+export function isCancelled(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : '';
+  return message === 'popup_closed' || message === 'google-cancelled' || message === 'access_denied';
+}
+
 function base64UrlDecode(part: string): string {
   const base64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -57,9 +128,9 @@ function base64UrlDecode(part: string): string {
 }
 
 /**
- * Lee el perfil que manda Google. Comprueba que el pase es para Noxara, de Google, vigente y con el
- * correo verificado. No se verifica la firma aquí: la cuenta solo separa proyectos en este equipo
- * (nada viaja a un servidor), y quien usa la computadora ya puede ver sus archivos.
+ * Lee el perfil de un pase de identidad de Google (JWT). Comprueba que es para Noxara, de Google,
+ * vigente y con el correo verificado. No se verifica la firma: la cuenta solo separa proyectos en
+ * este equipo (nada viaja a un servidor).
  */
 export function profileFromCredential(credential: string, now = Date.now()): Profile {
   const [, payload] = credential.split('.');
@@ -85,41 +156,10 @@ export function profileFromCredential(credential: string, now = Date.now()): Pro
   };
 }
 
-/** Dibuja el botón oficial «Continuar con Google» y avisa con el pase de Google al terminar. */
-export async function renderGoogleButton(container: HTMLElement, onCredential: (credential: string) => void, width = 300): Promise<void> {
-  const google = await loadGoogle();
-  google.accounts.id.initialize({
-    client_id: GOOGLE_CLIENT_ID,
-    callback: (response: CredentialResponse) => {
-      if (response.credential) onCredential(response.credential);
-    },
-    auto_select: false,
-    cancel_on_tap_outside: true,
-    ux_mode: 'popup',
-  });
-  container.replaceChildren();
-  // El botón llega dentro de un iframe. Si su esquema de color no coincide con el de la página
-  // (oscuro), el navegador le pinta un fondo blanco: se le pone «normal», como su contenido.
-  const observer = new MutationObserver(() => {
-    for (const frame of container.querySelectorAll('iframe')) frame.style.colorScheme = 'normal';
-  });
-  observer.observe(container, { childList: true, subtree: true });
-  google.accounts.id.renderButton(container, {
-    type: 'standard',
-    theme: 'filled_black',
-    size: 'large',
-    text: 'continue_with',
-    shape: 'pill',
-    logo_alignment: 'left',
-    locale: 'es-419',
-    width,
-  });
-}
-
 /** Al cerrar sesión, Google no vuelve a elegir la cuenta sola. */
 export function forgetGoogleChoice(): void {
   try {
-    window.google?.accounts.id.disableAutoSelect();
+    window.google?.accounts.id?.disableAutoSelect();
   } catch {
     // Si el script no cargó, no hay nada que olvidar.
   }
@@ -138,7 +178,7 @@ export function signInFromDesktop(): Promise<Profile> {
 
 /**
  * Página de la web que abre la app de escritorio: ?escritorio-login=PUERTO&state=CLAVE. Solo
- * devuelve el pase a este mismo equipo (127.0.0.1) y a un puerto con número válido.
+ * devuelve el permiso a este mismo equipo (127.0.0.1) y a un puerto con número válido.
  */
 export function desktopLoginRequest(search: string): { port: number; state: string } | null {
   const params = new URLSearchParams(search);
