@@ -37,8 +37,8 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 ### Las 12 mejoras «Más o menos» (la persona pidió hacerlas todas; el QR desde enlace, texto o imagen)
 Además: 5 temas «más oscuros que el negro» (Abismo, Eclipse, Medianoche, Obsidiana, Brasa) en `src/theme/themes.ts`.
 - [x] 13. Más iconos: casi 2 000 de Lucide en `icon-data-more.ts` (script `scripts/generate-more-icons.mjs`), búsqueda en español (`icon-words.ts`). Se cargan solo al buscar o al filtrar «Iconos».
-- [ ] 14. Fondos y texturas libres (generados por la app, sin descargar fotos de terceros).
-- [ ] 15. Más fuentes gratis (se descargan al usarlas).
+- [x] 14. Fondos listos: 34 fondos, texturas y efectos generados por la app (`src/core/backgrounds/generate.ts`, panel Fondo → «Fondos listos»).
+- [x] 15. Más de 100 fuentes de Google Fonts que se descargan al usarlas (`src/fonts/google.ts`).
 - [x] 16. Código QR propio (`src/core/qr/`, `src/features/qr/`): enlace, texto, WhatsApp, WiFi, correo, teléfono; estilos y logo al centro. Botón en Elementos. Conector: `noxara_crear_qr` (28 herramientas). Verificado con lector OpenCV.
 - [x] 17. Cuentagotas (EyeDropper del navegador) y colores recientes (`src/state/recent-colors.ts`).
 - [x] 18. Copiar y pegar estilo: Ctrl+Alt+C / Ctrl+Alt+V y menú del clic derecho (`src/core/document/style-copy.ts`).
@@ -46,7 +46,7 @@ Además: 5 temas «más oscuros que el negro» (Abismo, Eclipse, Medianoche, Obs
 - [x] 20. Dibujo a mano libre: herramienta «Dibujar» del riel (`DrawOverlay.tsx`, `src/core/document/freehand.ts`).
 - [x] 21. Imprimir directo: menú ⋯ y Ctrl+P (`src/features/print/direct-print.ts`).
 - [x] 22. Abrir .noxara con doble clic (escritorio: fileAssociations, `OpenFromDesktop.tsx`).
-- [ ] 23. Mockups.
+- [x] 23. Mockups para redes: chapa, carta, sticker, teléfono, cartel (menú ⋯; `src/core/mockups/compose.ts`).
 - [x] 24. Listas (viñetas/números) y «Ajustar la letra a la caja» (`fitHeight`, `src/core/document/text-lists.ts`).
 
 ### Pendiente aparte
