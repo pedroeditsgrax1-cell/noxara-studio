@@ -524,6 +524,17 @@ IMÁGENES: noxara_listar_imagenes da los ids de las imágenes que la persona tie
 EXPORTAR: noxara_exportar_imagen (PNG/JPG/WebP), noxara_exportar_pdf (para imprimir, 300 ppp) y
 noxara_exportar_video (MP4) guardan los archivos en Descargas (o en «carpeta») y dicen la ruta.
 
+VIDEOS: crea el proyecto con tipo "video" (1080×1920 vertical o 1920×1080 horizontal). Cada página es
+una escena: noxara_ajustar_escena le da duración (segundos) y transición (none, fade, slide, push,
+zoom, wipe). noxara_animar_objeto: entrada/salida (appear, fade, slide, zoom, pop, spin, drop; con
+direccion left|right|up|down y duracion en segundos), enfasis (pulse, wiggle, flash, float, turn),
+inicio y fin en segundos desde el inicio de su escena. noxara_agregar_musica crea música propia
+(estilos: energetico, tranquilo, corporativo, epico, lofi, electronico, hiphop, synthwave, acustico,
+suspenso, alegre, ambiental). noxara_agregar_voz lee un texto en voz alta (voz en español).
+noxara_agregar_audio pone un MP3/WAV de la computadora. noxara_agregar_subtitulos pone subtítulos con
+tiempos (estilos: clasico, grande, caja, resaltada, cinta, neon, minimo). Revisa con noxara_ver_pagina
+y al final exporta con noxara_exportar_video.
+
 Ejemplo de imagen: {"type":"image","src":"ID_DE_LA_BIBLIOTECA","x":0,"y":0,"width":800,"height":600,"fit":"cover"}
 Ejemplo: {"type":"text","x":80,"y":60,"width":900,"height":120,"text":"GOJO","fontFamily":"Oswald Variable","fontSize":96,"fontWeight":700,"color":"#FFFFFF"}
 
@@ -740,6 +751,113 @@ const TOOLS = [
       const target = await uniquePath(folder, result.nombreArchivo || 'proyecto.noxara');
       await fs.writeFile(target, Buffer.from(String(result.base64), 'base64'));
       return textResult({ guardado: target, fuentesOmitidas: result.fuentesOmitidas || [] });
+    },
+  },
+  {
+    name: 'noxara_animar_objeto',
+    title: 'Animar objeto',
+    description: 'Pone (o quita con animacion=null) la animación de un objeto: entrada, salida, énfasis y cuándo aparece y se va (segundos desde el inicio de su escena).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        objeto: { type: 'string', description: 'Id del objeto.' },
+        animacion: {
+          anyOf: [
+            {
+              type: 'object',
+              properties: {
+                entrada: { anyOf: [{ type: 'string' }, { type: 'object' }], description: 'Tipo ("fade") o {tipo, direccion, duracion, suavizado}.' },
+                salida: { anyOf: [{ type: 'string' }, { type: 'object' }, { type: 'null' }] },
+                enfasis: { anyOf: [{ type: 'string' }, { type: 'object' }, { type: 'null' }], description: 'Tipo o {tipo, duracion}.' },
+                inicio: { type: 'number', minimum: 0, description: 'Segundos.' },
+                fin: { anyOf: [{ type: 'number' }, { type: 'null' }], description: 'Segundos; null = hasta que acaba la escena.' },
+              },
+            },
+            { type: 'null' },
+          ],
+        },
+      },
+      required: ['objeto', 'animacion'],
+    },
+    run: forward('animar_objeto'),
+  },
+  {
+    name: 'noxara_ajustar_escena',
+    title: 'Duración y transición de escena',
+    description: 'Cambia cuánto dura una página (escena de video) y con qué transición entra.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        pagina: pageProp,
+        duracion: { type: 'number', minimum: 0.5, maximum: 600, description: 'Segundos.' },
+        transicion: { anyOf: [{ type: 'string', enum: ['none', 'fade', 'slide', 'push', 'zoom', 'wipe'] }, { type: 'object' }], description: 'Tipo o {tipo, duracion}.' },
+      },
+    },
+    run: forward('ajustar_escena'),
+  },
+  {
+    name: 'noxara_agregar_subtitulos',
+    title: 'Agregar subtítulos',
+    description: 'Pone subtítulos en una escena: lista de {texto, inicio, fin} en segundos desde el inicio de la escena, o el texto de un .srt.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        pagina: pageProp,
+        subtitulos: {
+          type: 'array',
+          items: { type: 'object', properties: { texto: { type: 'string' }, inicio: { type: 'number', minimum: 0, description: 'Segundos.' }, fin: { type: 'number', minimum: 0, description: 'Segundos.' } }, required: ['texto', 'inicio', 'fin'] },
+        },
+        srt: { type: 'string', description: 'Contenido de un archivo .srt (en lugar de «subtitulos»).' },
+        estilo: { type: 'string', enum: ['clasico', 'grande', 'caja', 'resaltada', 'cinta', 'neon', 'minimo'] },
+      },
+    },
+    run: forward('agregar_subtitulos', 120000),
+  },
+  {
+    name: 'noxara_agregar_musica',
+    title: 'Agregar música',
+    description: 'Crea música propia (sin derechos de autor) y la pone al inicio de la escena. Baja sola mientras suena una voz (ducking).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        pagina: pageProp,
+        estilo: { type: 'string', enum: ['energetico', 'tranquilo', 'corporativo', 'epico', 'lofi', 'electronico', 'hiphop', 'synthwave', 'acustico', 'suspenso', 'alegre', 'ambiental'] },
+        segundos: { type: 'number', minimum: 5, maximum: 180 },
+        bucle: { type: 'boolean', description: 'Sin principio ni final, para repetir.' },
+        variante: { type: 'integer', minimum: 0, description: 'Otra melodía del mismo estilo.' },
+        volumen: { type: 'number', minimum: 0, maximum: 1 },
+        ducking: { type: 'boolean', description: 'Bajar la música cuando hay voz (por omisión sí).' },
+      },
+    },
+    run: forward('agregar_musica', 180000),
+  },
+  {
+    name: 'noxara_agregar_audio',
+    title: 'Agregar audio de la computadora',
+    description: 'Pone un audio (MP3, WAV, OGG o M4A) que está en la computadora, en una escena y un segundo.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proyecto: projectProp,
+        pagina: pageProp,
+        ruta: { type: 'string', description: 'Ruta completa del archivo.' },
+        inicio: { type: 'number', minimum: 0, description: 'Segundos.' },
+        volumen: { type: 'number', minimum: 0, maximum: 1 },
+      },
+      required: ['ruta'],
+    },
+    run: async (args) => {
+      const { ruta, ...rest } = args;
+      const file = path.resolve(String(ruta || ''));
+      const stat = await fs.stat(file).catch(() => null);
+      if (!stat || !stat.isFile()) throw new Error(`No encuentro el archivo ${file}.`);
+      if (stat.size > 200 * 1024 * 1024) throw new Error('El audio es demasiado grande (máximo 200 MB).');
+      const bytes = await fs.readFile(file);
+      return textResult(await callApp('agregar_audio', { ...rest, base64: bytes.toString('base64'), nombre: path.basename(file) }, 180000));
     },
   },
   {

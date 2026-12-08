@@ -31,7 +31,7 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 - [x] 5. Plantillas de negocio: categoría «Para vender» con 7 plantillas (`designs-negocio.ts`).
 - [x] 6. Contorno de sticker (barra flotante y panel de la imagen; `src/features/sticker/`). Crea una imagen nueva en la Biblioteca; Ctrl+Z regresa.
 - [ ] 8. Grabar tu propia voz (micrófono).
-- [ ] 9. Claude arma videos (animaciones, música, voz, subtítulos por MCP).
+- [x] 9. Claude arma videos: noxara_animar_objeto, _ajustar_escena, _agregar_subtitulos, _agregar_musica, _agregar_audio (27 herramientas). La voz por texto llega con la 7.
 - [ ] 7. Voces automáticas en español (TTS local).
 
 ### Pendiente aparte
