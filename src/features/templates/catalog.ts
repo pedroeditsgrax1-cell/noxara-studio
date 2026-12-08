@@ -5,6 +5,7 @@ import { renderThumbnail } from '../../core/preview/svg';
 import type { TemplateCategory } from '../../i18n/redes.es-MX';
 import { commercialDeck, channelCover, tutorialThumbnail } from './designs-video';
 import { neighborhoodPoster, quoteLetter, simpleResume } from './designs-print';
+import { buttonPin, cardPack, keychain, priceTag, roundSticker, smallFlyer, tradingCard } from './designs-negocio';
 import { dailyQuote, productLaunch, seasonOffer, weeklyPoll } from './designs-social';
 import {
   postProduct,
@@ -94,6 +95,14 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('festival', 'impresos', 'evento música concierto feria', neighborhoodPoster),
   entry('cotizacion', 'impresos', 'factura presupuesto carta negocio', quoteLetter),
   entry('curriculum', 'impresos', 'cv empleo trabajo hoja de vida a4', simpleResume),
+  // Versión 1.2.2: para negocios que imprimen y venden.
+  entry('carta-tcg', 'negocio', 'carta coleccionable tcg juego anime tipo rareza lote reverso', tradingCard),
+  entry('sticker-redondo', 'negocio', 'sticker calcomanía etiqueta círculo vinil', roundSticker),
+  entry('pin-58', 'negocio', 'pin botón chapa button 58 mm', buttonPin),
+  entry('llavero', 'negocio', 'llavero acrílico recuerdo', keychain),
+  entry('etiqueta-precio', 'negocio', 'etiqueta precio producto tienda lote', priceTag),
+  entry('volante-media-carta', 'negocio', 'volante flyer publicidad media carta', smallFlyer),
+  entry('sobre-cartas', 'negocio', 'sobre bolsita cartas booster sorpresa', cardPack),
 ];
 
 const thumbnails = new Map<string, string>();

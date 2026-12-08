@@ -15,6 +15,7 @@ export const TEMPLATE_CATEGORIES = [
   'video-texto',
   'presentacion',
   'impresos',
+  'negocio',
 ] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 
@@ -31,6 +32,7 @@ export const redes = {
     'video-texto': 'Video con texto animado',
     presentacion: 'Presentación',
     impresos: 'Impresos',
+    negocio: 'Para vender (cartas, stickers, pines)',
   } satisfies Record<TemplateCategory, string>,
   categoryFilter: 'Filtrar por categoría',
   templateCount: (count: number) => `${count} ${plural(count, 'plantilla', 'plantillas')}`,

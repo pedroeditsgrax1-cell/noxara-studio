@@ -27,8 +27,8 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 - [x] 2. Arrastrar imágenes desde otra página web (`src/features/editor/dropped-images.ts`; en escritorio se descargan en `main.cjs`).
 - [x] 11. Actualización automática (electron-updater + latest.yml en Releases). Solo funciona desde la 1.2.2 en adelante: la 1.2.1 se actualiza a mano una vez.
 - [x] 3. Imprimir varias por hoja (menú ⋯ del editor; `src/core/print/imposition.ts`, `src/features/print/`). Marcas de corte, sangrado automático, reversos intercalados y reflejados.
-- [ ] 4. Crear en lote (plantilla + lista).
-- [ ] 5. Plantillas de negocio (cartas TCG, stickers, pines, llaveros, etiquetas de precio, volantes, sobres).
+- [x] 4. Crear en lote (menú ⋯ del editor; `src/core/bulk/merge.ts`, `src/features/bulk/`). {{campo}} en textos; capa de imagen/marco llamada {{imagen}}.
+- [x] 5. Plantillas de negocio: categoría «Para vender» con 7 plantillas (`designs-negocio.ts`).
 - [ ] 6. Contorno de sticker (borde blanco + línea de corte).
 - [ ] 8. Grabar tu propia voz (micrófono).
 - [ ] 9. Claude arma videos (animaciones, música, voz, subtítulos por MCP).
