@@ -61,7 +61,7 @@ const LETTER = { width: 215.9, height: 279.4 };
 /** Arriba casi pegado; abajo queda más espacio porque muchas impresoras cortan esa orilla. */
 const SHEET_TOP = 5;
 const SHEET_BOTTOM_MIN = 9;
-/** Línea de corte fina en las piezas redondas (para recortar con tijera o cortador). */
+/** Línea de corte fina alrededor de cada pieza (para recortar con tijera, guillotina o cortador). */
 const CUT_LINE = '#9CA3AF';
 
 export interface SheetSpec {
@@ -111,9 +111,9 @@ function letterSheet(spec: SheetSpec) {
 export const LETTER_SHEETS: Record<string, SheetSpec> = {
   pins54: { name: 'Hoja carta · 12 pines (círculo de 54 mm)', item: { width: 54, height: 54 }, shape: 'circle', cols: 3, rows: 4, gap: 6, cutLine: true },
   pins70: { name: 'Hoja carta · 6 pines de 58 mm (círculo de 70 mm)', item: { width: 70, height: 70 }, shape: 'circle', cols: 2, rows: 3, gap: 6, cutLine: true },
-  photocards: { name: 'Hoja carta · 9 photocards (55 × 85 mm)', item: { width: 55, height: 85 }, shape: 'square', cols: 3, rows: 3, gap: 0 },
-  envelopes: { name: 'Hoja carta · 9 sobresitos (52 × 75 mm)', item: { width: 52, height: 75 }, shape: 'square', cols: 3, rows: 3, gap: 0 },
-  cards: { name: 'Hoja carta · 9 cartas coleccionables (63 × 88 mm)', item: { width: 63, height: 88 }, shape: 'square', cols: 3, rows: 3, gap: 0 },
+  photocards: { name: 'Hoja carta · 9 photocards (55 × 85 mm)', item: { width: 55, height: 85 }, shape: 'square', cols: 3, rows: 3, gap: 0, cutLine: true },
+  envelopes: { name: 'Hoja carta · 9 sobresitos (52 × 75 mm)', item: { width: 52, height: 75 }, shape: 'square', cols: 3, rows: 3, gap: 0, cutLine: true },
+  cards: { name: 'Hoja carta · 9 cartas coleccionables (63 × 88 mm)', item: { width: 63, height: 88 }, shape: 'square', cols: 3, rows: 3, gap: 0, cutLine: true },
   stickers: { name: 'Hoja carta · 20 stickers redondos de 5 cm', item: { width: 50, height: 50 }, shape: 'circle', cols: 4, rows: 5, gap: 2, cutLine: true },
 };
 
