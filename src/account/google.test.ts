@@ -5,7 +5,8 @@ import { desktopCallbackUrl, desktopLoginRequest, profileFromCredential } from '
 vi.mock('../config/google', () => ({ GOOGLE_CLIENT_ID: '123-abc.apps.googleusercontent.com', WEB_APP_URL: 'https://noxara-studio.vercel.app', googleConfigured: () => true }));
 
 function token(claims: Record<string, unknown>): string {
-  const encode = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  // Como Google: el JSON va en UTF-8 y luego en base64url.
+  const encode = (value: unknown) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `${encode({ alg: 'RS256' })}.${encode(claims)}.firma`;
 }
 
