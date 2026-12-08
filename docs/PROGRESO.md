@@ -31,8 +31,8 @@ Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
 - [x] 5. Plantillas de negocio: categoría «Para vender» con 7 plantillas (`designs-negocio.ts`).
 - [x] 6. Contorno de sticker (barra flotante y panel de la imagen; `src/features/sticker/`). Crea una imagen nueva en la Biblioteca; Ctrl+Z regresa.
 - [ ] 8. Grabar tu propia voz (micrófono).
-- [x] 9. Claude arma videos: noxara_animar_objeto, _ajustar_escena, _agregar_subtitulos, _agregar_musica, _agregar_audio (27 herramientas). La voz por texto llega con la 7.
-- [x] 7. Voz automática en español (Piper «ald» es_MX, 63 MB, se descarga con permiso; `src/core/speech/spanish-g2p.ts`, `src/ai/tts*`, panel Música y sonidos; herramienta noxara_agregar_voz, 28 en total). Probar cómo suena: si algún sonido sale mal, ajustar reglas en spanish-g2p.ts.
+- [x] 9. Claude arma videos: noxara_animar_objeto, _ajustar_escena, _agregar_subtitulos, _agregar_musica, _agregar_audio (27 herramientas).
+- [x] 7. Voz automática en español: QUITADA por decisión del usuario (suena mal; las voces las hace con otra IA y entra como audio con noxara_agregar_audio). Ver el historial de git por si se retoma (Kokoro era la alternativa).
 
 ### Pendiente aparte
 - [ ] Probar en la vista previa: cerrar sesión, modo invitado y el aviso de invitado.

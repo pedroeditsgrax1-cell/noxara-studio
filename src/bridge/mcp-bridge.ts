@@ -458,30 +458,6 @@ const methods: Record<string, (params: Params) => Promise<unknown>> = {
     });
   },
 
-  async agregar_voz(params) {
-    const text = String(params.texto ?? '').trim();
-    if (text === '') throw new BridgeError('Falta «texto».');
-    const speed = params.velocidad === undefined ? 1 : Number(params.velocidad);
-    if (!Number.isFinite(speed) || speed < 0.5 || speed > 2) throw new BridgeError('«velocidad» va de 0.5 a 2 (1 = normal).');
-    const at = params.inicio === undefined ? 0 : Number(params.inicio);
-    if (!Number.isFinite(at) || at < 0) throw new BridgeError('«inicio» debe ser segundos (0 o más).');
-    const { speak, voiceReady } = await import('../ai/tts-client');
-    if (!(await voiceReady())) {
-      throw new BridgeError('La voz en español no está descargada. Pide a la persona que la descargue una vez en Noxara: panel «Música y sonidos» → «Voz automática» → «Descargar la voz».');
-    }
-    return withEditor(params.proyecto, params.pagina, async () => {
-      const [{ normalize }, { insertGeneratedAudio }, { useAnimation }] = await Promise.all([import('../core/audio/voice'), import('../state/editor/pro'), import('../state/animation')]);
-      const spoken = await speak(text, speed);
-      const samples = normalize(spoken.samples);
-      // El cabezal va al segundo pedido de la escena y ahí se inserta.
-      useAnimation.setState({ time: Math.round(at * 1000) });
-      const name = `Voz: ${text.slice(0, 28)}${text.length > 28 ? '…' : ''}`;
-      const id = await insertGeneratedAudio({ sampleRate: spoken.sampleRate, channels: [samples], beats: [], bpm: 0, bars: 0 }, name, { atPlayhead: true, volume: 1 });
-      if (!id) throw new BridgeError('No se pudo poner la voz (¿ya hay demasiados audios?).');
-      return { clip: id, segundos: Math.round((samples.length / spoken.sampleRate) * 10) / 10 };
-    });
-  },
-
   async agregar_audio(params) {
     const name = String(params.nombre ?? 'audio').slice(0, 200);
     const bytes = fromBase64(String(params.base64 ?? ''));

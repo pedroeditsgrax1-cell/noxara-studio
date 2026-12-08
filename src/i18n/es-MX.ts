@@ -30,8 +30,6 @@ const errors: Record<ErrorCode, string> = {
   'export-failed': 'No se pudo crear la imagen. Cierra otras pestañas e inténtalo de nuevo.',
   'export-cancelled': 'Exportación cancelada. No se descargó nada.',
   'backup-invalid': 'Ese archivo no es una copia de seguridad de Noxara, o está dañado.',
-  'tts-empty': 'Escribe el texto que quieres que se lea.',
-  'tts-no-voice': 'Primero descarga la voz en español (panel Música y sonidos → Voz automática).',
   'backup-newer': 'Esa copia se hizo con una versión más nueva de Noxara. Actualiza Noxara y vuelve a intentarlo.',
   'photo-failed': 'No se pudo procesar la foto. Cierra otras pestañas e inténtalo de nuevo.',
   'font-too-large': 'Esta fuente pesa demasiado. El máximo es de 20 MB.',

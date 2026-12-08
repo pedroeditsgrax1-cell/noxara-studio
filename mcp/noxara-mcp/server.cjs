@@ -530,7 +530,7 @@ zoom, wipe). noxara_animar_objeto: entrada/salida (appear, fade, slide, zoom, po
 direccion left|right|up|down y duracion en segundos), enfasis (pulse, wiggle, flash, float, turn),
 inicio y fin en segundos desde el inicio de su escena. noxara_agregar_musica crea música propia
 (estilos: energetico, tranquilo, corporativo, epico, lofi, electronico, hiphop, synthwave, acustico,
-suspenso, alegre, ambiental). noxara_agregar_voz lee un texto en voz alta (voz en español).
+suspenso, alegre, ambiental). Para la voz, usa un audio ya hecho con noxara_agregar_audio.
 noxara_agregar_audio pone un MP3/WAV de la computadora. noxara_agregar_subtitulos pone subtítulos con
 tiempos (estilos: clasico, grande, caja, resaltada, cinta, neon, minimo). Revisa con noxara_ver_pagina
 y al final exporta con noxara_exportar_video.
@@ -834,23 +834,6 @@ const TOOLS = [
       },
     },
     run: forward('agregar_musica', 180000),
-  },
-  {
-    name: 'noxara_agregar_voz',
-    title: 'Agregar voz (texto a voz)',
-    description: 'Lee un texto en voz alta con una voz en español de México y lo pone en la escena, en el segundo indicado. La voz se crea en la computadora de la persona.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        proyecto: projectProp,
-        pagina: pageProp,
-        texto: { type: 'string', description: 'Lo que dice la voz (hasta 5000 caracteres). Escribe los números como se dicen si quieres controlarlos.' },
-        velocidad: { type: 'number', minimum: 0.5, maximum: 2, description: '1 = normal; 0.85 más lenta; 1.15 más rápida.' },
-        inicio: { type: 'number', minimum: 0, description: 'Segundos desde el inicio de la escena.' },
-      },
-      required: ['texto'],
-    },
-    run: forward('agregar_voz', 600000),
   },
   {
     name: 'noxara_agregar_audio',
