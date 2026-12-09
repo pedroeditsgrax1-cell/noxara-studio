@@ -11,7 +11,7 @@ import { routes } from './router';
 
 const ROUTES = [
   ['/', '¿Qué vas a hacer hoy?'],
-  ['/inicio', '¿Qué vas a crear hoy?'],
+  ['/inicio', 'Diseño y venta'],
   ['/nuevo', 'Tamaño personalizado'],
   ['/proyectos', 'Proyectos'],
   ['/plantillas', 'Frase del día'],

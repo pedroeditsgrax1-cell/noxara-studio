@@ -20,7 +20,8 @@ import { ProjectStrip } from '../projects/ProjectTile';
 import { SheetButton } from '../projects/SheetButton';
 import { TEMPLATES, type TemplateEntry } from '../templates/catalog';
 import { TemplateDialog, TemplateTile } from '../templates/TemplateTile';
-import { BrandLogo } from '../themes/BrandLogo';
+import { MODE_ICONS } from '../lobby/LobbyPage';
+import { OfficeStart } from '../office/OfficeStart';
 import { TOOL_STAGES } from '../tools/catalog';
 
 // Las etapas de imagen más recientes y la siguiente: así «Mejorar y ampliar» y el apartado de IA quedan a mano.
@@ -38,34 +39,45 @@ function SectionHead({ title, to, linkLabel }: { title: string; to: string; link
   );
 }
 
-function Hero() {
+/** Versión 1.2.3: encabezado del modo, más limpio que la portada grande de antes. */
+function ModeHeader() {
+  const mode = useAppMode((state) => state.mode) ?? 'venta';
+  const Icon = MODE_ICONS[mode];
   return (
-    <section className="hero-panel fold mt-4 mb-8 grid items-center gap-6 p-6 md:mt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,360px)] md:p-10">
-      <div>
-        <p className="rule-label">{t.brand.slogan}</p>
-        <h1 className="mt-4 text-4xl leading-[1.08] font-semibold tracking-tight md:text-6xl">{t.home.title}</h1>
-        <p className="mt-4 max-w-lg text-sm md:text-base">{t.home.lead}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <ButtonLink variant="invert" to={paths.create}>
+    <section className="mode-header mt-6 mb-2 flex flex-wrap items-end gap-6 md:mt-10">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <span className="lobby-icon" aria-hidden>
+          <Icon size={26} strokeWidth={1.75} />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t.lobby.modes[mode].title}</h1>
+          <p className="mt-1 text-sm text-muted">{t.lobby.modes[mode].body}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {mode !== 'oficina' && (
+          <ButtonLink variant="primary" to={paths.create}>
             <PenLine size={16} aria-hidden />
             {t.top.create}
           </ButtonLink>
-          <OpenProjectButton className="border-on-rail! text-on-rail! hover:border-rail-soft!" />
-          <ButtonLink variant="ghost" to={paths.settings} className="text-on-rail! hover:underline">
-            <SlidersHorizontal size={15} aria-hidden />
-            {t.home.settingsLink}
-          </ButtonLink>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <DownloadWindowsLink className="min-h-9 border-on-rail! px-3 text-on-rail! hover:border-rail-soft!" />
-          <DownloadWindowsDetail />
-          <InstallAppButton className="min-h-9 border-on-rail! px-3 text-on-rail! hover:border-rail-soft!" />
-        </div>
+        )}
+        <OpenProjectButton />
       </div>
-      {/* El logo es vectorial y sin fondo: se pone directamente sobre el degradado. */}
-      <div className="hidden md:block">
-        <BrandLogo className="mx-auto w-full max-w-[340px]" />
-      </div>
+    </section>
+  );
+}
+
+/** Descargas de la app, discretas al final del inicio. */
+function GetTheApp() {
+  return (
+    <section className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-6 text-sm">
+      <DownloadWindowsLink className="min-h-9 px-3" />
+      <DownloadWindowsDetail />
+      <InstallAppButton className="min-h-9 px-3" />
+      <Link to={paths.settings} className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted hover:text-content">
+        <SlidersHorizontal size={14} aria-hidden />
+        {t.home.settingsLink}
+      </Link>
     </section>
   );
 }
@@ -210,13 +222,16 @@ function LibraryAndTools() {
 
 export function HomePage() {
   usePageTitle(t.nav.home);
+  const mode = useAppMode((state) => state.mode) ?? 'venta';
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 md:px-8">
-      <Hero />
+      <ModeHeader />
+      {mode === 'oficina' && <OfficeStart />}
       <Formats />
       <Recent />
       <Templates />
-      <LibraryAndTools />
+      {mode === 'venta' && <LibraryAndTools />}
+      <GetTheApp />
     </div>
   );
 }

@@ -22,4 +22,7 @@ export const paths = {
   trash: '/papelera',
   settings: '/configuracion',
   project: (id: string) => `/proyecto/${encodeURIComponent(id)}`,
+  /** Versión 1.2.3: Oficina. */
+  sheet: (id: string) => `/hoja/${encodeURIComponent(id)}`,
+  doc: (id: string) => `/documento/${encodeURIComponent(id)}`,
 };

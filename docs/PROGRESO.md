@@ -89,5 +89,7 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 ## Versión 1.2.3 (borrador, rama `version-1.2.3`)
 Pedido de la persona (8 dic 2026): dividir la app en 4 modos con un menú principal al entrar; Oficina con Word, Excel y PowerPoint que abren y guardan archivos reales; interfaz más limpia y con más aire (sobre todo el editor de video). Respuestas: archivos reales (.xlsx/.docx/.pptx), cada modo ve solo sus proyectos, siempre el menú al entrar, la interfaz se siente apretada en todo y más en video.
 - [x] Menú principal (`/`, `features/lobby/LobbyPage.tsx`) y modos (`core/modes.ts`, `state/mode.ts` en sessionStorage). Inicio del modo en `/inicio`. `ProjectMeta.mode` al crear; los viejos se deducen (`modeOfProject`). Proyectos, plantillas, tamaños e inicio filtrados por modo. Chip del modo en la barra de arriba (vuelve al menú) y «Menú principal» en el riel.
-- [ ] Oficina: Excel (.xlsx), Word (.docx), PowerPoint (.pptx).
+- [x] Oficina, Excel: `/hoja/:id` (`features/office/sheet/`: store, SheetGrid virtual, SheetPage). Núcleo puro en `core/office/sheet/` (model, formula con nombres en español y `;`, calc con ciclos, format, ops: insertar/borrar con fórmulas ajustadas, copiar/pegar TSV). Lee/guarda .xlsx con ExcelJS (`features/office/xlsx.ts`, chunk bajo demanda). Archivos en el almacén `office` (migración 4, `storage/office.ts`).
+- [x] Oficina, Word: `/documento/:id` (`features/office/doc/DocPage.tsx`), hoja carta con márgenes de 2.5 cm; lee .docx con mammoth y guarda con docx (`features/office/docx.ts`).
+- [ ] Oficina, PowerPoint: abrir .pptx como proyecto de NOXARA y exportar a .pptx.
 - [ ] Interfaz más limpia (todo; primero el editor de video).

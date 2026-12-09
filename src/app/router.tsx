@@ -21,6 +21,17 @@ export const routes: RouteObject[] = [
     children: [
       // El editor va a pantalla completa, fuera del marco con la navegación.
       { path: 'proyecto/:id', element: <EditorPage /> },
+      // Versión 1.2.3: Excel y Word de Oficina, a pantalla completa y descargados al abrirlos.
+      {
+        path: 'hoja/:id',
+        hydrateFallbackElement: <RouteLoading />,
+        lazy: () => import('../features/office/sheet/SheetPage').then((module) => ({ Component: module.SheetPage })),
+      },
+      {
+        path: 'documento/:id',
+        hydrateFallbackElement: <RouteLoading />,
+        lazy: () => import('../features/office/doc/DocPage').then((module) => ({ Component: module.DocPage })),
+      },
       // Versión 1.2.3: menú principal (los cuatro modos), también a pantalla completa.
       { index: true, element: <LobbyPage /> },
       {

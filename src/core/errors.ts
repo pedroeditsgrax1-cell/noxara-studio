@@ -68,7 +68,9 @@ export type ErrorCode =
   | 'gif-failed'
   | 'audio-limit'
   | 'backup-invalid'
-  | 'backup-newer';
+  | 'backup-newer'
+  // Versión 1.2.3: un archivo de Office que no se pudo leer.
+  | 'office-unreadable';
 
 export class NoxaraError extends Error {
   readonly code: ErrorCode;

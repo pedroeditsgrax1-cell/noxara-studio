@@ -197,6 +197,539 @@
     background: var(--color-accent);
   }
 
+  /* Versión 1.2.3: Oficina (Excel y Word). Barras neutras y con aire; el documento, en papel blanco. */
+  .office-app {
+    background: var(--color-ground);
+  }
+
+  .office-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    height: 3.25rem;
+    padding: 0 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-raised);
+  }
+
+  .office-name {
+    min-width: 0;
+    max-width: 22rem;
+    flex: 1;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    background: transparent;
+    border: 1px solid transparent;
+  }
+
+  .office-name:hover,
+  .office-name:focus {
+    border-color: var(--color-line);
+  }
+
+  .office-badge {
+    display: grid;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    place-items: center;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+  }
+
+  .office-toolbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.75rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-raised);
+  }
+
+  .office-tool {
+    display: inline-flex;
+    flex: none;
+    width: 2.125rem;
+    height: 2.125rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-muted);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .office-tool:hover:not(:disabled),
+  .office-tool.is-active {
+    color: var(--color-content);
+    background: var(--color-surface);
+  }
+
+  .office-tool.is-active {
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+
+  .office-tool:disabled {
+    opacity: 0.35;
+  }
+
+  .office-sep {
+    flex: none;
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 0.375rem;
+    background: var(--color-line);
+  }
+
+  .office-select {
+    height: 2.125rem;
+    padding: 0 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-content);
+    background: var(--color-field);
+    border: 1px solid var(--color-line);
+  }
+
+  .office-text-button {
+    flex: none;
+    height: 2.125rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+
+  .office-text-button:hover {
+    color: var(--color-content);
+  }
+
+  .office-primary {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2.125rem;
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+  }
+
+  .office-primary:hover {
+    color: var(--color-on-accent-hover);
+    background: var(--color-accent-hover);
+  }
+
+  .office-pop {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    z-index: 30;
+    border: 1px solid var(--color-line);
+    background: var(--color-raised);
+    box-shadow: 0 12px 32px -12px var(--color-glow);
+  }
+
+  .office-swatch {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1px solid var(--color-line);
+  }
+
+  .office-swatch:hover {
+    outline: 2px solid var(--color-highlight);
+  }
+
+  .office-menu-item {
+    padding: 0.5rem 0.875rem;
+    text-align: left;
+    font-size: 0.8125rem;
+  }
+
+  .office-menu-item:hover {
+    background: var(--color-surface);
+  }
+
+  .office-formula {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 2.25rem;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-raised);
+  }
+
+  .office-name-box {
+    flex: none;
+    width: 6.5rem;
+    padding: 0 0.75rem;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-right: 1px solid var(--color-line);
+  }
+
+  .office-fx {
+    flex: none;
+    padding: 0 0.625rem;
+    font-size: 0.8125rem;
+    font-style: italic;
+    color: var(--color-muted);
+  }
+
+  .office-formula-input {
+    min-width: 0;
+    flex: 1;
+    height: 100%;
+    padding: 0 0.5rem;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.8125rem;
+    background: transparent;
+  }
+
+  .office-formula-input::placeholder {
+    color: var(--color-muted);
+    opacity: 0.6;
+  }
+
+  .office-tabs {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    min-height: 2.5rem;
+    padding: 0 0.5rem;
+    overflow-x: auto;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-raised);
+  }
+
+  .office-tab-wrap {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  .office-tab {
+    height: 2rem;
+    padding: 0 0.875rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    background: transparent;
+  }
+
+  .office-tab-wrap.is-active,
+  input.office-tab {
+    color: var(--color-content);
+    background: var(--color-surface);
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+
+  .office-tab-wrap.is-active .office-tab {
+    color: var(--color-content);
+  }
+
+  .office-tab-close {
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: 0.25rem;
+    place-items: center;
+    color: var(--color-muted);
+  }
+
+  .office-tab-close:hover {
+    color: var(--color-content);
+  }
+
+  /* Inicio de Oficina: tarjetas para empezar. */
+  .office-start-card {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 1.125rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-raised);
+    transition:
+      border-color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .office-start-card:hover:not(:disabled) {
+    border-color: var(--color-highlight);
+    background: var(--color-surface);
+  }
+
+  .office-start-icon {
+    display: grid;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+  }
+
+  .office-start-icon-sm {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  /* Word: escritorio gris con la hoja carta al centro. */
+  .doc-desk {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    padding: 2rem 1rem 4rem;
+    background: var(--color-surface);
+  }
+
+  .doc-page {
+    margin: 0 auto;
+    color: var(--doc-ink);
+    background: var(--doc-paper);
+    font-family: Calibri, Carlito, 'Inter Variable', system-ui, sans-serif;
+    font-size: 11pt;
+    line-height: 1.4;
+    outline: none;
+    box-shadow: 0 10px 40px -16px var(--color-scrim);
+    overflow-wrap: anywhere;
+  }
+
+  .doc-page h1 {
+    margin: 0.6em 0 0.3em;
+    font-size: 20pt;
+    font-weight: 700;
+  }
+
+  .doc-page h2 {
+    margin: 0.6em 0 0.3em;
+    font-size: 16pt;
+    font-weight: 700;
+  }
+
+  .doc-page h3 {
+    margin: 0.5em 0 0.25em;
+    font-size: 13pt;
+    font-weight: 700;
+  }
+
+  .doc-page p {
+    margin: 0 0 0.6em;
+  }
+
+  .doc-page ul {
+    margin: 0 0 0.6em 1.5em;
+    list-style: disc;
+  }
+
+  .doc-page ol {
+    margin: 0 0 0.6em 1.5em;
+    list-style: decimal;
+  }
+
+  .doc-page table {
+    width: 100%;
+    margin: 0.4em 0 0.8em;
+    border-collapse: collapse;
+  }
+
+  .doc-page td,
+  .doc-page th {
+    min-width: 2em;
+    padding: 0.25em 0.5em;
+    vertical-align: top;
+    border: 1px solid currentColor;
+  }
+
+  .doc-page img {
+    display: inline-block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .doc-page a {
+    text-decoration: underline;
+  }
+
+  .doc-break {
+    height: 0;
+    margin: 1.5em 0;
+    border-top: 1px dashed currentColor;
+    opacity: 0.4;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+
+    .doc-page,
+    .doc-page * {
+      visibility: visible;
+    }
+
+    .doc-page {
+      position: absolute;
+      inset: 0 auto auto 0;
+      box-shadow: none;
+    }
+
+    .doc-break {
+      break-after: page;
+      border: 0;
+    }
+  }
+
+  /* Cuadrícula: papel blanco como en Excel; encabezados con el tema. */
+  .sheet-scroll {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    outline: none;
+    background: var(--sheet-paper);
+    color: var(--sheet-ink);
+    font-size: 13px;
+    user-select: none;
+  }
+
+  .sheet-canvas {
+    position: relative;
+  }
+
+  .sheet-col-heads {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .sheet-row-heads {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+  }
+
+  .sheet-corner {
+    position: sticky;
+    left: 0;
+    z-index: 4;
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .sheet-head {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: var(--color-muted);
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .sheet-row-heads .sheet-head {
+    left: 0;
+  }
+
+  .sheet-col-heads .sheet-head {
+    top: 0;
+  }
+
+  .sheet-head.is-selected {
+    color: var(--color-content);
+    background: var(--color-tint-strong);
+  }
+
+  .sheet-resize {
+    position: absolute;
+    z-index: 1;
+  }
+
+  .sheet-resize-col {
+    top: 0;
+    right: -3px;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+  }
+
+  .sheet-resize-row {
+    left: 0;
+    bottom: -3px;
+    width: 100%;
+    height: 6px;
+    cursor: row-resize;
+  }
+
+  .sheet-body {
+    position: absolute;
+  }
+
+  .sheet-line {
+    position: absolute;
+    pointer-events: none;
+    background: var(--sheet-grid);
+  }
+
+  .sheet-cell {
+    position: absolute;
+    padding: 0 6px;
+    overflow: hidden;
+    line-height: 25px;
+    white-space: nowrap;
+    text-overflow: clip;
+    box-shadow:
+      inset -1px 0 var(--sheet-grid),
+      inset 0 -1px var(--sheet-grid);
+  }
+
+  .sheet-selection {
+    position: absolute;
+    pointer-events: none;
+    background: var(--sheet-select-fill);
+  }
+
+  .sheet-focus {
+    position: absolute;
+    pointer-events: none;
+    border: 2px solid var(--sheet-select);
+  }
+
+  .sheet-clip {
+    position: absolute;
+    pointer-events: none;
+    border: 2px dashed var(--sheet-select);
+  }
+
+  .sheet-editor {
+    position: absolute;
+    z-index: 1;
+    padding: 0 6px;
+    font: inherit;
+    line-height: 25px;
+    resize: none;
+    overflow: hidden;
+    color: var(--sheet-ink);
+    background: var(--sheet-paper);
+    border: 2px solid var(--sheet-select);
+    outline: none;
+    box-shadow: 0 6px 18px -8px var(--sheet-select);
+  }
+
   /* Versión 1.2.3: menú principal con los cuatro modos. */
   .lobby {
     background:

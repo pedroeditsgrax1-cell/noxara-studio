@@ -123,3 +123,20 @@ export interface TemplateRecord {
   thumbnail: string;
   assetIds: string[];
 }
+
+/** Versión 1.2.3: tipos de archivo de Oficina que se guardan con sus propios bytes. */
+export type OfficeKind = 'xlsx' | 'docx';
+
+/** Un archivo de Excel o de Word: se guarda en su formato real, listo para descargarse. */
+export interface OfficeFile {
+  id: string;
+  name: string;
+  kind: OfficeKind;
+  /** El archivo tal cual (.xlsx o .docx). */
+  bytes: ArrayBuffer;
+  size: number;
+  createdAt: number;
+  updatedAt: number;
+  openedAt: number;
+  trashedAt: number | null;
+}

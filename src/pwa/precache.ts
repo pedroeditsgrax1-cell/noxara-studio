@@ -3,10 +3,10 @@
 
 /**
  * Lo pesado u opcional se guarda solo cuando se usa: el motor de IA (ORT y su .wasm de ~25 MB),
- * los muxers de video y GIF, los mapas de código y las fuentes .woff de respaldo (los navegadores
+ * los muxers de video y GIF, ExcelJS (versión 1.2.3: solo al abrir una hoja), los mapas de código y las fuentes .woff de respaldo (los navegadores
  * actuales usan las .woff2).
  */
-export const ON_DEMAND_FILE = /^assets\/(?:ort[.-]|mp4-muxer-|webm-muxer-|gifenc-)|\.(?:wasm|map|woff)$/i;
+export const ON_DEMAND_FILE = /^assets\/(?:ort[.-]|mp4-muxer-|webm-muxer-|gifenc-|exceljs[.-])|\.(?:wasm|map|woff)$/i;
 
 /** Lo del armazón: la página, el código y estilos de la app, las fuentes y los iconos. */
 const SHELL_FILE = /^(?:index\.html|assets\/.+\.(?:js|mjs|css|woff2|svg))$/i;

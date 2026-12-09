@@ -9,6 +9,7 @@ import type {
   ProjectMeta,
   SettingRecord,
   StoredDocument,
+  OfficeFile,
   TemplateRecord,
 } from './types';
 
@@ -53,6 +54,8 @@ export interface NoxaraSchema extends DBSchema {
   drafts: { key: string; value: DraftRecord };
   /** Etapa 8: plantillas propias («Mis plantillas»). */
   templates: { key: string; value: TemplateRecord; indexes: { 'by-asset': string } };
+  /** Versión 1.2.3: archivos de Oficina (Excel y Word), guardados en su propio formato. */
+  office: { key: string; value: OfficeFile };
 }
 
 type Database = IDBPDatabase<NoxaraSchema>;
@@ -81,6 +84,10 @@ const MIGRATIONS: ReadonlyArray<(db: Database) => void> = [
   (db) => {
     const templates = db.createObjectStore('templates', { keyPath: 'id' });
     templates.createIndex('by-asset', 'assetIds', { multiEntry: true });
+  },
+  // Versión 1.2.3: archivos de Oficina (.xlsx y .docx), con sus bytes tal cual.
+  (db) => {
+    db.createObjectStore('office', { keyPath: 'id' });
   },
 ];
 
