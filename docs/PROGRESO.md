@@ -88,6 +88,8 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 
 ## Después de 1.2.5 (web)
 - Cartitas coleccionables de Pin Imperial (pedido 9 dic): 52 × 75 mm, `designs-cartitas.ts` (4 frentes por rareza: común, rara, épica, legendaria + reverso azul marino con línea dorada y «PIN IMPERIAL»; sin brillo ni holo; capas {{imagen}}, {{nombre}}, {{numero}}), «Hoja carta · 9 cartitas», producto `cartita` en Pedidos. Ojo: `letterSpacing` va en píxeles del documento (usar mm()).
+- Colección de cartitas en la app de PC de la persona (proyecto «Colección Pin Imperial · 18 cartitas», hecho con el conector): 90 cartitas (18 épicas, 36 raras, 36 comunes), 10 hojas de frentes + 2 de reversos, números «NN/90». Sobres de 5 (1 épica, 2 raras, 2 comunes, animes distintos): 18 sobres por vuelta sin repetir; la lista y el reparto se verificaron con un script.
+- Fotos solo en marcos (pedido 9 dic): `pickPhotoTarget` en `core/document/photo-target.ts`. Si la página tiene marcos, una foto soltada o movida solo entra en un marco (aunque haya textos o figuras encima); sin marcos sigue lo de 1.2.2 (figura → marco).
 
 ## Versión 1.2.5 (9 dic 2026)
 - Código abierto GPL-3.0-or-later (la persona eligió GPL): LICENSE (texto oficial), README con «¿Es seguro?», CONTRIBUTING.md, SECURITY.md; licencia en package.json, desktop y manifiesto del conector.

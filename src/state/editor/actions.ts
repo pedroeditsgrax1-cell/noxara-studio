@@ -46,7 +46,7 @@ import { groupObjects } from '../../core/document/groups';
 import { catalogFont } from '../../fonts/catalog';
 import type { PagePosition } from '../../core/document/position';
 import { findObject, isLockedInTree, parentOf, replaceObject } from '../../core/document/tree';
-import { frameShapeFor, shapeToFrame } from '../../core/document/photo-target';
+import { pickPhotoTarget, shapeToFrame } from '../../core/document/photo-target';
 import { rotatePoint } from '../../core/document/bounds';
 import { checkPixelSize } from '../../core/document/units';
 import { editForReplacement } from '../../core/photo/replace';
@@ -394,16 +394,12 @@ export function frameAt(point: { x: number; y: number }): FrameObject | null {
 /**
  * Versión 1.2.2: dónde cae una foto soltada en un punto. Un marco, o una figura que puede volverse
  * marco (círculo, cuadrado, estrella, hexágono). `maxArea` evita que una figura grande del fondo
- * se trague la foto al moverla por encima.
+ * se trague la foto al moverla por encima. Desde 1.2.6, en una página con marcos solo cuentan los
+ * marcos (ver `pickPhotoTarget`).
  */
 export function photoTargetAt(point: { x: number; y: number }, options: { ignore?: string; maxArea?: number } = {}): DocumentObject | null {
   const objects = currentPage(useEditor.getState())?.objects ?? [];
-  const top = [...objects].reverse().find((object) => object.id !== options.ignore && object.visible && containsPoint(object, point));
-  if (!top || top.locked) return null;
-  if (top.type === 'frame') return top;
-  if (!frameShapeFor(top)) return null;
-  if (options.maxArea !== undefined && top.width * top.height > options.maxArea) return null;
-  return top;
+  return pickPhotoTarget(objects, (object) => containsPoint(object, point), options);
 }
 
 /** Pone la foto en el marco o convierte la figura en marco con la foto. `remove` quita otro objeto (la foto movida) en el mismo paso. */
