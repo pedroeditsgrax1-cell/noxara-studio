@@ -108,6 +108,11 @@ export const THEME_IDS = [
   'medianoche',
   'obsidiana',
   'brasa',
+  'cafe',
+  'moca',
+  'madera',
+  'malva',
+  'lavanda',
 ] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -410,6 +415,92 @@ export const THEMES: readonly Theme[] = [
       railFrom: '#0A0A0A', railTo: '#000000', heroEnd: '#000000', onRail: '#F5F5F5', railSoft: '#FBBF24',
       railHover: '#1C1C1C', railActive: '#FBBF24', onRailActive: '#000000',
       markA: '#FDE68A', markB: '#FBBF24', markDeep: '#92400E', glow: '#FBBF2414', stageGlow: '#FBBF241F', scrim: '#000000',
+    },
+  },
+  // Versión 1.2.3: estilos cálidos y morados con las paletas que eligió la persona.
+  {
+    // Cafés tostados de la paleta marrón, con crema y caramelo en los acentos.
+    id: 'cafe',
+    name: 'Café',
+    kind: 'dark',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#221811', raised: '#2C2018', surface: '#3A2A1F', field: '#1B130D', tint: '#33251B', tintStrong: '#553D2A',
+      content: '#FFF9E1', muted: '#C7B69F', soft: '#E3D7BF', highlight: '#E0B98A', disabled: '#CDBDA6',
+      line: '#4A3627', control: '#A88C70', focus: '#E3D7BF',
+      accent: '#D9A066', onAccent: '#221811', accentHover: '#E8BC8C', onAccentHover: '#221811',
+      invert: '#FFF9E1', onInvert: '#221811', invertAccent: '#7E5A2E', invertHover: '#E3D7BF',
+      railFrom: '#735945', railTo: '#553D2A', heroEnd: '#2C2018', onRail: '#FFF9E1', railSoft: '#E3D7BF',
+      railHover: '#8A6B52', railActive: '#FFF9E1', onRailActive: '#553D2A',
+      markA: '#E3D7BF', markB: '#D08A4E', markDeep: '#3E1A0E', glow: '#D9A0661F', stageGlow: '#D9A0662B', scrim: '#120C08',
+    },
+  },
+  {
+    // Moca y gris pizarra: sobrio, para trabajo y documentos.
+    id: 'moca',
+    name: 'Moca profesional',
+    kind: 'light',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#F5F0EB', raised: '#FBF8F5', surface: '#E6DED6', field: '#FFFFFF', tint: '#EDE5DD', tintStrong: '#DCCFC3',
+      content: '#2E1E14', muted: '#54443A', soft: '#5A3D2B', highlight: '#5F4130', disabled: '#5E4E43',
+      line: '#D9CCC0', control: '#8B6B5B', focus: '#5A3D2B',
+      accent: '#5A3D2B', onAccent: '#FFFFFF', accentHover: '#465661', onAccentHover: '#FFFFFF',
+      invert: '#2E1E14', onInvert: '#FBF8F5', invertAccent: '#E6DED6', invertHover: '#4A3528',
+      railFrom: '#5A3D2B', railTo: '#3E2A1D', heroEnd: '#2E1E14', onRail: '#FFFFFF', railSoft: '#E6DED6',
+      railHover: '#465661', railActive: '#FFFFFF', onRailActive: '#5A3D2B',
+      markA: '#8B6B5B', markB: '#5A3D2B', markDeep: '#2E1E14', glow: '#5A3D2B1A', stageGlow: '#5A3D2B20', scrim: '#2E1E14',
+    },
+  },
+  {
+    // Crema, rosa arena, caramelo y café oscuro: madera y papel de antes.
+    id: 'madera',
+    name: 'Madera vintage',
+    kind: 'light',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#F3EEE8', raised: '#FAF7F3', surface: '#EADFD5', field: '#FFFFFF', tint: '#EFE3D9', tintStrong: '#E2C9B9',
+      content: '#3E160C', muted: '#5C3220', soft: '#643521', highlight: '#7A3E1F', disabled: '#674335',
+      line: '#E0CFC2', control: '#A0622B', focus: '#643521',
+      accent: '#643521', onAccent: '#FFF8F2', accentHover: '#7A4128', onAccentHover: '#FFF8F2',
+      invert: '#3E160C', onInvert: '#F3EEE8', invertAccent: '#E2C9B9', invertHover: '#643521',
+      railFrom: '#643521', railTo: '#3E160C', heroEnd: '#2A0F08', onRail: '#FFF8F2', railSoft: '#E2C9B9',
+      railHover: '#7A4128', railActive: '#F3EEE8', onRailActive: '#643521',
+      markA: '#A0622B', markB: '#643521', markDeep: '#3E160C', glow: '#6435211A', stageGlow: '#64352120', scrim: '#3E160C',
+    },
+  },
+  {
+    // Ciruela profunda con rosa malva en los acentos.
+    id: 'malva',
+    name: 'Malva',
+    kind: 'dark',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#24142D', raised: '#2E1A39', surface: '#3B2349', field: '#1D1024', tint: '#33203F', tintStrong: '#5B3765',
+      content: '#FBEFF5', muted: '#D7A8C4', soft: '#F3CDDE', highlight: '#E2B6D0', disabled: '#DDBCD2',
+      line: '#4A2D58', control: '#C595C0', focus: '#F3CDDE',
+      accent: '#D7A8C4', onAccent: '#24142D', accentHover: '#F3CDDE', onAccentHover: '#24142D',
+      invert: '#F3CDDE', onInvert: '#24142D', invertAccent: '#5B3765', invertHover: '#D7A8C4',
+      railFrom: '#7F4F82', railTo: '#3B2349', heroEnd: '#24142D', onRail: '#FFFFFF', railSoft: '#F3CDDE',
+      railHover: '#6E426F', railActive: '#F3CDDE', onRailActive: '#3B2349',
+      markA: '#F3CDDE', markB: '#C595C0', markDeep: '#3B2349', glow: '#9E69991F', stageGlow: '#9E69992B', scrim: '#140A19',
+    },
+  },
+  {
+    // Lavanda pastel a pleno día, con morado en las barras.
+    id: 'lavanda',
+    name: 'Lavanda',
+    kind: 'light',
+    tokens: {
+      ...TRANSPARENCY_CHECKS,
+      ground: '#F4E8F3', raised: '#FFFFFF', surface: '#E8D1E7', field: '#FFFFFF', tint: '#EEDCEC', tintStrong: '#DCBADB',
+      content: '#2E1A33', muted: '#553B57', soft: '#5B3765', highlight: '#6A3D68', disabled: '#5E465F',
+      line: '#DCBADB', control: '#7F4F82', focus: '#5B3765',
+      accent: '#7F4F82', onAccent: '#FFFFFF', accentHover: '#5B3765', onAccentHover: '#FFFFFF',
+      invert: '#2E1A33', onInvert: '#FFFFFF', invertAccent: '#E8D1E7', invertHover: '#5B3765',
+      railFrom: '#7F4F82', railTo: '#5B3765', heroEnd: '#3B2349', onRail: '#FFFFFF', railSoft: '#F4E8F3',
+      railHover: '#5B3765', railActive: '#FFFFFF', onRailActive: '#7F4F82',
+      markA: '#8A5A88', markB: '#7F4F82', markDeep: '#3B2349', glow: '#7F4F821A', stageGlow: '#7F4F8226', scrim: '#2E1A33',
     },
   },
 ];
