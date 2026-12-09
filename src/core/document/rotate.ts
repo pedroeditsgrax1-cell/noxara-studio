@@ -16,9 +16,12 @@ export function pullStraight(angle: number, pull = STRAIGHT_PULL): number {
   return Math.abs(angle - straight) <= pull ? normalizeAngle(straight) : angle;
 }
 
-/** El ángulo girado exactamente `delta` grados (90, -90 o 180), sin moverse de su centro. */
+/**
+ * El ángulo girado `delta` grados (90, -90 o 180) sobre su centro, y que caiga derecho: si estaba
+ * un poco chueco (12°), girar 90° lo deja en 90°, no en 102°.
+ */
 export function turnBy(angle: number, delta: number): number {
-  return normalizeAngle(angle + delta);
+  return nearestStraight(angle + delta);
 }
 
 /** ¿Está derecho (en un múltiplo de 90°)? */

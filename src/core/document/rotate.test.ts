@@ -26,12 +26,13 @@ describe('giro recto', () => {
     expect(isStraight(89.5)).toBe(false);
   });
 
-  it('girar 90° suma exacto', () => {
+  it('girar 90° cae derecho aunque estuviera chueco', () => {
+    expect(turnBy(11.9, 90)).toBe(90);
+    expect(turnBy(-8, -90)).toBe(-90);
     expect(turnBy(0, 90)).toBe(90);
     expect(turnBy(90, 90)).toBe(180);
     expect(turnBy(180, 90)).toBe(-90);
     expect(turnBy(0, -90)).toBe(-90);
-    expect(turnBy(30, 180)).toBe(-150);
   });
 });
 
