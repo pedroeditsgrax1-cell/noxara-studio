@@ -3,6 +3,7 @@
 // queda abierta mientras la app siga abierta.
 import { create } from 'zustand';
 import { readSession } from '../../account/session';
+import { afterFailure, NO_ATTEMPTS, waitLeft, type Attempts } from '../../core/orders/attempts';
 import { checkLock, createLock, validLock } from '../../core/orders/lock';
 import { loadOrdersLock, saveOrdersLock } from '../../storage/orders';
 
@@ -45,9 +46,42 @@ export function gateOpen(): boolean {
   return useGate.getState().status === 'open' || trustedSession() || rememberedOpen();
 }
 
+const ATTEMPTS_KEY = 'noxara:pedidos-intentos';
+
+function readAttempts(): Attempts {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ATTEMPTS_KEY) ?? 'null') as Partial<Attempts> | null;
+    return raw && typeof raw.failures === 'number' && typeof raw.lockedUntil === 'number' ? { failures: raw.failures, lockedUntil: raw.lockedUntil } : NO_ATTEMPTS;
+  } catch {
+    return NO_ATTEMPTS;
+  }
+}
+
+function writeAttempts(state: Attempts): void {
+  try {
+    localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(state));
+  } catch {
+    // Sin almacenamiento el límite dura mientras la app siga abierta.
+  }
+}
+
+let attempts = readAttempts();
+
+/** Versión 1.2.5: milisegundos que faltan para poder volver a intentar (0 si ya se puede). */
+export function gateWait(now = Date.now()): number {
+  return waitLeft(attempts, now);
+}
+
 export async function unlockGate(secret: string): Promise<boolean> {
+  if (gateWait() > 0) return false;
   const lock = await loadOrdersLock();
-  if (!lock || !(await checkLock(lock, secret))) return false;
+  if (!lock || !(await checkLock(lock, secret))) {
+    attempts = afterFailure(attempts, Date.now());
+    writeAttempts(attempts);
+    return false;
+  }
+  attempts = NO_ATTEMPTS;
+  writeAttempts(attempts);
   remember();
   useGate.setState({ status: 'open' });
   return true;

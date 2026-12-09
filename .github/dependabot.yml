@@ -1,0 +1,21 @@
+# Versión 1.2.5: Dependabot revisa cada semana si las piezas de Noxara tienen versiones nuevas o
+# arreglos de seguridad y propone el cambio como pull request (las pruebas corren solas antes de juntarlo).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /desktop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

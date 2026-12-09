@@ -21,11 +21,31 @@ function reply(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
+// Versión 1.2.5: límite de peticiones por dirección (en cada copia de la función). Frena a quien
+// intente adivinar llaves a lo bruto; el uso normal de Noxara queda muy por debajo.
+const WINDOW_MS = 60_000;
+const MAX_PER_WINDOW = 60;
+const seen = new Map<string, { start: number; count: number }>();
+
+function tooMany(request: Request): boolean {
+  const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0]?.trim() || 'sin-ip';
+  const now = Date.now();
+  const entry = seen.get(ip);
+  if (!entry || now - entry.start > WINDOW_MS) {
+    seen.set(ip, { start: now, count: 1 });
+    if (seen.size > 5000) for (const [key, value] of seen) if (now - value.start > WINDOW_MS) seen.delete(key);
+    return false;
+  }
+  entry.count++;
+  return entry.count > MAX_PER_WINDOW;
+}
+
 export function OPTIONS(): Response {
   return new Response(null, { status: 204, headers: CORS });
 }
 
 export async function GET(request: Request): Promise<Response> {
+  if (tooMany(request)) return reply(429, { error: 'espera' });
   const key = request.headers.get('x-tally-key') ?? '';
   if (!KEY.test(key)) return reply(401, { error: 'llave' });
   const url = new URL(request.url);
