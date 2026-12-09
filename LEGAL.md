@@ -29,7 +29,7 @@ No contiene código, textos, imágenes, iconos, sonidos, nombres ni marcas de la
 | TypeScript, fake-indexeddb | Apache-2.0 |
 | Tipografías Sora e Inter (Fontsource) | OFL-1.1 |
 | Tipografías Montserrat, Nunito, Space Grotesk, Oswald, Bebas Neue, Anton, Abril Fatface, Playfair Display, Lora, Pacifico, Lobster, Dancing Script, Caveat y JetBrains Mono (Fontsource) | OFL-1.1 |
-| Iconos del panel de elementos: trazados de Lucide copiados en `src/core/elements/icon-data.ts` | ISC |
+| Iconos del panel de elementos: trazados de Lucide copiados en `src/core/elements/icon-data.ts` y, desde la versión 1.2.2, `icon-data-more.ts` (casi 2 000 más, sin logotipos de marcas; script `scripts/generate-more-icons.mjs`) | ISC (© Lucide Icons and Contributors) |
 | onnxruntime-web (motor del modo IA; solo se descarga al usarlo) | MIT |
 | Piezas internas de onnxruntime-web: protobufjs | BSD-3-Clause |
 | Piezas internas de onnxruntime-web: flatbuffers, long | Apache-2.0 |
@@ -94,3 +94,9 @@ Autor: **rolitoq132**.
 Por decidir: elige una licencia para tu código, por ejemplo MIT, o indica "Todos los derechos reservados".
 
 _Esto no es asesoramiento jurídico. Si vas a usar la app con fines comerciales o tienes dudas, consulta con un profesional._
+
+**Versión 1.2.2 («Más o menos necesarias»):** sin dependencias nuevas.
+- «Más fuentes»: más de 100 tipografías de Google Fonts (licencias SIL OFL 1.1 o Apache 2.0, permiten uso comercial). No van dentro de la app: se descargan de fonts.googleapis.com / fonts.gstatic.com solo cuando la persona elige una, así que Google recibe esa petición (dirección IP), como en cualquier página que usa Google Fonts.
+- «Más iconos»: Lucide (ISC), ver arriba. Sin logotipos de marcas.
+- Código QR: codificador propio (norma ISO/IEC 18004), sin librerías. «QR Code» es marca registrada de DENSO WAVE.
+- Dibujo a mano libre, degradados circulares, listas, copiar estilo, cuentagotas (API EyeDropper del navegador), imprimir directo, fondos generados y mockups: código propio.

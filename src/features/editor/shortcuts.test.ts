@@ -41,7 +41,7 @@ describe('atajos', () => {
   it('ignora lo demás', () => {
     expect(key('a')).toBeNull();
     expect(key('z')).toBeNull();
-    expect(key('p', { ctrl: true })).toBeNull();
+    expect(key('q', { ctrl: true })).toBeNull();
     expect(key('Delete', { alt: true })).toBeNull();
     expect(key('c', { ctrl: true, shift: true })).toBeNull();
   });
@@ -95,5 +95,19 @@ describe('pegar', () => {
     const far = { ...rect, x: 3000, y: 3000 };
     const [copy] = prepareCopies([far], 24, { width: 500, height: 500 });
     expect(copy).toMatchObject({ x: 225, y: 225 });
+  });
+});
+
+describe('copiar y pegar estilo (versión 1.2.2)', () => {
+  it('Ctrl+Alt+C copia el estilo y Ctrl+Alt+V lo pega', () => {
+    expect(key('c', { ctrl: true, alt: true })).toEqual({ type: 'copy-style' });
+    expect(key('v', { ctrl: true, alt: true })).toEqual({ type: 'paste-style' });
+    expect(key('c', { ctrl: true })).toEqual({ type: 'copy' });
+  });
+});
+
+describe('imprimir directo (versión 1.2.2)', () => {
+  it('Ctrl+P abre la impresión de Noxara', () => {
+    expect(key('p', { ctrl: true })).toEqual({ type: 'print' });
   });
 });

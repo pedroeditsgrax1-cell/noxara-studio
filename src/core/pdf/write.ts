@@ -95,6 +95,58 @@ export class PdfWriter {
     this.pageIds.push(pageId);
   }
 
+  /**
+   * Versión 1.2.2 (varias por hoja): guarda una imagen una sola vez y devuelve su número, para
+   * usarla en varias hojas sin repetir sus bytes.
+   */
+  addImage(image: PdfImage): number {
+    if (!(image.width > 0 && image.height > 0)) throw new Error('Medidas de imagen no válidas');
+    const id = this.nextId++;
+    const filter = image.kind === 'jpeg' ? '/DCTDecode' : '/FlateDecode';
+    this.object(
+      id,
+      `<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ${filter} /Length ${image.bytes.length} >>`,
+      image.bytes,
+    );
+    return id;
+  }
+
+  /**
+   * Hoja de `width` × `height` puntos con imágenes ya guardadas (`addImage`) y líneas negras
+   * finas (marcas de corte). Medidas con el origen ARRIBA a la izquierda, como en el diseño.
+   */
+  addSheet(
+    width: number,
+    height: number,
+    placements: readonly { image: number; x: number; y: number; width: number; height: number }[],
+    lines: readonly { x1: number; y1: number; x2: number; y2: number }[] = [],
+    lineWidth = 0.3,
+  ): void {
+    if (!(width > 0 && height > 0)) throw new Error('Medidas de página no válidas');
+    const n = pdfNumber;
+    const names = new Map<number, string>();
+    let content = '';
+    for (const place of placements) {
+      if (!names.has(place.image)) names.set(place.image, `/Im${names.size}`);
+      content += `q ${n(place.width)} 0 0 ${n(place.height)} ${n(place.x)} ${n(height - place.y - place.height)} cm ${names.get(place.image)} Do Q\n`;
+    }
+    if (lines.length > 0) {
+      content += `q 0 G ${n(lineWidth)} w\n`;
+      for (const line of lines) content += `${n(line.x1)} ${n(height - line.y1)} m ${n(line.x2)} ${n(height - line.y2)} l S\n`;
+      content += 'Q\n';
+    }
+    const contentId = this.nextId++;
+    const pageId = this.nextId++;
+    const bytes = encoder.encode(content);
+    this.object(contentId, `<< /Length ${bytes.length} >>`, bytes);
+    const xobjects = [...names].map(([id, name]) => `${name} ${id} 0 R`).join(' ');
+    this.object(
+      pageId,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(width)} ${n(height)}] /Resources << /XObject << ${xobjects} >> /ProcSet [/PDF /ImageC] >> /Contents ${contentId} 0 R >>`,
+    );
+    this.pageIds.push(pageId);
+  }
+
   /** Cierra el archivo y devuelve sus trozos, listos para un `Blob`. */
   finish(info: PdfInfo): Uint8Array[] {
     if (this.pageIds.length === 0) throw new Error('Un PDF necesita al menos una página');

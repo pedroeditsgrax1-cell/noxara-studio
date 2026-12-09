@@ -66,7 +66,9 @@ export type ErrorCode =
   | 'video-codec-unsupported'
   | 'video-frames-lost'
   | 'gif-failed'
-  | 'audio-limit';
+  | 'audio-limit'
+  | 'backup-invalid'
+  | 'backup-newer';
 
 export class NoxaraError extends Error {
   readonly code: ErrorCode;

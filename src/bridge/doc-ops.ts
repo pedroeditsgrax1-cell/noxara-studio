@@ -16,6 +16,21 @@ import {
   type NoxaraDocument,
   type Page,
   type PageBackground,
+  type EmphasisEffect,
+  type MotionEffect,
+  type ObjectAnimation,
+  type PageTransition,
+  EASINGS,
+  EMPHASIS_TYPES,
+  MAX_EFFECT_MS,
+  MAX_PAGE_MS,
+  MAX_TRANSITION_MS,
+  MIN_EFFECT_MS,
+  MIN_PAGE_MS,
+  MIN_TRANSITION_MS,
+  MOTION_DIRECTIONS,
+  MOTION_TYPES,
+  TRANSITION_TYPES,
 } from '../core/document/model';
 
 /** Error con un mensaje pensado para que la IA lo lea y corrija su petición. */
@@ -50,6 +65,7 @@ const TYPE_DEFAULTS: Record<string, Record<string, unknown>> = {
     curve: 0,
   },
   frame: { shape: 'rounded', src: null, fit: 'cover', fill: DESIGN_DEFAULTS.frameFill, stroke: null, strokeWidth: 0 },
+  image: { fit: 'cover' },
   group: { children: [] },
 };
 
@@ -133,9 +149,12 @@ export function readPage(doc: NoxaraDocument, ref: PageRef, full: boolean) {
   };
 }
 
-/** Las imágenes se agregan desde la Biblioteca de Noxara: aquí solo se aceptan las que el proyecto ya tiene. */
-function checkAssets(doc: NoxaraDocument, objects: readonly DocumentObject[]): void {
-  const known = new Set(collectAssetIds(doc));
+/**
+ * Imágenes: se aceptan las que el proyecto ya usa y las de la Biblioteca de Noxara (`library`,
+ * que el puente lee antes de cada cambio). Nada de recursos inventados.
+ */
+function checkAssets(doc: NoxaraDocument, objects: readonly DocumentObject[], library: ReadonlySet<string> = new Set()): void {
+  const known = new Set([...collectAssetIds(doc), ...library]);
   const missing: string[] = [];
   walkObjects(objects, (object) => {
     const src = (object as { src?: unknown }).src;
@@ -143,7 +162,9 @@ function checkAssets(doc: NoxaraDocument, objects: readonly DocumentObject[]): v
     if (id && !known.has(id)) missing.push(id);
   });
   if (missing.length > 0) {
-    throw new BridgeError('Las imágenes se agregan desde la Biblioteca de Noxara: no puedo usar recursos que este proyecto no tiene.');
+    throw new BridgeError(
+      `No encuentro estas imágenes en la Biblioteca de Noxara: ${missing.join(', ')}. Usa noxara_listar_imagenes para ver los ids, o noxara_importar_imagen para subir una.`,
+    );
   }
 }
 
@@ -153,11 +174,19 @@ function prepare(raw: unknown): DocumentObject {
   const input = raw as Record<string, unknown>;
   const type = String(input.type ?? '');
   if (!(type in TYPE_DEFAULTS) && type !== 'vector') {
-    throw new BridgeError(`Tipo «${type}» desconocido. Usa rect, ellipse, polygon, star, line, text, vector, frame o group.`);
+    throw new BridgeError(`Tipo «${type}» desconocido. Usa rect, ellipse, polygon, star, line, text, vector, image, frame o group.`);
   }
-  const object = { ...BASE_DEFAULTS, name: 'Objeto', ...(TYPE_DEFAULTS[type] ?? {}), ...input, id: newId() } as DocumentObject;
+  if (type === 'image' && typeof input.src !== 'string') throw new BridgeError('Una imagen necesita «src»: el id de una imagen de la Biblioteca.');
+  const object = { ...BASE_DEFAULTS, name: type === 'image' ? 'Imagen' : 'Objeto', ...(TYPE_DEFAULTS[type] ?? {}), ...input, id: newId() } as DocumentObject;
+  normalizeSrc(object as unknown as Record<string, unknown>);
   if (object.type === 'group') object.children = (object.children ?? []).map((child) => prepare(child));
   return withNewIds(object);
+}
+
+/** La IA puede escribir solo el id de la imagen: se completa como `asset:<id>`. */
+function normalizeSrc(target: Record<string, unknown>): void {
+  const src = target.src;
+  if (typeof src === 'string' && src !== '' && !src.includes(':')) target.src = `asset:${src}`;
 }
 
 function validated(doc: NoxaraDocument): NoxaraDocument {
@@ -170,19 +199,24 @@ function validated(doc: NoxaraDocument): NoxaraDocument {
   }
 }
 
-export function addObjects(doc: NoxaraDocument, ref: PageRef, objects: unknown): { doc: NoxaraDocument; ids: string[] } {
+export function addObjects(
+  doc: NoxaraDocument,
+  ref: PageRef,
+  objects: unknown,
+  library: ReadonlySet<string> = new Set(),
+): { doc: NoxaraDocument; ids: string[] } {
   if (!Array.isArray(objects) || objects.length === 0) throw new BridgeError('Falta la lista de objetos.');
   const next = structuredClone(doc);
   const page = resolvePage(next, ref);
   const made = objects.map(prepare);
-  checkAssets(next, made);
+  checkAssets(next, made, library);
   page.objects.push(...made);
   return { doc: validated(next), ids: made.map((object) => object.id) };
 }
 
 const FIXED_KEYS = new Set(['id', 'type', 'children']);
 
-export function editObject(doc: NoxaraDocument, objectId: string, changes: unknown): NoxaraDocument {
+export function editObject(doc: NoxaraDocument, objectId: string, changes: unknown, library: ReadonlySet<string> = new Set()): NoxaraDocument {
   if (typeof changes !== 'object' || changes === null || Array.isArray(changes)) throw new BridgeError('«cambios» debe ser un objeto JSON.');
   const next = structuredClone(doc);
   for (const page of next.pages) {
@@ -190,7 +224,8 @@ export function editObject(doc: NoxaraDocument, objectId: string, changes: unkno
     if (!found) continue;
     const target = found as unknown as Record<string, unknown>;
     for (const [key, value] of Object.entries(changes)) if (!FIXED_KEYS.has(key)) target[key] = value;
-    checkAssets(next, [found]);
+    normalizeSrc(target);
+    checkAssets(next, [found], library);
     return validated(next);
   }
   throw new BridgeError(`No encuentro el objeto ${objectId}.`);
@@ -265,4 +300,91 @@ export function toBackground(value: unknown): PageBackground | undefined {
   if (typeof value === 'string') return { type: 'solid', color: value };
   if (typeof value === 'object' && !Array.isArray(value)) return value as PageBackground;
   throw new BridgeError('«fondo» debe ser un color (#RRGGBB) o un objeto de fondo.');
+}
+
+// ---- Video (versión 1.2.2): animaciones, duración y transición de cada escena ----
+
+const MOTION_NAMES = new Set<string>(MOTION_TYPES);
+const DIRECTION_NAMES = new Set<string>(MOTION_DIRECTIONS);
+const EASING_NAMES = new Set<string>(EASINGS);
+const EMPHASIS_NAMES = new Set<string>(EMPHASIS_TYPES);
+const TRANSITION_NAMES = new Set<string>(TRANSITION_TYPES);
+
+function seconds(value: unknown, what: string): number {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) throw new BridgeError(`«${what}» debe ser un número de segundos (0 o más).`);
+  return Math.round(number * 1000);
+}
+
+function motionFrom(value: unknown, what: string): MotionEffect | null {
+  if (value === null || value === undefined || value === 'ninguna') return null;
+  const spec = (typeof value === 'string' ? { tipo: value } : value) as Record<string, unknown>;
+  const type = String(spec.tipo ?? spec.type ?? '');
+  if (!MOTION_NAMES.has(type)) throw new BridgeError(`«${what}.tipo» debe ser uno de: ${MOTION_TYPES.join(', ')}.`);
+  const direction = String(spec.direccion ?? spec.direction ?? 'up');
+  if (!DIRECTION_NAMES.has(direction)) throw new BridgeError(`«${what}.direccion» debe ser left, right, up o down.`);
+  const easing = String(spec.suavizado ?? spec.easing ?? 'ease-out');
+  if (!EASING_NAMES.has(easing)) throw new BridgeError(`«${what}.suavizado» debe ser uno de: ${EASINGS.join(', ')}.`);
+  const duration = spec.duracion === undefined ? 600 : seconds(spec.duracion, `${what}.duracion`);
+  return { type: type as MotionEffect['type'], direction: direction as MotionEffect['direction'], easing: easing as MotionEffect['easing'], duration: Math.min(MAX_EFFECT_MS, Math.max(MIN_EFFECT_MS, duration)) };
+}
+
+/**
+ * Animación de un objeto: entrada, salida, énfasis, cuándo aparece y cuándo se va (segundos desde
+ * el inicio de su página). `null` la quita. Conserva los fotogramas clave que ya tenga.
+ */
+export function animateObject(doc: NoxaraDocument, objectId: string, spec: unknown): NoxaraDocument {
+  const next = structuredClone(doc);
+  for (const page of next.pages) {
+    const found = findObject(page.objects, objectId);
+    if (!found) continue;
+    if (spec === null) {
+      delete (found as { animation?: unknown }).animation;
+      return validated(next);
+    }
+    if (typeof spec !== 'object' || Array.isArray(spec)) throw new BridgeError('«animacion» debe ser un objeto JSON o null.');
+    const input = spec as Record<string, unknown>;
+    const start = input.inicio === undefined ? 0 : seconds(input.inicio, 'inicio');
+    const end = input.fin === undefined || input.fin === null ? null : seconds(input.fin, 'fin');
+    if (end !== null && end <= start) throw new BridgeError('«fin» tiene que ser después de «inicio».');
+    let emphasis: EmphasisEffect | null = null;
+    if (input.enfasis !== undefined && input.enfasis !== null && input.enfasis !== 'ninguno') {
+      const raw = (typeof input.enfasis === 'string' ? { tipo: input.enfasis } : input.enfasis) as Record<string, unknown>;
+      const type = String(raw.tipo ?? '');
+      if (!EMPHASIS_NAMES.has(type)) throw new BridgeError(`«enfasis.tipo» debe ser uno de: ${EMPHASIS_TYPES.join(', ')}.`);
+      const duration = raw.duracion === undefined ? 1200 : seconds(raw.duracion, 'enfasis.duracion');
+      emphasis = { type: type as EmphasisEffect['type'], duration: Math.min(MAX_EFFECT_MS, Math.max(MIN_EFFECT_MS, duration)) };
+    }
+    const previous = (found as { animation?: ObjectAnimation }).animation;
+    const animation: ObjectAnimation = {
+      start,
+      end,
+      enter: motionFrom(input.entrada, 'entrada'),
+      exit: motionFrom(input.salida, 'salida'),
+      emphasis,
+      keyframes: previous?.keyframes ?? [],
+    };
+    (found as { animation?: ObjectAnimation }).animation = animation;
+    return validated(next);
+  }
+  throw new BridgeError(`No encuentro el objeto ${objectId}.`);
+}
+
+/** Duración de una escena (página) en segundos y la transición con la que entra. */
+export function setPageTiming(doc: NoxaraDocument, ref: PageRef, spec: { duracion?: unknown; transicion?: unknown }): NoxaraDocument {
+  const page = resolvePage(doc, ref);
+  const patch: Partial<Page> = {};
+  if (spec.duracion !== undefined) {
+    const duration = seconds(spec.duracion, 'duracion');
+    if (duration < MIN_PAGE_MS || duration > MAX_PAGE_MS) throw new BridgeError(`«duracion» va de ${MIN_PAGE_MS / 1000} a ${MAX_PAGE_MS / 1000} segundos.`);
+    patch.duration = duration;
+  }
+  if (spec.transicion !== undefined) {
+    const raw = (typeof spec.transicion === 'string' ? { tipo: spec.transicion } : spec.transicion) as Record<string, unknown> | null;
+    const type = String(raw?.tipo ?? 'none');
+    if (!TRANSITION_NAMES.has(type)) throw new BridgeError(`«transicion.tipo» debe ser uno de: ${TRANSITION_TYPES.join(', ')}.`);
+    const duration = raw?.duracion === undefined ? 600 : seconds(raw.duracion, 'transicion.duracion');
+    patch.transition = { type: type as PageTransition['type'], duration: Math.min(MAX_TRANSITION_MS, Math.max(MIN_TRANSITION_MS, duration)) };
+  }
+  return validated({ ...doc, pages: doc.pages.map((item) => (item.id === page.id ? { ...item, ...patch } : item)) });
 }

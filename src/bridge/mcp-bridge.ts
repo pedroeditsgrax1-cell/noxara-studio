@@ -16,17 +16,25 @@ import { isDesktopApp } from '../config/links';
 import { renderPageBlob } from '../editor-engine/render-page';
 import { exportProject } from '../project-format/write';
 import { importProjectBytes } from '../project-format/import';
-import { getAsset } from '../storage/assets';
+import { addAssets, getAsset, listLibraryAssets } from '../storage/assets';
+import { prepareAsset } from '../features/library/prepare';
+import { noxaraFileName, NOXARA_EXTENSION } from '../project-format/format';
+import { pageFileName, rasterPlan } from '../core/export/plan';
 import { createProject, getDocument, getProject, listProjects, saveDocument } from '../storage/projects';
 import type { ProjectMeta } from '../storage/types';
 import { applyProjectMeta, mutate as mutateData } from '../state/data';
 import { applyDocument, flushNow } from '../state/editor/session';
 import { currentPage, useEditor } from '../state/editor/store';
 import { announceChange } from '../state/sync';
-import { toastSuccess } from '../state/toasts';
+import { errorMessage, toastSuccess } from '../state/toasts';
+import { NoxaraError } from '../core/errors';
+import { encodeQr, QrTooLongError } from '../core/qr/encode';
+import { QR_DEFAULT_LOOK, qrParts, type QrEyeStyle, type QrModuleStyle } from '../core/qr/vector';
 import { bridgeEnabled, bridgePort, useBridge } from './bridge-state';
 import {
   BridgeError,
+  animateObject,
+  setPageTiming,
   addObjects,
   addPage,
   deleteObjects,
@@ -169,6 +177,66 @@ function where(live: boolean): string {
   return live ? 'editor (en vivo; se deshace con Ctrl+Z)' : 'guardado en la base';
 }
 
+const loadAsset = async (id: string) => (await getAsset(id))?.blob;
+
+/** Ids de las imágenes de la Biblioteca: la IA puede ponerlas en cualquier proyecto. */
+async function libraryIds(): Promise<Set<string>> {
+  return new Set((await listLibraryAssets()).map((asset) => asset.id));
+}
+
+/** Páginas pedidas (números desde 1, ids o nombres) como índices; sin lista, todas. */
+function pageIndices(doc: NoxaraDocument, value: unknown): number[] {
+  if (value === undefined || value === null || value === '' || value === 'todas') return doc.pages.map((_, index) => index);
+  const list = Array.isArray(value) ? value : [value];
+  return list.map((ref) => doc.pages.indexOf(resolvePage(doc, ref as PageRef)));
+}
+
+function fileBase(doc: NoxaraDocument): string {
+  return noxaraFileName(doc.name).slice(0, -NOXARA_EXTENSION.length);
+}
+
+const IMAGE_FORMATS: Record<string, { mime: 'image/png' | 'image/jpeg' | 'image/webp'; ext: string }> = {
+  png: { mime: 'image/png', ext: 'png' },
+  jpg: { mime: 'image/jpeg', ext: 'jpg' },
+  jpeg: { mime: 'image/jpeg', ext: 'jpg' },
+  webp: { mime: 'image/webp', ext: 'webp' },
+};
+
+/** Espera el archivo que entrega una exportación de Noxara (PDF o video) en lugar de descargarlo. */
+async function captureExport(run: (deliver: (blob: Blob, name: string) => void) => Promise<boolean>): Promise<{ blob: Blob; name: string }> {
+  const box: { file?: { blob: Blob; name: string } } = {};
+  const ok = await run((blob, name) => {
+    box.file = { blob, name };
+  });
+  const file = box.file;
+  if (!ok || !file) throw new BridgeError('La exportación no terminó (se canceló o falló). Noxara muestra el motivo en pantalla.');
+  return file;
+}
+
+/**
+ * Lo que solo sabe hacer el editor (pistas de audio y subtítulos): abre el proyecto si hace
+ * falta, espera a que cargue, va a la página pedida y ejecuta `work`.
+ */
+async function withEditor<T>(projectRef: unknown, pageRef: unknown, work: () => Promise<T> | T): Promise<T> {
+  const meta = await resolveProject(projectRef);
+  if (openEditor()?.projectId !== meta.id) {
+    navigate(paths.project(meta.id));
+    const started = Date.now();
+    while (openEditor()?.projectId !== meta.id) {
+      if (Date.now() - started > 20000) throw new BridgeError('El editor no terminó de abrir el proyecto. Vuelve a intentarlo.');
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+  const editor = openEditor();
+  if (!editor) throw new BridgeError('El editor no está listo.');
+  if (editor.readOnly) throw new BridgeError('Ese proyecto está en la papelera o es de solo lectura.');
+  if (pageRef !== undefined && pageRef !== null && pageRef !== '') {
+    const page = resolvePage(editor.doc, pageRef as PageRef);
+    useEditor.setState({ pageId: page.id });
+  }
+  return work();
+}
+
 // ---------- métodos que llama el servidor MCP ----------
 
 const methods: Record<string, (params: Params) => Promise<unknown>> = {
@@ -247,17 +315,45 @@ const methods: Record<string, (params: Params) => Promise<unknown>> = {
 
   async agregar_objetos(params) {
     let ids: string[] = [];
+    const library = await libraryIds();
     const result = await change(params.proyecto, (doc, live) => {
       const page = resolvePage(doc, pageRef(params.pagina, doc, live));
-      const made = addObjects(doc, page.id, params.objetos);
+      const made = addObjects(doc, page.id, params.objetos, library);
       ids = made.ids;
       return { doc: made.doc, pageId: page.id, selection: made.ids };
     });
     return { ids, donde: where(result.live), proyecto: result.meta.id };
   },
 
+  /** Versión 1.2.2: un código QR propio como dibujo vectorial (se imprime nítido). */
+  async crear_qr(params) {
+    const content = String(params.contenido ?? '').trim();
+    if (!content) throw new BridgeError('Falta «contenido»: el enlace o texto del código.');
+    const modules = (['square', 'dots', 'rounded'] as const).includes(params.puntos as QrModuleStyle) ? (params.puntos as QrModuleStyle) : 'square';
+    const eyes = (['square', 'rounded', 'circle'] as const).includes(params.esquinas as QrEyeStyle) ? (params.esquinas as QrEyeStyle) : 'square';
+    let vector;
+    try {
+      vector = qrParts(encodeQr(content, 'M'), {
+        modules,
+        eyes,
+        color: typeof params.color === 'string' ? params.color : QR_DEFAULT_LOOK.color,
+        ...(typeof params.color_esquinas === 'string' ? { eyeColor: params.color_esquinas } : {}),
+        background: params.fondo === null ? null : typeof params.fondo === 'string' ? params.fondo : QR_DEFAULT_LOOK.background,
+        margin: 4,
+      });
+    } catch (error) {
+      if (error instanceof QrTooLongError) throw new BridgeError('Es demasiado texto para un código QR (usa un enlace más corto).');
+      throw error;
+    }
+    const size = params.tamano === undefined ? 400 : Number(params.tamano);
+    if (!Number.isFinite(size) || size < 40) throw new BridgeError('«tamano» debe ser de 40 px o más.');
+    const spec = { type: 'vector', name: String(params.nombre ?? 'Código QR'), x: Number(params.x ?? 0), y: Number(params.y ?? 0), width: size, height: size, ...vector };
+    return methods.agregar_objetos!({ proyecto: params.proyecto, pagina: params.pagina, objetos: [spec] });
+  },
+
   async editar_objeto(params) {
-    const result = await change(params.proyecto, (doc) => ({ doc: editObject(doc, String(params.objeto ?? ''), params.cambios) }));
+    const library = await libraryIds();
+    const result = await change(params.proyecto, (doc) => ({ doc: editObject(doc, String(params.objeto ?? ''), params.cambios, library) }));
     return { ok: true, donde: where(result.live) };
   },
 
@@ -326,6 +422,166 @@ const methods: Record<string, (params: Params) => Promise<unknown>> = {
       base64: toBase64(new Uint8Array(await out.blob.arrayBuffer())),
       fuentesOmitidas: out.omittedFonts,
     };
+  },
+
+  async animar_objeto(params) {
+    const result = await change(params.proyecto, (doc) => ({ doc: animateObject(doc, String(params.objeto ?? ''), params.animacion ?? null) }));
+    return { ok: true, donde: where(result.live) };
+  },
+
+  async ajustar_escena(params) {
+    const result = await change(params.proyecto, (doc, live) => ({
+      doc: setPageTiming(doc, pageRef(params.pagina, doc, live), { duracion: params.duracion, transicion: params.transicion }),
+    }));
+    return { ok: true, donde: where(result.live) };
+  },
+
+  async agregar_subtitulos(params) {
+    const { parseSrt, MAX_CUES } = await import('../core/video/subtitles');
+    let cues: { start: number; end: number; text: string }[];
+    if (typeof params.srt === 'string' && params.srt.trim() !== '') {
+      cues = parseSrt(params.srt);
+    } else if (Array.isArray(params.subtitulos)) {
+      cues = params.subtitulos.map((item, index) => {
+        const entry = item as Record<string, unknown>;
+        const start = Number(entry.inicio);
+        const end = Number(entry.fin);
+        const text = String(entry.texto ?? '').trim();
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || start < 0 || text === '') {
+          throw new BridgeError(`Subtítulo ${index + 1}: necesita «texto», «inicio» y «fin» (segundos, fin después de inicio).`);
+        }
+        return { start: Math.round(start * 1000), end: Math.round(end * 1000), text: text.slice(0, 2000) };
+      });
+    } else {
+      throw new BridgeError('Manda «subtitulos» (lista de {texto, inicio, fin} en segundos) o «srt» (texto de un archivo .srt).');
+    }
+    if (cues.length === 0) throw new BridgeError('No hay subtítulos que poner.');
+    if (cues.length > MAX_CUES) throw new BridgeError(`Máximo ${MAX_CUES} subtítulos.`);
+    const style = params.estilo === undefined ? null : String(params.estilo);
+    const { SUBTITLE_STYLE_IDS } = await import('../core/video/text-presets');
+    if (style !== null && !(SUBTITLE_STYLE_IDS as readonly string[]).includes(style)) throw new BridgeError(`«estilo» debe ser uno de: ${SUBTITLE_STYLE_IDS.join(', ')}.`);
+    return withEditor(params.proyecto, params.pagina, async () => {
+      const { importCues, applySubtitlePreset } = await import('../state/editor/video');
+      const added = importCues(cues);
+      if (style) await applySubtitlePreset(style as Parameters<typeof applySubtitlePreset>[0]);
+      return { agregados: added, omitidos: cues.length - added };
+    });
+  },
+
+  async agregar_musica(params) {
+    const { MUSIC_STYLES, MIN_MUSIC_S, MAX_MUSIC_S } = await import('../core/audio/music');
+    const style = String(params.estilo ?? 'energetico');
+    if (!(MUSIC_STYLES as readonly string[]).includes(style)) throw new BridgeError(`«estilo» debe ser uno de: ${MUSIC_STYLES.join(', ')}.`);
+    const wanted = Number(params.segundos ?? 30);
+    if (!Number.isFinite(wanted)) throw new BridgeError('«segundos» debe ser un número.');
+    const secondsWanted = Math.min(MAX_MUSIC_S, Math.max(MIN_MUSIC_S, wanted));
+    const volume = params.volumen === undefined ? 0.8 : Math.min(1, Math.max(0, Number(params.volumen)));
+    return withEditor(params.proyecto, params.pagina, async () => {
+      const [{ makeMusic }, { insertGeneratedAudio }] = await Promise.all([import('../animation/sounds'), import('../state/editor/pro')]);
+      const audio = await makeMusic({ style: style as (typeof MUSIC_STYLES)[number], seconds: secondsWanted, loop: params.bucle === true, variant: Number(params.variante ?? 0) || 0 });
+      const name = `Música ${style}`;
+      const id = await insertGeneratedAudio(audio, name, { atPlayhead: false, duck: params.ducking !== false, fadeIn: 0, fadeOut: params.bucle === true ? 0 : 1500, volume });
+      if (!id) throw new BridgeError('No se pudo poner la música (¿ya hay demasiados audios?).');
+      return { clip: id, segundos: Math.round(audio.channels[0]!.length / audio.sampleRate) };
+    });
+  },
+
+  async agregar_audio(params) {
+    const name = String(params.nombre ?? 'audio').slice(0, 200);
+    const bytes = fromBase64(String(params.base64 ?? ''));
+    const at = params.inicio === undefined ? 0 : Number(params.inicio);
+    if (!Number.isFinite(at) || at < 0) throw new BridgeError('«inicio» debe ser segundos (0 o más).');
+    return withEditor(params.proyecto, params.pagina, async () => {
+      const [{ importFiles }, video] = await Promise.all([import('../features/library/actions'), import('../state/editor/video')]);
+      const [asset] = await importFiles([new File([new Uint8Array(bytes)], name)]);
+      if (!asset) throw new BridgeError('Noxara no pudo leer ese audio (usa MP3, WAV, OGG o M4A).');
+      if (!asset.type.startsWith('audio/')) throw new BridgeError('Ese archivo no es un audio.');
+      const id = video.addAudioAt(asset, video.currentOffset() + Math.round(at * 1000), null, false, params.volumen === undefined ? {} : { volume: Math.min(1, Math.max(0, Number(params.volumen))) });
+      if (!id) throw new BridgeError('No se pudo poner el audio (¿ya hay demasiados?).');
+      return { clip: id };
+    });
+  },
+
+  async listar_imagenes(params) {
+    const search = String(params.buscar ?? '').trim().toLowerCase();
+    const images = (await listLibraryAssets()).filter((asset) => asset.type.startsWith('image/') && asset.category !== 'font');
+    const found = search ? images.filter((asset) => asset.name.toLowerCase().includes(search)) : images;
+    return {
+      total: found.length,
+      imagenes: found.slice(0, 300).map((asset) => ({
+        id: asset.id,
+        nombre: asset.name,
+        anchoPx: asset.width,
+        altoPx: asset.height,
+        tipo: asset.type,
+        favorita: asset.favorite,
+      })),
+    };
+  },
+
+  async importar_imagen(params) {
+    const name = String(params.nombre ?? 'imagen').slice(0, 200);
+    const bytes = fromBase64(String(params.base64 ?? ''));
+    const asset = await prepareAsset(new File([new Uint8Array(bytes)], name));
+    if (!asset.type.startsWith('image/') || asset.category === 'font') throw new BridgeError('Ese archivo no es una imagen (PNG, JPG, WebP, GIF o SVG).');
+    await mutateData(() => addAssets([asset]));
+    return { id: asset.id, nombre: asset.name, anchoPx: asset.width, altoPx: asset.height };
+  },
+
+  async exportar_imagen(params) {
+    const { doc } = await readDocument(params.proyecto);
+    const format = IMAGE_FORMATS[String(params.formato ?? 'png').toLowerCase()];
+    if (!format) throw new BridgeError('Formato inválido. Usa png, jpg o webp.');
+    const requested = Number(params.escala ?? 1);
+    if (!(requested >= 0.1 && requested <= 4)) throw new BridgeError('«escala» va de 0.1 a 4 (1 = tamaño real).');
+    const plan = rasterPlan(doc, requested);
+    const indices = pageIndices(doc, params.paginas);
+    if (indices.length > 60) throw new BridgeError('Máximo 60 páginas por llamada.');
+    const transparent = params.transparente === true && format.mime !== 'image/jpeg';
+    const files: { nombreArchivo: string; mime: string; base64: string }[] = [];
+    for (const index of indices) {
+      const page = doc.pages[index];
+      if (!page) continue;
+      const blob = await renderPageBlob(doc, page, loadAsset, {
+        scale: plan.scale,
+        type: format.mime,
+        ...(format.mime === 'image/png' ? {} : { quality: 0.92 }),
+        ...(transparent ? { bare: true, paper: null } : {}),
+      });
+      files.push({
+        nombreArchivo: pageFileName(fileBase(doc), index, doc.pages.length, format.ext),
+        mime: format.mime,
+        base64: toBase64(new Uint8Array(await blob.arrayBuffer())),
+      });
+    }
+    return { archivos: files, anchoPx: plan.width, altoPx: plan.height, reducido: plan.capped };
+  },
+
+  async exportar_pdf(params) {
+    const { meta, doc } = await readDocument(params.proyecto);
+    const resolution = Number(params.ppp ?? 300);
+    if (resolution !== 72 && resolution !== 150 && resolution !== 300) throw new BridgeError('«ppp» debe ser 72, 150 o 300.');
+    const pages = pageIndices(doc, params.paginas);
+    const { exportPdf } = await import('../features/export/actions');
+    const file = await captureExport((deliver) =>
+      exportPdf(doc, { format: 'pdf', pages, resolution, compression: params.sinPerdida === true ? 'lossless' : 'jpeg', deliver }),
+    );
+    return { nombreArchivo: file.name, base64: toBase64(new Uint8Array(await file.blob.arrayBuffer())), paginas: pages.length, proyecto: meta.id };
+  },
+
+  async exportar_video(params) {
+    const { doc } = await readDocument(params.proyecto);
+    const container = String(params.formato ?? 'mp4') === 'webm' ? 'webm' : 'mp4';
+    const resolution = String(params.resolucion ?? '1080');
+    if (resolution !== 'real' && resolution !== '1080' && resolution !== '720') throw new BridgeError('«resolucion» debe ser real, 1080 o 720.');
+    const fps = Number(params.fps ?? 30);
+    if (fps !== 24 && fps !== 30 && fps !== 60) throw new BridgeError('«fps» debe ser 24, 30 o 60.');
+    const quality = String(params.calidad ?? 'high');
+    if (quality !== 'high' && quality !== 'medium' && quality !== 'low') throw new BridgeError('«calidad» debe ser high, medium o low.');
+    const pages = pageIndices(doc, params.paginas);
+    const { exportVideo } = await import('../features/export/video');
+    const file = await captureExport((deliver) => exportVideo(doc, { container, pages, resolution, fps, quality, deliver }));
+    return { nombreArchivo: file.name, base64: toBase64(new Uint8Array(await file.blob.arrayBuffer())) };
   },
 
   async importar_archivo(params) {
@@ -419,7 +675,8 @@ function connect(): void {
       ws.send(JSON.stringify({ id, result: result ?? null }));
     } catch (error) {
       if (id !== undefined && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ id, error: error instanceof Error ? error.message : String(error) }));
+        const text = error instanceof NoxaraError ? errorMessage(error) : error instanceof Error ? error.message : String(error);
+        ws.send(JSON.stringify({ id, error: text }));
       }
     }
   };

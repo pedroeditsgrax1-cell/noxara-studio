@@ -12,7 +12,9 @@ import { DesktopAppSection } from '../desktop/DownloadWindows';
 import { emptyTrashWithConfirm } from '../projects/actions';
 import { BrandLogo } from '../themes/BrandLogo';
 import { ThemeOptions } from '../themes/ThemeOptions';
+import { AccountSection } from '../../account/AccountSection';
 import { AiBridgeSection } from './AiBridgeSection';
+import { BackupSection } from './BackupSection';
 import { AiModelsSection } from './AiModelsSection';
 import { HelpSection } from './HelpSection';
 import { StorageSection } from './StorageSection';
@@ -36,6 +38,8 @@ export function SettingsPage() {
     <PageBody className="max-w-[720px]!">
       <PageHeader title={t.settings.title} />
       <div className="flex flex-col gap-10">
+        <AccountSection />
+
         <section className="flex flex-col gap-5">
           <SectionLabel>{t.settings.general}</SectionLabel>
           <SelectField
@@ -71,6 +75,8 @@ export function SettingsPage() {
         </section>
 
         <StorageSection />
+
+        <BackupSection />
 
         <AiModelsSection />
 

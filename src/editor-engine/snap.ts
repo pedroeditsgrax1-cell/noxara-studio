@@ -19,8 +19,14 @@ interface Stop {
 export interface SnapTargets {
   x: Stop[];
   y: Stop[];
+  /** Bordes de las demás piezas: sirven para pegarse a ellas sin dejar espacio. */
+  stickX: Stop[];
+  stickY: Stop[];
   gridSize: number | null;
 }
+
+/** Los bordes se "pegan" desde más lejos que el resto de las referencias. */
+export const STICK_FACTOR = 4;
 
 export interface TargetInput {
   page: { width: number; height: number };
@@ -34,15 +40,19 @@ export function buildTargets({ page, others, guides = [], gridSize = null }: Tar
   const pageSpanY = { start: 0, end: page.height };
   const x: Stop[] = [0, page.width / 2, page.width].map((position) => ({ position, ...pageSpanY }));
   const y: Stop[] = [0, page.height / 2, page.height].map((position) => ({ position, ...pageSpanX }));
+  const stickX: Stop[] = [];
+  const stickY: Stop[] = [];
   for (const box of others) {
     for (const position of [box.left, centerX(box), box.right]) x.push({ position, start: box.top, end: box.bottom });
     for (const position of [box.top, centerY(box), box.bottom]) y.push({ position, start: box.left, end: box.right });
+    for (const position of [box.left, box.right]) stickX.push({ position, start: box.top, end: box.bottom });
+    for (const position of [box.top, box.bottom]) stickY.push({ position, start: box.left, end: box.right });
   }
   for (const guide of guides) {
     if (guide.axis === 'x') x.push({ position: guide.position, ...pageSpanY });
     else y.push({ position: guide.position, ...pageSpanX });
   }
-  return { x, y, gridSize };
+  return { x, y, stickX, stickY, gridSize };
 }
 
 /** Menor corrección que lleva alguno de los puntos a una parada, dentro del umbral. */
@@ -80,12 +90,29 @@ export interface SnapResult {
   lines: SnapLine[];
 }
 
+function overlaps(a: { start: number; end: number }, b: { start: number; end: number }, slack: number): boolean {
+  return a.start <= b.end + slack && b.start <= a.end + slack;
+}
+
+/**
+ * Pegado entre piezas: un borde de la caja se pega al borde de otra pieza que tenga a un lado,
+ * para que no quede un hueco blanco. Cuenta si están a la par o casi tocándose (también en diagonal), nunca con una fila lejos.
+ */
+function stickOffset(edges: readonly number[], stops: readonly Stop[], span: { start: number; end: number }, threshold: number): number | null {
+  const reach = threshold * STICK_FACTOR;
+  const reachable = stops.filter((stop) => overlaps(span, stop, reach));
+  return bestOffset(edges, reachable, null, reach);
+}
+
 /** Ajuste al mover: se comparan los bordes y el centro de la caja. */
 export function snapMove(box: Bounds, targets: SnapTargets, threshold: number): SnapResult {
   const xs = [box.left, centerX(box), box.right];
   const ys = [box.top, centerY(box), box.bottom];
-  const dx = bestOffset(xs, targets.x, targets.gridSize, threshold) ?? 0;
-  const dy = bestOffset(ys, targets.y, targets.gridSize, threshold) ?? 0;
+  const stickDx = stickOffset([box.left, box.right], targets.stickX, { start: box.top, end: box.bottom }, threshold);
+  const dx = stickDx ?? bestOffset(xs, targets.x, targets.gridSize, threshold) ?? 0;
+  const shiftedX = { start: box.left + dx, end: box.right + dx };
+  const stickDy = stickOffset([box.top, box.bottom], targets.stickY, shiftedX, threshold);
+  const dy = stickDy ?? bestOffset(ys, targets.y, targets.gridSize, threshold) ?? 0;
   const moved = { left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy };
   return {
     dx,

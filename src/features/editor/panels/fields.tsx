@@ -1,10 +1,11 @@
 // Campos del inspector: compactos, sobre superficies moradas.
-import { ChevronDown, Palette } from 'lucide-react';
+import { ChevronDown, Palette, Pipette } from 'lucide-react';
 import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { documentColors } from '../../../core/brand/kit';
 import { t } from '../../../i18n/es-MX';
 import { ensureBrandLoaded, useBrand } from '../../../state/brand';
 import { useEditor } from '../../../state/editor/store';
+import { eyeDropperAvailable, pickScreenColor, rememberColor, useRecentColors } from '../../../state/recent-colors';
 import { cn } from '../../../ui/cn';
 
 export function PanelSection({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
@@ -133,11 +134,21 @@ export function ColorField({ label, value, disabled, onChange }: ColorFieldProps
   const [paletteOpen, setPaletteOpen] = useState(false);
   useEffect(() => setDraft(value), [value]);
   const { rgb, alpha } = splitAlpha(value);
+  // Versión 1.2.2: todo color elegido queda en «Recientes».
+  const choose = (color: string) => {
+    onChange(color);
+    rememberColor(color);
+  };
 
   const commit = (text: string) => {
     const clean = text.trim();
-    if (HEX.test(clean)) onChange(clean);
+    if (HEX.test(clean)) choose(clean);
     else setDraft(value);
+  };
+
+  const dropper = async () => {
+    const color = await pickScreenColor();
+    if (color) choose(`${color}${alpha}`);
   };
 
   return (
@@ -152,7 +163,7 @@ export function ColorField({ label, value, disabled, onChange }: ColorFieldProps
           value={rgb.toLowerCase()}
           disabled={disabled}
           className="color-swatch"
-          onChange={(event) => onChange(`${event.target.value}${alpha}`)}
+          onChange={(event) => choose(`${event.target.value}${alpha}`)}
         />
         <input
           id={id}
@@ -166,6 +177,20 @@ export function ColorField({ label, value, disabled, onChange }: ColorFieldProps
             if (event.key === 'Enter') event.currentTarget.blur();
           }}
         />
+        {/* Versión 1.2.2: cuentagotas para tomar un color de cualquier imagen en la pantalla. */}
+        {eyeDropperAvailable() && (
+          <button
+            type="button"
+            className="panel-icon flex-none border border-control"
+            aria-label={t.redes.palette.eyedropper}
+            title={t.redes.palette.eyedropper}
+            disabled={disabled}
+            data-cuentagotas=""
+            onClick={() => void dropper()}
+          >
+            <Pipette size={14} aria-hidden />
+          </button>
+        )}
         {/* Mejora, bloque 5: colores del documento y del kit de marca. */}
         <button
           type="button"
@@ -184,7 +209,7 @@ export function ColorField({ label, value, disabled, onChange }: ColorFieldProps
         <ColorPalette
           id={paletteId}
           // Al elegir se conserva la transparencia que tenía el color.
-          onPick={(color) => onChange(color.length === 9 ? color : `${color}${alpha}`)}
+          onPick={(color) => choose(color.length === 9 ? color : `${color}${alpha}`)}
         />
       )}
     </div>
@@ -210,8 +235,10 @@ function ColorPalette({ id, onPick }: { id: string; onPick: (color: string) => v
   const brand = useBrand((state) => state.kit.colors);
   useEffect(() => ensureBrandLoaded(), []);
   const used = useMemo(() => (doc ? documentColors(doc) : []), [doc]);
+  const recent = useRecentColors((state) => state.colors);
   return (
     <div id={id} className="palette-pop mt-1 grid gap-2" data-paleta="">
+      {recent.length > 0 && <SwatchRow title={t.redes.palette.recent} colors={recent} onPick={onPick} data="recientes" />}
       {used.length > 0 ? <SwatchRow title={t.redes.palette.document} colors={used} onPick={onPick} data="documento" /> : <p className="text-[11px] text-muted">{t.redes.palette.none}</p>}
       {brand.length > 0 && <SwatchRow title={t.redes.palette.brand} colors={brand} onPick={onPick} data="marca" />}
     </div>

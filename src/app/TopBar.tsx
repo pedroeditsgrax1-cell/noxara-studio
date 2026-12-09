@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AccountChip } from '../account/AccountSection';
 import { AssistantButton } from '../features/assistant/AssistantButton';
 import { OpenProjectButton } from '../features/projects/OpenProjectButton';
 import { ThemeGear } from '../features/themes/ThemeGear';
@@ -26,6 +27,7 @@ export function TopBar() {
           <Plus size={16} aria-hidden />
           <span className="hidden sm:inline">{t.top.create}</span>
         </ButtonLink>
+        <AccountChip />
       </div>
     </header>
   );

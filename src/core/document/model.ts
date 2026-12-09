@@ -64,6 +64,8 @@ export interface GradientPaint {
   angle: number;
   from: string;
   to: string;
+  /** Versión 1.2.2: degradado circular desde el centro (el ángulo no cuenta). */
+  radial?: boolean;
 }
 
 /** Propiedades comunes de todo objeto. Posición y tamaño en píxeles del documento. */
@@ -354,6 +356,8 @@ export interface VectorObject extends BaseObject {
 export const FRAME_SHAPES = [
   'circle',
   'rounded',
+  // Versión 1.2.2: un cuadrado o rectángulo con esquinas rectas (al soltar una foto en un rectángulo).
+  'square',
   'squircle',
   'arch',
   'hexagon',
@@ -408,6 +412,11 @@ export interface TextObject extends BaseObject {
   box?: TextBoxStyle | null;
   /** Palabras con otro color (esquema 12). Sin el campo (o `null`), ninguna. */
   highlight?: TextHighlight | null;
+  /**
+   * Versión 1.2.2: «Ajustar la letra a la caja». La letra se agranda o achica sola para llenar este
+   * alto (píxeles) al escribir o cambiar el ancho. Sin el campo (o `null`), el tamaño es fijo.
+   */
+  fitHeight?: number | null;
 }
 
 /**
@@ -502,7 +511,7 @@ export type DocumentObject =
 
 export type PageBackground =
   | { type: 'solid'; color: string }
-  | { type: 'linear'; angle: number; from: string; to: string }
+  | { type: 'linear'; angle: number; from: string; to: string; radial?: boolean }
   /** `scale` multiplica el tamaño de la baldosa. */
   | { type: 'pattern'; pattern: string; color: string; base: string; scale: number }
   | { type: 'texture'; texture: string; color: string; base: string; scale: number }

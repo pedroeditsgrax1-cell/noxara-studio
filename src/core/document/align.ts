@@ -47,6 +47,42 @@ export function alignObjects(objects: readonly Box[], mode: AlignMode, page: { w
   }));
 }
 
+/**
+ * Junta las piezas sin dejar huecos: las acomoda en filas (como están, de arriba abajo y de
+ * izquierda a derecha), cada una pegada a la anterior. Empieza en la esquina de arriba a la
+ * izquierda del grupo, así que no se salen de donde estaban.
+ */
+export function packObjects(objects: readonly Box[], gap = 0): Offset[] {
+  if (objects.length < 2) return [];
+  const items = objects
+    .map((object) => ({ object, box: objectBounds(object) }))
+    .sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
+  const rows: (typeof items)[] = [];
+  for (const item of items) {
+    const row = rows[rows.length - 1];
+    const first = row?.[0];
+    // Va en la misma fila si su centro cae a la altura de la primera pieza de esa fila.
+    if (row && first && centerY(item.box) < first.box.bottom) row.push(item);
+    else rows.push([item]);
+  }
+  const frame = unionBounds(items.map((item) => item.box));
+  if (!frame) return [];
+  const offsets: Offset[] = [];
+  let top = frame.top;
+  for (const row of rows) {
+    row.sort((a, b) => a.box.left - b.box.left);
+    let left = frame.left;
+    let tallest = 0;
+    for (const { object, box } of row) {
+      offsets.push({ id: object.id, dx: left - box.left, dy: top - box.top });
+      left += box.right - box.left + gap;
+      tallest = Math.max(tallest, box.bottom - box.top);
+    }
+    top += tallest + gap;
+  }
+  return offsets;
+}
+
 /** Deja el mismo hueco entre objetos consecutivos. Los dos extremos no se mueven. */
 export function distributeObjects(objects: readonly Box[], axis: Axis): Offset[] {
   if (objects.length < 3) return [];

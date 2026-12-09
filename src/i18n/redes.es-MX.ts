@@ -15,6 +15,8 @@ export const TEMPLATE_CATEGORIES = [
   'video-texto',
   'presentacion',
   'impresos',
+  'negocio',
+  'roblox',
 ] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number];
 
@@ -31,6 +33,8 @@ export const redes = {
     'video-texto': 'Video con texto animado',
     presentacion: 'Presentación',
     impresos: 'Impresos',
+    negocio: 'Para vender (cartas, stickers, pines)',
+    roblox: 'Roblox (iconos, ropa e interfaz)',
   } satisfies Record<TemplateCategory, string>,
   categoryFilter: 'Filtrar por categoría',
   templateCount: (count: number) => `${count} ${plural(count, 'plantilla', 'plantillas')}`,
@@ -114,11 +118,13 @@ export const redes = {
     applied: 'Kit de marca aplicado a la página.',
   },
   palette: {
-    open: 'Colores del documento y de la marca',
+    open: 'Colores recientes, del documento y de la marca',
     document: 'Colores del documento',
     brand: 'Kit de marca',
     pick: (color: string) => `Usar ${color}`,
     none: 'Aún no hay colores en el documento.',
+    recent: 'Recientes',
+    eyedropper: 'Cuentagotas: toma un color de cualquier parte de la pantalla',
   },
 
   // ---- Barra flotante ----

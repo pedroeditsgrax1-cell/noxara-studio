@@ -19,11 +19,14 @@ import { assetRef } from '../../core/document/model';
 import { objectFromSeed, seedAspect, type ElementSeed } from '../../core/elements/build';
 import type { TextEffectId } from '../../core/document/text-effects';
 import { textEffectPatch } from '../../core/document/text-effects';
+import { extractStyle, styleFor, type CopiedStyle } from '../../core/document/style-copy';
+import { fitFontSize, renumber, toggleList, type ListKind } from '../../core/document/text-lists';
 import { checkMeasure, resizeBox, type CheckedMeasure, type MeasureField } from '../../core/document/measures';
 import {
   alignInPage,
   bringIntoPageOp,
   distributeInPage,
+  packInPage,
   duplicateObjects,
   groupInPage,
   insertObjects,
@@ -38,8 +41,11 @@ import {
   type ObjectPatch,
 } from '../../core/document/operations';
 import { flipObject, type FlipAxis } from '../../core/document/flip';
+import { groupObjects } from '../../core/document/groups';
+import { catalogFont } from '../../fonts/catalog';
 import type { PagePosition } from '../../core/document/position';
-import { findObject, isLockedInTree, parentOf } from '../../core/document/tree';
+import { findObject, isLockedInTree, parentOf, replaceObject } from '../../core/document/tree';
+import { frameShapeFor, shapeToFrame } from '../../core/document/photo-target';
 import { rotatePoint } from '../../core/document/bounds';
 import { checkPixelSize } from '../../core/document/units';
 import { editForReplacement } from '../../core/photo/replace';
@@ -142,6 +148,20 @@ function insertOne(object: DocumentObject): void {
   changePage((page) => insertObjects(page, [object]), { selection: [object.id] });
 }
 
+/**
+ * Versión 1.2.2 (tablas y gráficas): objetos armados desde la esquina (0, 0) en una caja de
+ * `width` × `height`. Se colocan al centro de lo que se ve, agrupados, en un solo paso.
+ */
+export function insertBuiltGroup(objects: readonly DocumentObject[], name: string, width: number, height: number): void {
+  const state = useEditor.getState();
+  const page = currentPage(state);
+  if (!state.doc || !page || objects.length === 0) return;
+  const place = baseFor(name, state.doc, page, width, height);
+  const shifted = objects.map((object) => ({ ...object, x: object.x + place.x, y: object.y + place.y }));
+  const group = groupObjects(shifted, name);
+  if (group) insertOne(group);
+}
+
 /** Inserta varios objetos ya hechos (títulos animados, logos del kit…) en un solo paso. */
 export function insertReadyObjects(objects: DocumentObject[], selection = objects.map((object) => object.id)): void {
   if (objects.length > 0) changePage((page) => insertObjects(page, objects), { selection });
@@ -204,6 +224,53 @@ export function insertElement(seed: ElementSeed, name: string, at?: { x: number;
 /** Inserta un SVG ya saneado como objeto editable. */
 export function insertVector(vector: Pick<VectorObject, 'viewWidth' | 'viewHeight' | 'parts'>, name: string): void {
   insertElement({ type: 'vector', ...vector }, name);
+}
+
+/**
+ * Versión 1.2.2: inserta un código QR (dibujo vectorial) a un 40 % del lado corto. Con logo, el
+ * QR, un fondo detrás del logo y el logo van agrupados para moverse juntos.
+ */
+export function insertQrCode(
+  vector: Pick<VectorObject, 'viewWidth' | 'viewHeight' | 'parts'>,
+  name: string,
+  logo?: { src: string; aspect: number; backing: string | null },
+): void {
+  const state = useEditor.getState();
+  const page = currentPage(state);
+  if (!state.doc || !page) return;
+  const side = Math.max(48, Math.round(Math.min(state.doc.width, state.doc.height) * 0.4));
+  const base = baseFor(name, state.doc, page, side, side);
+  const qr = objectFromSeed({ type: 'vector', ...vector }, base);
+  if (!logo) {
+    insertOne(qr);
+    return;
+  }
+  // El logo cubre como máximo el 22 % del lado: con corrección «H» el código se sigue leyendo.
+  const box = side * 0.22;
+  const width = Math.round(logo.aspect >= 1 ? box : box * logo.aspect);
+  const height = Math.round(logo.aspect >= 1 ? box / logo.aspect : box);
+  const pad = Math.round(side * 0.02);
+  const cx = base.x + side / 2;
+  const cy = base.y + side / 2;
+  const parts: DocumentObject[] = [qr];
+  if (logo.backing) {
+    parts.push({
+      ...newObjectBase(`${name} · fondo del logo`),
+      type: 'rect',
+      x: Math.round(cx - width / 2 - pad),
+      y: Math.round(cy - height / 2 - pad),
+      width: width + 2 * pad,
+      height: height + 2 * pad,
+      fill: logo.backing,
+      stroke: null,
+      strokeWidth: 0,
+      gradient: null,
+      cornerRadius: pad,
+    });
+  }
+  parts.push({ ...newObjectBase(`${name} · logo`), type: 'image', src: logo.src, fit: 'contain', x: Math.round(cx - width / 2), y: Math.round(cy - height / 2), width, height });
+  const group = groupObjects(parts, name);
+  if (group) insertOne(group);
 }
 
 export function backgroundIsDark(background: PageBackground): boolean {
@@ -322,6 +389,41 @@ export function frameAt(point: { x: number; y: number }): FrameObject | null {
   const top = [...objects].reverse().find((object) => object.visible && containsPoint(object, point));
   return top?.type === 'frame' && !top.locked ? top : null;
 }
+
+/**
+ * Versión 1.2.2: dónde cae una foto soltada en un punto. Un marco, o una figura que puede volverse
+ * marco (círculo, cuadrado, estrella, hexágono). `maxArea` evita que una figura grande del fondo
+ * se trague la foto al moverla por encima.
+ */
+export function photoTargetAt(point: { x: number; y: number }, options: { ignore?: string; maxArea?: number } = {}): DocumentObject | null {
+  const objects = currentPage(useEditor.getState())?.objects ?? [];
+  const top = [...objects].reverse().find((object) => object.id !== options.ignore && object.visible && containsPoint(object, point));
+  if (!top || top.locked) return null;
+  if (top.type === 'frame') return top;
+  if (!frameShapeFor(top)) return null;
+  if (options.maxArea !== undefined && top.width * top.height > options.maxArea) return null;
+  return top;
+}
+
+/** Pone la foto en el marco o convierte la figura en marco con la foto. `remove` quita otro objeto (la foto movida) en el mismo paso. */
+export function putPhotoInto(targetId: string, src: string, remove?: string): boolean {
+  const page = currentPage(useEditor.getState());
+  const target = page ? findObject(page.objects, targetId) : null;
+  if (!page || !target) return false;
+  let next: DocumentObject | null = null;
+  if (target.type === 'frame') next = { ...target, src, edit: editForReplacement(target.edit), fit: 'cover' };
+  else next = shapeToFrame(target, src);
+  if (!next) return false;
+  const filled = next;
+  changePage(
+    (current) => {
+      const replaced = { ...current, objects: replaceObject(current.objects, targetId, () => filled) };
+      return remove ? removeObjects(replaced, [remove]) : replaced;
+    },
+    { selection: [targetId] },
+  );
+  return true;
+}
 // ---- Selección ----
 
 export function setSelection(ids: string[]): void {
@@ -370,6 +472,46 @@ export function pasteClipboard(): void {
   pasteCount += 1;
   const copies = prepareCopies(objects, PASTE_OFFSET * pasteCount, doc);
   changePage((page) => insertObjects(page, copies), { selection: idsOf(copies) });
+}
+
+// ---- Copiar y pegar estilo (versión 1.2.2) ----
+
+let copiedStyle: CopiedStyle | null = null;
+
+export function hasCopiedStyle(): boolean {
+  return copiedStyle !== null;
+}
+
+/** Guarda el estilo del primer objeto elegido (colores, letra, contorno, sombra). */
+export function copyStyle(): boolean {
+  const [source] = editableSelection();
+  const style = source ? extractStyle(source) : null;
+  if (!style) return false;
+  copiedStyle = style;
+  return true;
+}
+
+/** Pasa el estilo guardado a todo lo elegido, en un solo paso de deshacer. */
+export async function pasteStyle(): Promise<boolean> {
+  const style = copiedStyle;
+  const targets = editableSelection();
+  if (!style || targets.length === 0) return false;
+  const engine = getEngine();
+  const texts = targets.filter((target) => target.type === 'text');
+  if (style.text && engine && texts.length > 0) await engine.prepareFonts(texts.map((target) => ({ ...(target as TextObject), ...style.text })));
+  const patches: ObjectPatch[] = [];
+  for (const target of targets) {
+    const patch = styleFor(target, style);
+    if (!patch) continue;
+    if (target.type === 'text' && target.curve === 0 && engine) {
+      const next = { ...target, ...patch } as TextObject;
+      patches.push({ id: target.id, patch: { ...patch, height: engine.measureText(next).height } });
+    } else {
+      patches.push({ id: target.id, patch });
+    }
+  }
+  patchMany(patches);
+  return patches.length > 0;
 }
 
 // ---- Capas, grupos y orden ----
@@ -424,6 +566,12 @@ export function alignSelection(mode: AlignMode): void {
 export function distributeSelection(axis: Axis): void {
   const ids = idsOf(editableSelection());
   if (ids.length >= 3) changePage((page) => distributeInPage(page, ids, axis));
+}
+
+/** Junta lo seleccionado en filas, cada pieza pegada a la otra, sin espacio blanco. */
+export function packSelection(): void {
+  const ids = idsOf(editableSelection());
+  if (ids.length >= 2) changePage((page) => packInPage(page, ids));
 }
 
 /** Coloca lo seleccionado (como bloque) en un sitio de la página, con margen. Un paso. */
@@ -518,12 +666,105 @@ export function patchObject(id: string, patch: Partial<DocumentObject>, key?: St
   changePage((page) => patchObjects(page, [{ id, patch }]), key ? { key } : {});
 }
 
+// ---- Ajustar la letra a la caja (versión 1.2.2) ----
+
+/** Tamaño de letra y alto con los que el texto llena su caja. `null` si no aplica. */
+function fittedText(next: TextObject): Pick<TextObject, 'fontSize' | 'height'> | null {
+  const engine = getEngine();
+  if (!engine || !next.fitHeight || next.curve !== 0 || next.text.trim() === '') return null;
+  const target = next.fitHeight;
+  const fontSize = fitFontSize((size) => engine.measureText({ ...next, fontSize: size }).height, target, target / Math.max(0.5, next.lineHeight));
+  return { fontSize, height: engine.measureText({ ...next, fontSize }).height };
+}
+
+/** Si el lienzo cambió un texto ajustado, se reajusta su letra (en el mismo paso de deshacer). */
+function withFitting(page: Page, patches: ObjectPatch[]): ObjectPatch[] {
+  if (getEngine()?.isEditingText()) return patches;
+  return patches.map((entry) => {
+    const model = findObject(page.objects, entry.id);
+    if (model?.type !== 'text' || !model.fitHeight) return entry;
+    const patch = entry.patch as Partial<TextObject>;
+    // Al estirar la caja con las esquinas cambia el alto a llenar.
+    const scaled = patch.fontSize !== undefined && patch.height !== undefined && patch.fontSize !== model.fontSize;
+    const next = { ...model, ...patch, ...(scaled ? { fitHeight: patch.height } : {}) } as TextObject;
+    const fitted = fittedText(next);
+    return fitted ? { id: entry.id, patch: { ...patch, ...(scaled ? { fitHeight: next.fitHeight } : {}), ...fitted } } : entry;
+  });
+}
+
+let pendingFit: { ids: string[]; key: StepKey | null; timer: number } | null = null;
+
+/** Mientras se escribe en el lienzo no se toca la letra: se ajusta al salir del texto. */
+function refitAfterEditing(ids: string[], key: StepKey | null): void {
+  if (pendingFit) window.clearTimeout(pendingFit.timer);
+  const tick = () => {
+    if (getEngine()?.isEditingText()) {
+      pendingFit = { ids, key, timer: window.setTimeout(tick, 300) };
+      return;
+    }
+    pendingFit = null;
+    const page = currentPage(useEditor.getState());
+    if (!page) return;
+    const patches = ids.flatMap((id) => {
+      const model = findObject(page.objects, id);
+      const fitted = model?.type === 'text' ? fittedText(model) : null;
+      return fitted && model && (Math.abs(fitted.fontSize - (model as TextObject).fontSize) > 0.01 || Math.abs(fitted.height - model.height) > 0.5) ? [{ id, patch: fitted }] : [];
+    });
+    if (patches.length > 0) changePage((current) => patchObjects(current, patches), key ? { key } : {});
+  };
+  pendingFit = { ids, key, timer: window.setTimeout(tick, 300) };
+}
+
+/** Enciende o apaga el ajuste. Al encenderlo, el alto actual de la caja es el que se llena. */
+export function setTextFit(id: string, on: boolean, height?: number): void {
+  const model = findObject(currentPage(useEditor.getState())?.objects ?? [], id);
+  if (model?.type !== 'text') return;
+  if (!on) {
+    patchObject(id, { fitHeight: null } as Partial<DocumentObject>, { id: `ajuste:${id}` });
+    return;
+  }
+  const next = { ...model, fitHeight: Math.max(8, Math.round(height ?? model.height)) };
+  patchObject(id, { fitHeight: next.fitHeight, ...(fittedText(next) ?? {}) } as Partial<DocumentObject>, { id: `ajuste:${id}` });
+}
+
+// ---- Listas (versión 1.2.2) ----
+
+export function toggleTextList(id: string, kind: ListKind): void {
+  const model = findObject(currentPage(useEditor.getState())?.objects ?? [], id);
+  if (model?.type !== 'text') return;
+  getEngine()?.finishTextEditing();
+  patchText(id, { text: renumber(toggleList(model.text, kind)) });
+}
+
+function dropPhotoOnTarget(page: Page, entry: ObjectPatch): boolean {
+  const model = page.objects.find((object) => object.id === entry.id);
+  if (model?.type !== 'image' || model.locked) return false;
+  // Solo al moverla: si cambió de tamaño o de giro es otro gesto.
+  const patch = entry.patch as Record<string, unknown>;
+  const same = (field: 'width' | 'height' | 'rotation') => patch[field] === undefined || Math.abs((patch[field] as number) - model[field]) < 0.5;
+  const shifted = (patch.x !== undefined && patch.x !== model.x) || (patch.y !== undefined && patch.y !== model.y);
+  const geometryOnly = Object.keys(patch).every((field) => ['x', 'y', 'width', 'height', 'rotation', 'scaleX', 'scaleY'].includes(field));
+  if (!shifted || !geometryOnly || !same('width') || !same('height') || !same('rotation')) return false;
+  const moved = { ...model, ...(entry.patch as Partial<ImageObject>) };
+  const center = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 };
+  // Una figura bastante más grande que la foto (un fondo, una tarjeta) no se la traga.
+  const target = photoTargetAt(center, { ignore: model.id, maxArea: model.width * model.height * 1.5 });
+  return target ? putPhotoInto(target.id, model.src, model.id) : false;
+}
+
 /** Parches que llegan del lienzo al terminar un gesto. No cierran la edición de texto. */
 export function commitPatches(patches: ObjectPatch[], key: StepKey | null): void {
   const state = useEditor.getState();
   const page = currentPage(state);
   if (!state.doc || !page) return;
-  const changed = patchObjects(page, patches);
+  // Versión 1.2.2: una foto movida encima de un marco o de una figura (círculo, cuadrado…) entra en ella.
+  if (patches.length === 1 && dropPhotoOnTarget(page, patches[0] as ObjectPatch)) return;
+  const fitted = page.objects.length > 0 ? withFitting(page, patches) : patches;
+  if (getEngine()?.isEditingText()) {
+    const ids = patches.filter((entry) => (findObject(page.objects, entry.id) as TextObject | undefined)?.fitHeight).map((entry) => entry.id);
+    if (ids.length > 0) refitAfterEditing(ids, key);
+  }
+  const changed = patchObjects(page, fitted);
   if (changed !== page) applyDocument(withPage(state.doc, page.id, changed), { key });
 }
 
@@ -542,7 +783,11 @@ export function patchText(id: string, patch: Partial<TextObject>, key?: StepKey)
   const next: TextObject = { ...model, ...patch };
   const curved = next.curve !== 0 || model.curve !== 0;
   if (!curved) {
-    patchObject(id, { ...patch, height: engine.measureText(next).height }, key);
+    // Versión 1.2.2: un texto ajustado a su caja cambia de tamaño de letra en lugar de crecer.
+    // Cambiar el tamaño a mano apaga el ajuste.
+    const manual = patch.fontSize !== undefined && Boolean(model.fitHeight) && patch.fitHeight === undefined;
+    const fitted = patch.fontSize === undefined ? fittedText(next) : null;
+    patchObject(id, { ...patch, ...(manual ? { fitHeight: null } : {}), ...(fitted ?? { height: engine.measureText(next).height }) }, key);
     return;
   }
   const straightened = next.curve === 0;
@@ -562,6 +807,10 @@ export async function setTextFont(id: string, fontFamily: string): Promise<void>
   const model = findObject(currentPage(useEditor.getState())?.objects ?? [], id);
   if (model?.type !== 'text') return;
   await getEngine()?.prepareFonts([{ ...model, fontFamily }]);
+  // Versión 1.2.2: las «Más fuentes» se descargan; sin internet se avisa y se usa igual (se verá al volver la conexión).
+  if (catalogFont(fontFamily)?.remote && typeof document !== 'undefined' && !document.fonts.check(`16px "${fontFamily}"`)) {
+    toastErrorText('No se pudo descargar esa fuente. Revisa tu conexión a internet e inténtalo otra vez.');
+  }
   patchText(id, { fontFamily });
 }
 

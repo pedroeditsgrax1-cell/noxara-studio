@@ -18,7 +18,7 @@ import { createAndOpen } from '../projects/actions';
 import { presetDetail, presetLabel } from '../projects/presets';
 
 /** Formatos de pantalla (redes, video y presentaciones): los impresos se adaptan mejor a mano. */
-const CHOICES = SIZE_PRESETS.filter((preset) => preset.group !== 'print');
+const CHOICES = SIZE_PRESETS.filter((preset) => preset.group !== 'print' && preset.group !== 'paper' && preset.group !== 'roblox');
 
 export async function createAdaptedCopy(preset: SizePreset, navigate: ReturnType<typeof useNavigate>): Promise<void> {
   await flushNow();

@@ -41,6 +41,8 @@ const CONTENT_FILES = [
   // los del kit de marca de la persona (blanco y casi negro de respaldo para que un texto se lea).
   /^\/src\/core\/video\/text-presets\.ts$/,
   /^\/src\/core\/brand\/kit\.ts$/,
+  // Versión 1.2.2: colores iniciales del código QR, de los fondos libres, de los mockups y de tablas y gráficas (contenido del diseño).
+  /^\/src\/core\/(?:qr|backgrounds|mockups|data)\//,
 ];
 
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;

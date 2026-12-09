@@ -41,15 +41,27 @@ export function GradientFields({ value, base, disabled, onChange }: GradientFiel
               onChange={(to) => onChange({ ...value, to })}
             />
           </div>
-          <RangeField
-            label={t.editor.inspector.angle}
-            value={value.angle}
-            min={0}
-            max={360}
-            suffix="°"
-            disabled={disabled}
-            onChange={(angle) => onChange({ ...value, angle })}
-          />
+          <label className="flex items-center gap-2 text-xs text-soft">
+            <input
+              type="checkbox"
+              className="accent-highlight"
+              checked={value.radial === true}
+              disabled={disabled}
+              onChange={(event) => onChange(event.target.checked ? { ...value, radial: true } : { angle: value.angle, from: value.from, to: value.to })}
+            />
+            {t.editor.inspector.radial}
+          </label>
+          {!value.radial && (
+            <RangeField
+              label={t.editor.inspector.angle}
+              value={value.angle}
+              min={0}
+              max={360}
+              suffix="°"
+              disabled={disabled}
+              onChange={(angle) => onChange({ ...value, angle })}
+            />
+          )}
         </>
       )}
     </div>

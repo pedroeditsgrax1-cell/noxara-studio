@@ -122,3 +122,21 @@ describe('medidas de exportación', () => {
     expect(pageFileName('Propuesta', 0, 3, 'png')).toBe('Propuesta-pagina-1.png');
   });
 });
+
+describe('escritor de PDF: varias por hoja (1.2.2)', () => {
+  it('reutiliza la misma imagen en varias hojas y dibuja las marcas', () => {
+    const writer = new PdfWriter();
+    const image = writer.addImage(fakeJpeg(10, 10));
+    writer.addSheet(612, 792, [
+      { image, x: 10, y: 20, width: 100, height: 50 },
+      { image, x: 120, y: 20, width: 100, height: 50 },
+    ], [{ x1: 0, y1: 10, x2: 5, y2: 10 }]);
+    writer.addSheet(612, 792, [{ image, x: 0, y: 0, width: 612, height: 792 }]);
+    const text = latin1.decode(join(writer.finish({ title: 'Hoja', producer: 'NOXARA STUDIO' })));
+    expect(text.match(/\/Subtype \/Image/g)).toHaveLength(1);
+    expect(text).toContain('/Count 2');
+    // Con el origen abajo: y = 792 - 20 - 50 = 722.
+    expect(text).toContain('100 0 0 50 10 722 cm /Im0 Do Q');
+    expect(text).toContain('0 782 m 5 782 l S');
+  });
+});

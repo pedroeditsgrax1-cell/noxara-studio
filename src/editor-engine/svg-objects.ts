@@ -29,7 +29,7 @@ function glyphMarkup(model: TextObject, glyph: PlacedGlyph, box: { width: number
     const start = toGlyphSpace({ x: line.x1 - box.width / 2, y: line.y1 - box.height / 2 }, glyph);
     const end = toGlyphSpace({ x: line.x2 - box.width / 2, y: line.y2 - box.height / 2 }, glyph);
     const id = svgId('ag');
-    defs = `<defs>${gradientDef(id, model.gradient, { x1: start.x, y1: start.y, x2: end.x, y2: end.y })}</defs>`;
+    defs = `<defs>${gradientDef(id, model.gradient, { x1: start.x, y1: start.y, x2: end.x, y2: end.y }, Math.hypot(box.width, box.height) / 2)}</defs>`;
     fill = `fill="url(#${id})"${alpha < 1 ? ` fill-opacity="${num(alpha)}"` : ''}`;
   } else {
     fill = paintAttrs('fill', model.color, alpha);

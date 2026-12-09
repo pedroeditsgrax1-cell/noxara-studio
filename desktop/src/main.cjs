@@ -3,8 +3,10 @@
 // Chromium es un sitio seguro normal: así funcionan IndexedDB, OPFS, Workers, WASM, WebGPU, etc.
 'use strict';
 
-const { app, BrowserWindow, dialog, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell } = require('electron');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 
 const SCHEME = 'app';
@@ -12,6 +14,9 @@ const HOST = 'noxara';
 const ORIGIN = `${SCHEME}://${HOST}`;
 const WEB = path.join(__dirname, '..', 'web');
 const TITLE = 'NOXARA STUDIO';
+// Versión 1.2.2: el inicio de sesión con Google se hace en la web publicada, en el navegador.
+const WEB_LOGIN = 'https://noxara-studio.vercel.app/';
+const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
 
 // Tipos de archivo de la web compilada (los demás, como binario).
 const TYPES = {
@@ -50,16 +55,54 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+// Versión 1.2.2: archivos .noxara abiertos con doble clic, en espera de que la web los pida.
+const MAX_OPEN_BYTES = 2 * 1024 * 1024 * 1024;
+const openQueue = [];
+
+function noxaraArgs(argv) {
+  return argv.slice(1).filter((arg) => typeof arg === 'string' && arg.toLowerCase().endsWith('.noxara'));
+}
+
+function queueFiles(files) {
+  const fresh = files.map((file) => path.resolve(file)).filter((file) => !openQueue.includes(file));
+  if (fresh.length === 0) return;
+  openQueue.push(...fresh);
+  const [win] = BrowserWindow.getAllWindows();
+  if (win) win.webContents.send('noxara:archivo-nuevo');
+}
+
+queueFiles(noxaraArgs(process.argv));
+// macOS manda el archivo con este evento (en Windows llega en los argumentos).
+app.on('open-file', (event, file) => {
+  event.preventDefault();
+  queueFiles([file]);
+});
+
+ipcMain.handle('noxara:archivo-abierto', async () => {
+  while (openQueue.length > 0) {
+    const file = openQueue.shift();
+    try {
+      const stat = await fs.promises.stat(file);
+      if (!stat.isFile() || stat.size > MAX_OPEN_BYTES) continue;
+      return { name: path.basename(file), bytes: new Uint8Array(await fs.promises.readFile(file)) };
+    } catch {
+      // Archivo movido o sin permiso: se sigue con el siguiente.
+    }
+  }
+  return null;
+});
+
 // Una sola ventana: si se abre otra vez, se enseña la que ya está.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
     const [win] = BrowserWindow.getAllWindows();
     if (win) {
       if (win.isMinimized()) win.restore();
       win.focus();
     }
+    queueFiles(noxaraArgs(argv));
   });
   app.whenReady().then(start);
   app.on('window-all-closed', () => app.quit());
@@ -100,8 +143,10 @@ async function serve(request) {
 
 /** Solo se abren dentro las páginas de la propia app; lo demás va al navegador del sistema. */
 function isInside(target) {
+  // Node no calcula el «origin» de un protocolo propio (da "null"): se comparan protocolo y host.
   try {
-    return new URL(target).origin === ORIGIN;
+    const url = new URL(target);
+    return url.protocol === `${SCHEME}:` && url.host === HOST;
   } catch {
     return false;
   }
@@ -115,6 +160,118 @@ function openOutside(target) {
     /* enlace roto: no se hace nada */
   }
 }
+
+// ---- Inicio de sesión con Google (versión 1.2.2) ----
+// Google no deja iniciar sesión dentro de una ventana de app, así que se abre la web de Noxara en
+// el navegador. Al terminar, la web manda el pase de Google a un servidor que solo existe un
+// momento en este equipo (127.0.0.1) y que solo acepta la clave de este intento.
+const LOGIN_DONE_PAGE = `<!doctype html><html lang="es"><meta charset="utf-8"><title>NOXARA STUDIO</title>
+<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#000;color:#fff;font:16px system-ui,sans-serif">
+<div style="text-align:center;padding:24px"><h1 style="font-size:22px">Listo</h1><p>Ya puedes volver a NOXARA STUDIO.</p></div></body></html>`;
+let pendingLogin = null;
+
+async function readGoogleProfile(accessToken, clientId) {
+  // Google confirma que el permiso es para Noxara (aud) y luego da el perfil de la cuenta.
+  const info = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+  if (!info.ok) throw new Error('google-invalid');
+  const token = await info.json();
+  if (token.aud !== clientId && token.azp !== clientId) throw new Error('google-invalid');
+  const response = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) throw new Error('google-invalid');
+  const user = await response.json();
+  const verified = user.email_verified === true || user.email_verified === 'true';
+  if (!verified || typeof user.sub !== 'string' || typeof user.email !== 'string') throw new Error('google-invalid');
+  return {
+    sub: user.sub,
+    email: user.email,
+    name: typeof user.name === 'string' && user.name.trim() ? user.name : user.email,
+    picture: typeof user.picture === 'string' && user.picture.startsWith('https://') ? user.picture : null,
+  };
+}
+
+function googleSignIn(clientId) {
+  if (pendingLogin) pendingLogin.cancel();
+  return new Promise((resolve, reject) => {
+    const state = crypto.randomBytes(16).toString('hex');
+    let settled = false;
+    const server = http.createServer((request, response) => {
+      const url = new URL(request.url || '/', 'http://127.0.0.1');
+      if (url.pathname !== '/callback') {
+        response.writeHead(404).end();
+        return;
+      }
+      const credential = url.searchParams.get('credential');
+      if (url.searchParams.get('state') !== state || !credential) {
+        response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Solicitud no válida.');
+        return;
+      }
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(LOGIN_DONE_PAGE);
+      finish(() => readGoogleProfile(credential, clientId).then(resolve, reject));
+    });
+    const timer = setTimeout(() => finish(() => reject(new Error('google-timeout'))), LOGIN_TIMEOUT_MS);
+    function finish(next) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      server.close();
+      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+      pendingLogin = null;
+      next();
+    }
+    pendingLogin = { cancel: () => finish(() => reject(new Error('google-cancelled'))) };
+    server.on('error', (error) => finish(() => reject(error)));
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      void shell.openExternal(`${WEB_LOGIN}?escritorio-login=${port}&state=${state}`);
+    });
+  });
+}
+
+ipcMain.handle('noxara:google', async (event, clientId) => {
+  // Solo la propia app puede pedirlo, y solo con un ID de cliente de Google con forma válida.
+  if (!isInside(event.senderFrame ? event.senderFrame.url : '')) throw new Error('No permitido');
+  if (typeof clientId !== 'string' || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+    throw new Error('google-not-configured');
+  }
+  const profile = await googleSignIn(clientId);
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  }
+  return profile;
+});
+
+// Imágenes arrastradas desde una página web (versión 1.2.2). El navegador no deja leerlas desde
+// la app (CORS); aquí se descargan, solo por http(s), solo si son imágenes y hasta 60 MB.
+const MAX_DROPPED_IMAGE = 60 * 1024 * 1024;
+
+ipcMain.handle('noxara:descargar-imagen', async (event, url) => {
+  if (!isInside(event.senderFrame ? event.senderFrame.url : '')) throw new Error('No permitido');
+  let parsed;
+  try {
+    parsed = new URL(String(url));
+  } catch {
+    throw new Error('url-invalida');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('url-invalida');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await net.fetch(parsed.href, { signal: controller.signal, credentials: 'omit' });
+    if (!response.ok) throw new Error('descarga-fallida');
+    const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (!type.startsWith('image/')) throw new Error('no-es-imagen');
+    const declared = Number(response.headers.get('content-length') || 0);
+    if (declared > MAX_DROPPED_IMAGE) throw new Error('muy-grande');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length > MAX_DROPPED_IMAGE) throw new Error('muy-grande');
+    return { bytes, type };
+  } finally {
+    clearTimeout(timer);
+  }
+});
 
 function start() {
   protocol.handle(SCHEME, (request) => serve(request).catch(() => new Response('Error al leer', { status: 500 })));
@@ -151,6 +308,7 @@ function start() {
     backgroundColor: '#000000',
     icon: path.join(__dirname, '..', 'build', 'icono.ico'),
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -193,4 +351,42 @@ function start() {
   });
 
   void win.loadURL(`${ORIGIN}/`);
+  win.once('ready-to-show', () => setTimeout(() => setupUpdates(win), 8000));
+}
+
+// Actualización automática (versión 1.2.2): busca la versión nueva en GitHub Releases, la descarga
+// sin molestar y pregunta si reiniciar. Si se dice «Después», se instala al cerrar Noxara.
+// Los proyectos viven en los datos del programa y no se tocan al actualizar.
+const UPDATE_EVERY = 6 * 60 * 60 * 1000;
+
+function setupUpdates(win) {
+  if (!app.isPackaged) return;
+  let autoUpdater;
+  try {
+    ({ autoUpdater } = require('electron-updater'));
+  } catch {
+    return;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('error', (error) => console.warn('[actualizar]', error && error.message));
+  let asked = false;
+  autoUpdater.on('update-downloaded', async (info) => {
+    if (asked || win.isDestroyed()) return;
+    asked = true;
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'info',
+      title: TITLE,
+      message: `Hay una versión nueva de NOXARA STUDIO (${info.version}).`,
+      detail: 'Ya se descargó. Se instala al reiniciar el programa; tus proyectos no se tocan.',
+      buttons: ['Reiniciar y actualizar', 'Después'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response === 0) autoUpdater.quitAndInstall(true, true);
+  });
+  const check = () => autoUpdater.checkForUpdates().catch(() => undefined);
+  void check();
+  setInterval(check, UPDATE_EVERY).unref();
 }

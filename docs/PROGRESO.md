@@ -1,0 +1,87 @@
+# Registro de avance (para retomar el trabajo)
+
+Este archivo dice en qué va el trabajo, para retomarlo si se corta (por ejemplo, por el límite de uso).
+**Cuando la persona diga «continuar»:** leer este archivo, seguir desde «Siguiente paso» y actualizarlo al terminar cada parte.
+
+## Versión en preparación: 1.2.2
+- 1.2.2 publicada el 8 dic 2026 (PR #4 juntado con `main` a pedido de la persona). La 30 (inglés) queda pendiente para después.
+- Vista previa: https://noxara-studio-git-version-122-rolitoq132.vercel.app
+
+### Hecho
+- [x] Cuentas: «Continuar con Google» o «Entrar como invitado» (`src/account/`).
+  - Cada cuenta tiene su base en el equipo; la primera se queda con los proyectos de siempre. El invitado se borra al cerrar.
+  - Botón propio de Noxara que abre la ventana de Google (sin el recuadro blanco del botón oficial).
+  - ID de cliente de Google puesto en `src/config/google.ts` (el secreto NO va en el repo).
+  - App de escritorio: inicio de sesión en el navegador con regreso a 127.0.0.1 (`desktop/src/main.cjs`, `preload.cjs`).
+- [x] Hojas de la impresora HP DeskJet 2130 al crear un diseño (`src/core/document/sizes.ts`).
+- [x] Exportar PNG, JPG y WebP: ya existía. PDF: se deja como estaba (pedido de la persona).
+- [x] Páginas de privacidad y condiciones publicadas en `main` (PR #5).
+- [x] Google Cloud: app en producción sin verificación de marca (camino rápido, sin logo).
+- [x] Probado en la vista previa web: inicio de sesión funciona.
+
+### Las 12 mejoras «Necesarias» (la persona pidió hacerlas todas, con decisiones propias)
+Orden de trabajo: 1+10, 12, 2, 11, 3, 4, 5, 6, 8, 9, 7.
+- [x] 1. Claude usa imágenes de la Biblioteca (`noxara_listar_imagenes`, `noxara_importar_imagen`, objetos `image` y `frame` con `src`).
+- [x] 10. Claude exporta PNG/JPG/WebP, PDF y MP4 (`noxara_exportar_imagen`, `_pdf`, `_video`; guardan en Descargas). Conector 1.2.2 (22 herramientas).
+- [x] 12. Copia de seguridad y restaurar (Configuración → Copia de seguridad; `src/project-format/backup.ts`). Restaurar dos veces no duplica.
+- [x] 2. Arrastrar imágenes desde otra página web (`src/features/editor/dropped-images.ts`; en escritorio se descargan en `main.cjs`).
+- [x] 11. Actualización automática (electron-updater + latest.yml en Releases). Solo funciona desde la 1.2.2 en adelante: la 1.2.1 se actualiza a mano una vez.
+- [x] 3. Imprimir varias por hoja (menú ⋯ del editor; `src/core/print/imposition.ts`, `src/features/print/`). Marcas de corte, sangrado automático, reversos intercalados y reflejados.
+- [x] 4. Crear en lote (menú ⋯ del editor; `src/core/bulk/merge.ts`, `src/features/bulk/`). {{campo}} en textos; capa de imagen/marco llamada {{imagen}}.
+- [x] 5. Plantillas de negocio: categoría «Para vender» con 7 plantillas (`designs-negocio.ts`).
+- [x] 6. Contorno de sticker (barra flotante y panel de la imagen; `src/features/sticker/`). Crea una imagen nueva en la Biblioteca; Ctrl+Z regresa.
+- [x] 8. Grabar tu propia voz (micrófono). Probado por la persona: funciona.
+- [x] 9. Claude arma videos: noxara_animar_objeto, _ajustar_escena, _agregar_subtitulos, _agregar_musica, _agregar_audio (27 herramientas).
+- [x] 7. Voz automática en español: QUITADA por decisión del usuario (suena mal; las voces las hace con otra IA y entra como audio con noxara_agregar_audio). Ver el historial de git por si se retoma (Kokoro era la alternativa).
+
+### Las 12 mejoras «Más o menos» (la persona pidió hacerlas todas; el QR desde enlace, texto o imagen)
+Además: 5 temas «más oscuros que el negro» (Abismo, Eclipse, Medianoche, Obsidiana, Brasa) en `src/theme/themes.ts`.
+- [x] 13. Más iconos: casi 2 000 de Lucide en `icon-data-more.ts` (script `scripts/generate-more-icons.mjs`), búsqueda en español (`icon-words.ts`). Se cargan solo al buscar o al filtrar «Iconos».
+- [x] 14. Fondos listos: 34 fondos, texturas y efectos generados por la app (`src/core/backgrounds/generate.ts`, panel Fondo → «Fondos listos»).
+- [x] 15. Más de 100 fuentes de Google Fonts que se descargan al usarlas (`src/fonts/google.ts`).
+- [x] 16. Código QR propio (`src/core/qr/`, `src/features/qr/`): enlace, texto, WhatsApp, WiFi, correo, teléfono; estilos y logo al centro. Botón en Elementos. Conector: `noxara_crear_qr` (28 herramientas). Verificado con lector OpenCV.
+- [x] 17. Cuentagotas (EyeDropper del navegador) y colores recientes (`src/state/recent-colors.ts`).
+- [x] 18. Copiar y pegar estilo: Ctrl+Alt+C / Ctrl+Alt+V y menú del clic derecho (`src/core/document/style-copy.ts`).
+- [x] 19. Degradados circulares (`radial: true` en GradientPaint y en el fondo «linear»).
+- [x] 20. Dibujo a mano libre: herramienta «Dibujar» del riel (`DrawOverlay.tsx`, `src/core/document/freehand.ts`).
+- [x] 21. Imprimir directo: menú ⋯ y Ctrl+P (`src/features/print/direct-print.ts`).
+- [x] 22. Abrir .noxara con doble clic (escritorio: fileAssociations, `OpenFromDesktop.tsx`).
+- [x] 23. Mockups para redes: chapa, carta, sticker, teléfono, cartel (menú ⋯; `src/core/mockups/compose.ts`).
+- [x] 24. Listas (viñetas/números) y «Ajustar la letra a la caja» (`fitHeight`, `src/core/document/text-lists.ts`).
+
+### Etapa 3: «Todavía no las necesitamos» (25–36, del PDF «Plan de mejoras» del 7 dic 2026)
+Orden: 31, 32, 33, 25, 34, 35, 30 (inglés al final). Fuera por ahora: 26 (PDF se deja como está), 27 (nube: servidor de paga), 28 (IA de imágenes local: no hay modelo libre ligero), 29 (quitar fondo de videos: al final si da tiempo), 36 (firma: costo anual).
+- [x] 31. Roblox: formatos listos (icono 512×512, miniatura 1920×1080, insignias y pases con zona circular).
+- [x] 32. Roblox: ropa clásica (camisa y pantalón 585×559 con guías).
+- [x] 33. Roblox: kit de interfaz (botones, marcos, barras de vida, inventario; PNG transparente).
+  - Hecho: grupo de tamaños «Roblox» al crear (`sizes.ts`), categoría de plantillas «roblox» (`designs-roblox.ts`: icono, miniatura, insignia, pase, playera, camisa, pantalón, kit de 9 piezas), guía de caras de la ropa en el editor (`core/roblox/clothing.ts`, `RobloxClothingOverlay.tsx`).
+- [x] 25. Tablas y gráficas: botones «Tabla» y «Gráfica» en Elementos (`src/features/data/DataDialog.tsx`; núcleo en `src/core/data/`: parse, table, chart, palettes). Datos escritos o pegados de Excel/Sheets; columnas, barras, pastel, dona, líneas; se inserta como grupo editable.
+- [x] 34. Roblox: hoja de sprites: formato «Hoja de sprites (PNG)» al exportar (`exportSpriteSheet` en `features/export/video.ts`): 2×2, 4×4 u 8×8 fotogramas en 1024 px, transparente opcional.
+- [x] 35. Roblox: videos promocionales: plantillas `roblox-video-vertical` (1080×1920, textos en zona segura) y `roblox-video-youtube` (1920×1080), 3 escenas animadas (gancho, juego con marco para captura/clip, cierre).
+- [ ] 30. Noxara en inglés.
+
+### Pedidos de la persona después de probar (8 dic 2026)
+- [x] Plantilla de pin sin efecto de profundidad. Luego: TODAS las plantillas «Para vender» quedan sin textos, solo un marco `{{imagen}}` a tamaño real (carta 63×88 frente/reverso, sticker redondo y cuadrado 5 cm, pin 58 mm en papel de 70 mm, llavero 35×55, etiqueta 50×30, volante media carta, sobre 70×95).
+- [x] Fotos que entran solas en marcos y figuras (círculo→marco circular, rectángulo→cuadrado/redondeado, estrella de 5, hexágono): al soltar archivos, al arrastrar desde la Biblioteca, al moverlas encima (si la figura no es mucho más grande que la foto) y al elegirlas con el marco seleccionado. `src/core/document/photo-target.ts`, `putPhotoInto` en actions.ts. Nueva forma de marco `square`.
+- [x] Acomodar la foto en el marco: doble clic (o botón del panel) → mover arrastrando, agrandar con rueda/esquinas/barra. Se guarda como recorte de la edición (`src/core/photo/framing.ts`, `FrameAdjustOverlay.tsx`).
+- [x] Imprimir varias por hoja: carta por omisión, margen 5 mm y margen de abajo aparte (16 mm). En A4 la impresora de la persona corta abajo (usa papel carta). Con esto caben 9 cartas, 6 pines, 20 stickers de 5 cm por hoja carta.
+- [x] Hojas carta completas (como las de la persona en Canva): 12 pines de 54 mm, 6 pines de 58 mm (70), 9 photocards 55×85, 9 sobresitos 52×75, 8 cartas 63×88 (6 derechas + 2 acostadas abajo), 20 stickers de 5 cm. Arriba 5 mm, abajo ≥ 16 mm (prueba impresa de la persona: su impresora pierde ~15 mm abajo en carta y A4), línea de corte gris de 0.2 mm. `LETTER_SHEETS` en designs-negocio.ts (medidas tomadas de sus PDF de ejemplo).
+- Probado en la página de prueba (navegador del panel de Claude, con su sesión de Vercel): todo lo anterior funciona.
+
+- [ ] Probar en la vista previa: cerrar sesión, modo invitado y el aviso de invitado.
+- [ ] La app de escritorio solo se puede probar después de publicar la 1.2.2 (abre la web publicada).
+- [ ] PR #6 (portada para la verificación de marca de Google): en espera; solo si la persona quiere el logo en la ventana de Google.
+
+### Siguiente paso
+Seguir con la primera casilla sin marcar de «Las 12 mejoras». Revisar antes que GitHub (CI) haya pasado en el último commit.
+Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` (si el scratchpad se borró, solo confiar en CI).
+
+## Cómo se trabaja en este proyecto
+- Cada cambio va en una rama y un pull request. La persona da «Merge» desde GitHub.
+- Al juntar con `main` un cambio de versión (`package.json`), GitHub publica en Releases el instalador y `noxara.mcpb`.
+- Antes de subir: revisar sintaxis; GitHub corre tipos, pruebas, compilación y el instalador.
+- Explicarle todo a la persona en español sencillo, paso a paso.
+
+- Pegado entre piezas al arrastrar (editor-engine/snap.ts: stickX/stickY, STICK_FACTOR=2.5), con pruebas en snap.test.ts.
+- "Juntar piezas": packObjects (align.ts), packInPage, packSelection; botón en Inspector y ContextMenu. Pegado STICK_FACTOR=4.
+- Pines 44 mm: core/print/pin-zones.ts + PinZoneOverlay (zonas 44/40 mm, solo pantalla); regla de 5 cm en hojas carta (rulerPlace); plantilla pin-44.

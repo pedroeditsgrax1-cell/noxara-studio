@@ -2,7 +2,7 @@
 // no hubo cambios, de modo que el estado puede detectar los pasos que no hacen nada.
 // Las que trabajan con una selección aceptan hermanos de cualquier nivel: los de la página
 // o los hijos de un mismo grupo.
-import { alignObjects, distributeObjects, type AlignMode, type Axis } from './align';
+import { alignObjects, distributeObjects, packObjects, type AlignMode, type Axis } from './align';
 import { rotatePoint, roundCoord, unionBounds, type Bounds } from './bounds';
 import { groupObjects, ungroupObject } from './groups';
 import { bringIntoPage } from './measures';
@@ -136,6 +136,12 @@ export function bringIntoPageOp(page: Page, ids: readonly string[], size: { widt
 export function distributeInPage(page: Page, ids: readonly string[], axis: Axis): Page {
   const objects = pick(page, ids);
   return patchObjects(page, moveBy(objects, distributeObjects(objects, axis)));
+}
+
+/** Junta las piezas en filas, pegadas, sin huecos. */
+export function packInPage(page: Page, ids: readonly string[]): Page {
+  const objects = pick(page, ids);
+  return patchObjects(page, moveBy(objects, packObjects(objects)));
 }
 
 /** Copias justo encima de cada original, desplazadas. */

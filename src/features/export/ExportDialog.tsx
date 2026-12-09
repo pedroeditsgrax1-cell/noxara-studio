@@ -48,20 +48,20 @@ import { PDF_JPEG_QUALITY, blobOptions, exportImages, exportPdf, exportSvg, type
 import { PDF_PAGE_OVERHEAD, useWeightEstimate, type EstimateSpec } from './estimate';
 import { Check, Choice, CustomSize, Group, QualitySlider } from './parts';
 import { imageSupport, type ImageSupport } from './support';
-import { canWriteToDisk, exportGif, exportVideo, pickVideoFile, sampleVideoBytes, videoEstimateTotal, videoSupport, type VideoSupport } from './video';
+import { canWriteToDisk, exportGif, exportSpriteSheet, exportVideo, pickVideoFile, sampleVideoBytes, SPRITE_GRIDS, SPRITE_SHEET_SIDE, spriteCell, videoEstimateTotal, videoSupport, type SpriteGrid, type VideoSupport } from './video';
 
-type Format = ImageFormat | 'svg' | 'pdf' | 'mp4' | 'webm' | 'gif' | 'noxara';
+type Format = ImageFormat | 'svg' | 'pdf' | 'mp4' | 'webm' | 'gif' | 'sprites' | 'noxara';
 type Which = 'current' | 'all' | 'range';
 type ScaleChoice = (typeof IMAGE_SCALES)[number] | 'custom';
 
 const FORMAT_GROUPS: readonly { id: string; formats: readonly Format[] }[] = [
   { id: 'image', formats: ['png', 'jpeg', 'webp', 'svg'] },
   { id: 'document', formats: ['pdf'] },
-  { id: 'motion', formats: ['mp4', 'webm', 'gif'] },
+  { id: 'motion', formats: ['mp4', 'webm', 'gif', 'sprites'] },
   { id: 'project', formats: ['noxara'] },
 ];
 const RASTER: readonly Format[] = ['png', 'jpeg', 'webp'];
-const MOVING: readonly Format[] = ['mp4', 'webm', 'gif'];
+const MOVING: readonly Format[] = ['mp4', 'webm', 'gif', 'sprites'];
 const VIDEO: readonly Format[] = ['mp4', 'webm'];
 
 function defaultResolution(doc: NoxaraDocument): PdfResolution {
@@ -125,6 +125,7 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
   const [gifSide, setGifSide] = useState<number>(480);
   const [gifFps, setGifFps] = useState<number>(15);
   const [gifLoop, setGifLoop] = useState(true);
+  const [spriteGrid, setSpriteGrid] = useState<SpriteGrid>(4);
   const [support, setSupport] = useState<Record<VideoContainer, VideoSupport | null>>({ mp4: null, webm: null });
   const [images, setImages] = useState<ImageSupport | null>(null);
   const [blockedFonts, setBlockedFonts] = useState<string[]>([]);
@@ -218,7 +219,7 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
     (pages.length > 0 && !rangeError && !unavailable(format) && !(isVideo && (videoReady === null || !videoReady.ok)) && !(format === 'webp' && images === null));
   const timeline = buildTimeline(doc, pages);
   const moving = MOVING.includes(format);
-  const frames = frameCount(timeline.total, format === 'gif' ? gifFps : fps);
+  const frames = format === 'sprites' ? spriteGrid * spriteGrid : frameCount(timeline.total, format === 'gif' ? gifFps : fps);
   const hasSound = timelineAudioItems(doc, timeline).length > 0;
   const gif = gifSize(doc, gifSide);
   const gifBytes = estimateGifBytes(gif.width, gif.height, frames);
@@ -256,6 +257,8 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
         await exportPdf(doc, { format, pages, resolution, compression, quality: pdfQuality / 100 });
       } else if (isVideo) {
         await exportVideo(doc, { container, pages, resolution: videoResolution, fps, quality: videoQuality, file });
+      } else if (format === 'sprites') {
+        await exportSpriteSheet(doc, { pages, grid: spriteGrid, transparent: removeBackground });
       } else {
         await exportGif(doc, { pages, side: gifSide, fps: gifFps, loop: gifLoop, transparent: removeBackground });
       }
@@ -282,6 +285,7 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
       return t.exporting.weight(formatBytes(videoEstimateTotal(videoSample.bytes, timeline.total, audio)));
     }
     if (format === 'gif') return t.exporting.weight(formatBytes(gifBytes));
+    if (format === 'sprites') return null;
     if (estimate.pending) return t.exporting.estimating;
     if (estimate.failed || estimate.bytes === null) return t.exporting.estimateFailed;
     return t.exporting.weight(formatBytes(estimate.bytes + (format === 'pdf' ? PDF_PAGE_OVERHEAD * pages.length : 0)));
@@ -537,10 +541,28 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
           </>
         )}
 
+        {format === 'sprites' && (
+          <>
+            <Group legend={t.exporting.spriteGrid}>
+              <div className="flex flex-wrap gap-x-4">
+                {SPRITE_GRIDS.map((value) => (
+                  <Choice key={value} name={`${ids}-sprites`} value={String(value)} checked={spriteGrid === value} onChange={() => setSpriteGrid(value)}>
+                    {t.exporting.spriteGrids(value)}
+                  </Choice>
+                ))}
+              </div>
+            </Group>
+            <div className="grid border-t border-line pt-3">
+              <Check label={t.exporting.gifTransparent} checked={removeBackground} onChange={setRemoveBackground} marker="quitar-fondo" />
+            </div>
+          </>
+        )}
+
         {format !== 'noxara' && (
           <div className="grid gap-1 text-xs text-muted" data-medidas="">
             {isVideo && <p>{t.exporting.pixels(formatInt(size.width), formatInt(size.height))}</p>}
             {format === 'gif' && <p>{t.exporting.pixels(formatInt(gif.width), formatInt(gif.height))}</p>}
+            {format === 'sprites' && <p data-sprites="">{t.exporting.spriteSummary(formatInt(SPRITE_SHEET_SIDE), spriteGrid, formatInt(spriteCell(doc, spriteGrid).side))}</p>}
             {raster && imageSize && <p>{t.exporting.pixels(formatInt(imageSize.width), formatInt(imageSize.height))}</p>}
             {format === 'svg' && <p>{t.exporting.pixels(formatInt(doc.width), formatInt(doc.height))}</p>}
             {format === 'pdf' && pdfPlan && <p>{t.exporting.pixels(formatInt(pdfPlan.width), formatInt(pdfPlan.height))}</p>}

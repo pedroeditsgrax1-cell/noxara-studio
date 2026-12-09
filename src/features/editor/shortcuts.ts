@@ -20,7 +20,11 @@ export type ShortcutAction =
   | { type: 'select-all' }
   | { type: 'layer'; move: 'forward' | 'backward' | 'front' | 'back' }
   | { type: 'lock' }
-  | { type: 'context-menu' };
+  | { type: 'context-menu' }
+  /** Versión 1.2.2: copiar y pegar estilo (Ctrl+Alt+C y Ctrl+Alt+V, como en otros editores). */
+  | { type: 'print' }
+  | { type: 'copy-style' }
+  | { type: 'paste-style' };
 
 export interface KeyInput {
   key: string;
@@ -56,6 +60,9 @@ export const SHORTCUT_LABELS = {
   zoom100: 'Ctrl+1',
   addPage: 'Ctrl+Intro',
   menu: 'Mayús+F10',
+  print: 'Ctrl+P',
+  copyStyle: 'Ctrl+Alt+C',
+  pasteStyle: 'Ctrl+Alt+V',
 } as const;
 
 const ARROWS: Record<string, [number, number]> = {
@@ -91,6 +98,8 @@ function commandShortcut(key: string, shift: boolean): ShortcutAction | null {
       return shift ? null : { type: 'add-page' };
     case 'a':
       return shift ? null : { type: 'select-all' };
+    case 'p':
+      return shift ? null : { type: 'print' };
     case 'l':
       return shift ? { type: 'lock' } : null;
     default:
@@ -103,6 +112,11 @@ export function matchShortcut(input: KeyInput): ShortcutAction | null {
   if ((input.ctrlKey || input.metaKey) && !input.altKey) {
     const bracket = input.code === 'BracketRight' || input.key === ']' || input.key === '}' ? 1 : input.code === 'BracketLeft' || input.key === '[' || input.key === '{' ? -1 : 0;
     if (bracket !== 0) return { type: 'layer', move: bracket > 0 ? (input.shiftKey ? 'front' : 'forward') : input.shiftKey ? 'back' : 'backward' };
+  }
+  if (input.altKey && (input.ctrlKey || input.metaKey) && !input.shiftKey) {
+    const key = input.code === 'KeyC' ? 'c' : input.code === 'KeyV' ? 'v' : input.key.toLowerCase();
+    if (key === 'c') return { type: 'copy-style' };
+    if (key === 'v') return { type: 'paste-style' };
   }
   if (input.altKey) return null;
   if (input.ctrlKey || input.metaKey) return commandShortcut(input.key.toLowerCase(), input.shiftKey);

@@ -15,6 +15,7 @@ import { toastError, toastSuccess } from '../../state/toasts';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { NumberField } from '../editor/panels/fields';
+import { VoiceRecorder } from './VoiceRecorder';
 
 type Tab = 'music' | 'sfx';
 type Busy = { key: string; what: 'listen' | 'insert' } | null;
@@ -93,6 +94,8 @@ export default function AudioLibraryPanel() {
   const working = busy !== null;
   return (
     <div className="grid gap-3 p-3" data-panel-audio="">
+      {/* Versión 1.2.2: grabar tu propia voz con el micrófono. */}
+      <VoiceRecorder disabled={readOnly} />
       <p className="text-xs text-soft">{t.pro.audioIntro}</p>
       <div role="tablist" aria-label={t.pro.audioTitle} className="panel-tabs" id={tabsId}>
         {(['music', 'sfx'] as const).map((value) => (

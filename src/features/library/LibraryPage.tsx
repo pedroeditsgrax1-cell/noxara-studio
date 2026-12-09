@@ -1,6 +1,8 @@
 import { Star, Upload } from 'lucide-react';
 import { lazy, Suspense, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { DROP_BLOCKED_MESSAGE, readDrop, resolveDrop } from '../editor/dropped-images';
+import { toastErrorText } from '../../state/toasts';
 import { ASSET_CATEGORIES, type AssetCategory } from '../../core/assets/types';
 import { t } from '../../i18n/es-MX';
 import { useData } from '../../state/data';
@@ -78,7 +80,11 @@ export function LibraryPage() {
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    addFiles([...event.dataTransfer.files]);
+    // Versión 1.2.2: también imágenes arrastradas desde otra página web.
+    void resolveDrop(readDrop(event.dataTransfer)).then(({ files, failed }) => {
+      if (failed > 0) toastErrorText(DROP_BLOCKED_MESSAGE);
+      addFiles(files);
+    });
   };
 
   const clearFilters = () => {

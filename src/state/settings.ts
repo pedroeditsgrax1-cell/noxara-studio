@@ -16,6 +16,11 @@ function showTheme(id: ThemeId): void {
   applyTheme(getTheme(id));
 }
 
+/** Versión 1.2.2: el tema guardado en este equipo, para las pantallas de antes de abrir la base. */
+export function showBootTheme(): void {
+  showTheme(readBootThemeId());
+}
+
 export async function startSettings(): Promise<void> {
   // La copia local llega antes que IndexedDB, y sirve aunque IndexedDB falle.
   showTheme(readBootThemeId());

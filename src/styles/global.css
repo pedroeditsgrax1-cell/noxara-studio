@@ -2528,6 +2528,62 @@ html[data-reduce-motion='true'] .loading-mark {
     pointer-events: none;
   }
 
+  /* Guía de los pines (versión 1.2.2): frente del botón y zona segura. Nunca se imprime. */
+  .pin-zones {
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .pin-zone {
+    position: absolute;
+    border-radius: 9999px;
+  }
+
+  .pin-zone-frente {
+    border: 1.5px dashed var(--color-highlight);
+    outline: 1px dashed var(--color-ground);
+  }
+
+  .pin-zone-segura {
+    border: 1.5px dotted var(--color-accent);
+  }
+
+  .pin-zone-tag {
+    position: absolute;
+    transform: translate(-50%, 0.15rem);
+    padding: 0 0.25rem;
+    white-space: nowrap;
+    font-size: 0.625rem;
+    color: var(--color-on-accent, var(--color-ground));
+    background: var(--color-accent);
+    border-radius: 0.25rem;
+  }
+
+  /* Guía de la ropa clásica de Roblox (versión 1.2.2): cada cara de la hoja. Nunca se exporta. */
+  .roblox-region {
+    position: absolute;
+    overflow: hidden;
+    border: 1.5px dashed var(--color-highlight);
+    outline: 1px dashed var(--color-ground);
+  }
+
+  .roblox-region-tag {
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    padding: 0 0.2rem;
+    max-width: calc(100% - 0.25rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.5625rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    border-radius: 0.2rem;
+  }
+
   .safe-band {
     position: absolute;
     background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 30%, transparent) 0 6px, transparent 6px 12px);

@@ -16,6 +16,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
+  Paintbrush,
+  PaintRoller,
   ClipboardPaste,
   Copy,
   CopyPlus,
@@ -50,6 +52,7 @@ import {
   WandSparkles,
   ZoomIn,
   type LucideIcon,
+  LayoutGrid,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -65,6 +68,7 @@ import {
   cutSelection,
   deleteSelection,
   distributeSelection,
+  packSelection,
   duplicateSelection,
   flipSelection,
   groupSelection,
@@ -76,6 +80,9 @@ import {
   selectAll,
   setSelectionLocked,
   ungroupSelection,
+  copyStyle,
+  pasteStyle,
+  hasCopiedStyle,
 } from '../../state/editor/actions';
 import { toastSuccess } from '../../state/toasts';
 import { closeContextMenu, useContextMenu } from '../../state/editor/context-menu';
@@ -206,6 +213,7 @@ export function buildMenu(): { label: string; items: MenuEntry[] } {
     ...ALIGN.map(([mode, key, icon]): MenuEntry => ({ kind: 'action', id: `alinear-${mode}`, label: t.editor.align[key], icon, disabled: readOnly || editable.length < 2, run: () => alignSelection(mode) })),
     { kind: 'action', id: 'repartir-x', label: t.contextMenu.distributeX, icon: AlignHorizontalSpaceAround, disabled: readOnly || editable.length < 3, run: () => distributeSelection('x') },
     { kind: 'action', id: 'repartir-y', label: t.contextMenu.distributeY, icon: AlignVerticalSpaceAround, disabled: readOnly || editable.length < 3, run: () => distributeSelection('y') },
+    { kind: 'action', id: 'juntar', label: t.contextMenu.pack, icon: LayoutGrid, disabled: readOnly || editable.length < 2, run: packSelection },
   ];
 
   // Mejora, bloque 4: un texto solo se puede escribir con el dedo desde aquí o con doble toque.
@@ -225,6 +233,18 @@ export function buildMenu(): { label: string; items: MenuEntry[] } {
       { kind: 'action', id: 'copiar', label: t.contextMenu.copy, icon: Copy, shortcut: SHORTCUT_LABELS.copy, disabled: editable.length === 0, run: () => void copySelection() },
       { kind: 'action', id: 'cortar', label: t.contextMenu.cut, icon: Scissors, shortcut: SHORTCUT_LABELS.cut, disabled: none, run: cutSelection },
       { kind: 'action', id: 'pegar', label: t.contextMenu.paste, icon: ClipboardPaste, shortcut: SHORTCUT_LABELS.paste, disabled: readOnly || !clipboard, run: pasteClipboard },
+      {
+        kind: 'action',
+        id: 'copiar-estilo',
+        label: t.contextMenu.copyStyle,
+        icon: Paintbrush,
+        shortcut: SHORTCUT_LABELS.copyStyle,
+        disabled: editable.length === 0,
+        run: () => {
+          if (copyStyle()) toastSuccess(t.contextMenu.styleCopied);
+        },
+      },
+      { kind: 'action', id: 'pegar-estilo', label: t.contextMenu.pasteStyle, icon: PaintRoller, shortcut: SHORTCUT_LABELS.pasteStyle, disabled: none || !hasCopiedStyle(), run: () => void pasteStyle() },
       { kind: 'action', id: 'duplicar', label: t.contextMenu.duplicate, icon: CopyPlus, shortcut: SHORTCUT_LABELS.duplicate, disabled: none, run: duplicateSelection },
       { kind: 'action', id: 'eliminar', label: t.contextMenu.delete, icon: Trash2, shortcut: SHORTCUT_LABELS.delete, disabled: none, run: deleteSelection },
       sep('s1'),

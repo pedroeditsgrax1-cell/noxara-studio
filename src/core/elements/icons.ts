@@ -1,5 +1,6 @@
 // Iconos de Lucide (licencia ISC) convertidos a piezas del modelo. La lista es corta a
-// propósito: scripts/generate-icons.mjs copia solo estos, no los 1 600 del paquete.
+// propósito: scripts/generate-icons.mjs copia solo estos. Los demás (casi 2 000) están en
+// more-icons.ts y se cargan aparte, al buscar en «Más iconos» (versión 1.2.2).
 import { ellipsePath, pointsPath, roundedRectPath } from '../document/vector';
 import type { VectorPart } from '../document/model';
 import { ICON_NODES } from './icon-data';
@@ -10,7 +11,7 @@ function num(value: string | number | undefined): number {
   return Number(value ?? 0);
 }
 
-function nodePath(tag: string, attrs: Record<string, string | number>): string {
+export function nodePath(tag: string, attrs: Record<string, string | number>): string {
   switch (tag) {
     case 'path':
       return String(attrs.d ?? '');

@@ -1,5 +1,5 @@
 // Base de datos IndexedDB con migraciones versionadas.
-import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
+import { deleteDB, openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
 import { NoxaraError } from '../core/errors';
 import type {
   AssetRecord,
@@ -13,6 +13,27 @@ import type {
 } from './types';
 
 export const DB_NAME = 'noxara';
+
+/**
+ * Versión 1.2.2: cada cuenta tiene su propia base en este equipo (y el invitado una que se
+ * borra). Se elige al arrancar, antes de abrir la base; por omisión, la de siempre.
+ */
+let databaseName = DB_NAME;
+
+export function setDatabaseName(name: string): void {
+  if (connection && name !== databaseName) throw new Error('La base ya está abierta: el nombre se elige al arrancar.');
+  databaseName = name;
+}
+
+export function currentDatabaseName(): string {
+  return databaseName;
+}
+
+/** Borra una base completa (la del invitado). Si otra pestaña la tiene abierta, espera a que la suelte. */
+export async function deleteDatabase(name: string): Promise<void> {
+  if (name === databaseName) await closeDb();
+  await deleteDB(name);
+}
 
 export interface NoxaraSchema extends DBSchema {
   projects: {
@@ -66,7 +87,7 @@ const MIGRATIONS: ReadonlyArray<(db: Database) => void> = [
 let connection: Promise<Database> | null = null;
 
 function open(): Promise<Database> {
-  return openDB<NoxaraSchema>(DB_NAME, MIGRATIONS.length, {
+  return openDB<NoxaraSchema>(databaseName, MIGRATIONS.length, {
     upgrade(db, oldVersion) {
       for (let version = oldVersion; version < MIGRATIONS.length; version += 1) {
         MIGRATIONS[version]?.(db);

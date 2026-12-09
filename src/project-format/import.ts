@@ -104,7 +104,8 @@ function fontRecord(asset: ParsedAsset, id: string, name: string, hash: string, 
   };
 }
 
-export async function importProjectBytes(bytes: Uint8Array): Promise<ProjectMeta> {
+/** `id`: restaurar una copia de seguridad conserva el id del proyecto (si ya no existe aquí). */
+export async function importProjectBytes(bytes: Uint8Array, options: { id?: string } = {}): Promise<ProjectMeta> {
   const parsed = parseNoxara(bytes);
   const now = Date.now();
   const names = new Map((parsed.manifest.fonts ?? []).map((font) => [font.id, font.name]));
@@ -134,6 +135,7 @@ export async function importProjectBytes(bytes: Uint8Array): Promise<ProjectMeta
     if (!known) records.push(fontRecord(asset, id, names.get(asset.id) ?? '', hash, now));
   }
   const doc = withFreshIds(parsed.document, assetIds);
+  if (options.id) doc.id = options.id;
   for (const { record, role, name } of pendingEdits) {
     record.role = role;
     record.ownerId = doc.id;

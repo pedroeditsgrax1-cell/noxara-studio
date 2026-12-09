@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignObjects, distributeObjects } from './align';
+import { alignObjects, distributeObjects, packObjects } from './align';
 import { objectBounds } from './bounds';
 import { groupObjects, refitGroup, scaleContent, ungroupObject } from './groups';
 import type { DocumentObject, GroupObject, Page, RectObject, TextObject } from './model';
@@ -103,6 +103,38 @@ describe('distribuir', () => {
 
   it('necesita tres objetos', () => {
     expect(distributeObjects([rect('a', 0, 0), rect('b', 10, 0)], 'x')).toEqual([]);
+  });
+});
+
+describe('juntar piezas', () => {
+  const at = (offsets: ReturnType<typeof packObjects>, id: string, object: RectObject) => {
+    const offset = offsets.find((item) => item.id === id);
+    return { x: object.x + (offset?.dx ?? 0), y: object.y + (offset?.dy ?? 0) };
+  };
+
+  it('pega las piezas de una fila sin huecos, desde la primera', () => {
+    const a = rect('a', 50, 40);
+    const b = rect('b', 170, 45);
+    const c = rect('c', 300, 38);
+    const offsets = packObjects([c, a, b]);
+    expect(at(offsets, 'a', a)).toEqual({ x: 50, y: 38 });
+    expect(at(offsets, 'b', b)).toEqual({ x: 150, y: 38 });
+    expect(at(offsets, 'c', c)).toEqual({ x: 250, y: 38 });
+  });
+
+  it('arma varias filas, cada una pegada a la de arriba', () => {
+    const a = rect('a', 0, 0, 100, 150);
+    const b = rect('b', 120, 10, 100, 150);
+    const c = rect('c', 5, 200, 100, 150);
+    const d = rect('d', 130, 210, 100, 150);
+    const offsets = packObjects([a, b, c, d]);
+    expect(at(offsets, 'b', b)).toEqual({ x: 100, y: 0 });
+    expect(at(offsets, 'c', c)).toEqual({ x: 0, y: 150 });
+    expect(at(offsets, 'd', d)).toEqual({ x: 100, y: 150 });
+  });
+
+  it('necesita dos piezas', () => {
+    expect(packObjects([rect('a', 0, 0)])).toEqual([]);
   });
 });
 

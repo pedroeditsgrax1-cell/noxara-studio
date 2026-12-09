@@ -1,4 +1,10 @@
 // Distribución del editor a pantalla completa, fuera del marco general de la app.
+import { usePrintSheet } from '../print/state';
+import { useBulk } from '../bulk/state';
+import { useQr } from '../qr/state';
+import { useDataDialog } from '../data/state';
+import { useMockup } from '../mockups/state';
+import { useSticker } from '../sticker/state';
 import { RotateCcw, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { isVideoProject } from '../../core/video/video-mode';
@@ -39,6 +45,13 @@ const PhotoPanel = lazy(() => import('../photo/PhotoPanel').then((module) => ({ 
 // Etapa 8: la presentación y el diálogo de exportar se descargan al usarlos.
 const Presentation = lazy(() => import('../present/Presentation'));
 const ExportDialog = lazy(() => import('../export/ExportDialog'));
+// Versión 1.2.2: imprimir varias por hoja.
+const PrintSheetDialog = lazy(() => import('../print/PrintSheetDialog'));
+const BulkDialog = lazy(() => import('../bulk/BulkDialog'));
+const QrDialog = lazy(() => import('../qr/QrDialog'));
+const DataDialog = lazy(() => import('../data/DataDialog'));
+const MockupDialog = lazy(() => import('../mockups/MockupDialog'));
+const StickerDialog = lazy(() => import('../sticker/StickerDialog'));
 const Timeline = lazy(() => import('../timeline/Timeline'));
 
 function PresentationHost() {
@@ -70,6 +83,73 @@ function ExportHost({ meta }: { meta: ProjectMeta }) {
   return (
     <Suspense fallback={null}>
       <ExportDialog meta={meta} />
+    </Suspense>
+  );
+}
+
+function PrintSheetHost() {
+  const open = usePrintSheet((state) => state.open);
+  const doc = useEditor((state) => state.doc);
+  useEffect(() => () => usePrintSheet.setState({ open: false }), []);
+  if (!open || !doc) return null;
+  return (
+    <Suspense fallback={null}>
+      <PrintSheetDialog doc={doc} />
+    </Suspense>
+  );
+}
+
+function BulkHost() {
+  const open = useBulk((state) => state.open);
+  useEffect(() => () => useBulk.setState({ open: false }), []);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <BulkDialog />
+    </Suspense>
+  );
+}
+
+function DataHost() {
+  const mode = useDataDialog((state) => state.mode);
+  useEffect(() => () => useDataDialog.setState({ mode: null }), []);
+  if (!mode) return null;
+  return (
+    <Suspense fallback={null}>
+      <DataDialog key={mode} />
+    </Suspense>
+  );
+}
+
+function QrHost() {
+  const open = useQr((state) => state.open);
+  useEffect(() => () => useQr.setState({ open: false }), []);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <QrDialog />
+    </Suspense>
+  );
+}
+
+function MockupHost() {
+  const open = useMockup((state) => state.open);
+  useEffect(() => () => useMockup.setState({ open: false }), []);
+  if (!open) return null;
+  return (
+    <Suspense fallback={null}>
+      <MockupDialog />
+    </Suspense>
+  );
+}
+
+function StickerHost() {
+  const objectId = useSticker((state) => state.objectId);
+  useEffect(() => () => useSticker.setState({ objectId: null }), []);
+  if (!objectId) return null;
+  return (
+    <Suspense fallback={null}>
+      <StickerDialog objectId={objectId} />
     </Suspense>
   );
 }
@@ -234,6 +314,12 @@ export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
       <InsertPagesDialog />
       <FormatDialog />
       <ExportHost meta={meta} />
+      <PrintSheetHost />
+      <BulkHost />
+      <QrHost />
+      <DataHost />
+      <MockupHost />
+      <StickerHost />
       <PresentationHost />
       {saveStatus === 'conflict' && !conflictHidden && <ConflictDialog onHide={() => setConflictHidden(true)} />}
     </div>

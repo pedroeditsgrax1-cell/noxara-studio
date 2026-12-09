@@ -6,6 +6,8 @@ import type { RectObject, TextObject } from '../core/document/model';
 import {
   BridgeError,
   addObjects,
+  animateObject,
+  setPageTiming,
   addPage,
   deleteObjects,
   deletePage,
@@ -34,6 +36,19 @@ describe('puente MCP: operaciones del documento', () => {
     expect((next.pages[0]?.objects[1] as TextObject).fontFamily).toBe('Inter Variable');
     expect(doc.pages[0]?.objects).toHaveLength(0);
     valid(next);
+  });
+
+  it('pone imágenes de la Biblioteca (con o sin «asset:») y rechaza las desconocidas', () => {
+    const doc = makeDocument();
+    const library = new Set(['foto1']);
+    const { doc: next } = addObjects(doc, 1, [{ type: 'image', src: 'foto1', x: 0, y: 0, width: 300, height: 200 }], library);
+    const image = next.pages[0]?.objects[0] as { src: string; fit: string };
+    expect(image.src).toBe('asset:foto1');
+    expect(image.fit).toBe('cover');
+    valid(next);
+    expect(() => addObjects(doc, 1, [{ type: 'image', src: 'otra', x: 0, y: 0, width: 10, height: 10 }], library)).toThrow(BridgeError);
+    const framed = addObjects(next, 1, [{ type: 'frame', shape: 'circle', src: 'asset:foto1', x: 0, y: 0, width: 100, height: 100 }], library);
+    valid(framed.doc);
   });
 
   it('rechaza lo que el validador no aceptaría', () => {
@@ -103,5 +118,34 @@ describe('puente MCP: operaciones del documento', () => {
     expect(toBackground('#112233')).toEqual({ type: 'solid', color: '#112233' });
     expect(toBackground(undefined)).toBeUndefined();
     expect(() => toBackground(5)).toThrow(BridgeError);
+  });
+});
+
+describe('puente MCP: video (1.2.2)', () => {
+  it('anima un objeto y ajusta la escena', () => {
+    const { doc, ids } = addObjects(makeDocument(), 1, [{ type: 'text', text: 'Hola', x: 0, y: 0, width: 300, height: 60 }]);
+    const animated = animateObject(doc, ids[0]!, {
+      entrada: { tipo: 'slide', direccion: 'left', duracion: 0.8 },
+      salida: 'fade',
+      enfasis: 'pulse',
+      inicio: 0.5,
+      fin: 4,
+    });
+    const object = animated.pages[0]!.objects[0] as { animation: { start: number; end: number; enter: { type: string; duration: number }; exit: { type: string }; emphasis: { type: string } } };
+    expect(object.animation.start).toBe(500);
+    expect(object.animation.end).toBe(4000);
+    expect(object.animation.enter).toMatchObject({ type: 'slide', duration: 800 });
+    expect(object.animation.exit.type).toBe('fade');
+    expect(object.animation.emphasis.type).toBe('pulse');
+    valid(animated);
+    expect(() => animateObject(doc, ids[0]!, { entrada: 'volar' })).toThrow(BridgeError);
+    expect(() => animateObject(doc, ids[0]!, { inicio: 3, fin: 2 })).toThrow(BridgeError);
+    expect('animation' in animateObject(animated, ids[0]!, null).pages[0]!.objects[0]!).toBe(false);
+
+    const timed = setPageTiming(doc, 1, { duracion: 7.5, transicion: { tipo: 'fade', duracion: 0.4 } });
+    expect(timed.pages[0]!.duration).toBe(7500);
+    expect(timed.pages[0]!.transition).toEqual({ type: 'fade', duration: 400 });
+    valid(timed);
+    expect(() => setPageTiming(doc, 1, { duracion: 0.1 })).toThrow(BridgeError);
   });
 });

@@ -9,7 +9,10 @@ import { fontFamilyFor } from '../../../core/document/model';
 import { findObject } from '../../../core/document/tree';
 import { t } from '../../../i18n/es-MX';
 import { useData } from '../../../state/data';
-import { insertImage, insertText, setTextFont } from '../../../state/editor/actions';
+import { insertImage, insertText, putPhotoInto, setTextFont } from '../../../state/editor/actions';
+import { frameShapeFor } from '../../../core/document/photo-target';
+import { ASSET_DRAG_TYPE } from '../dropped-images';
+import { assetRef } from '../../../core/document/model';
 import { currentPage, useEditor } from '../../../state/editor/store';
 import { toastSuccess } from '../../../state/toasts';
 import type { AssetRecord } from '../../../storage/types';
@@ -45,8 +48,19 @@ function pick(asset: AssetRecord): void {
   if (isFontAsset(asset)) void useFont(asset);
   else if (isVideoMime(asset.type)) insertVideo(asset);
   else if (isAudioMime(asset.type)) addAudioClip(asset);
-  else insertImage(asset);
+  else if (!fillSelectedFrame(asset)) insertImage(asset);
 }
+
+/** Versión 1.2.2: con un marco (o un círculo, cuadrado…) elegido, la foto va adentro. */
+function fillSelectedFrame(asset: AssetRecord): boolean {
+  const state = useEditor.getState();
+  if (state.selection.length !== 1 || !asset.type.startsWith('image/')) return false;
+  const selected = currentPage(state)?.objects.find((object) => object.id === state.selection[0]);
+  if (!selected || selected.locked || (selected.type !== 'frame' && !frameShapeFor(selected))) return false;
+  return putPhotoInto(selected.id, assetRef(asset.id));
+}
+
+
 
 function tileLabel(asset: AssetRecord): string {
   if (isFontAsset(asset)) return t.libraryPanel.useFont(asset.name);
@@ -66,7 +80,19 @@ function LibraryTile({ asset }: { asset: AssetRecord }) {
   ];
   return (
     <li className="tile relative min-w-0">
-      <button type="button" className="element-tile checker" aria-label={label} title={asset.name} disabled={readOnly} onClick={() => pick(asset)}>
+      <button
+        type="button"
+        className="element-tile checker"
+        aria-label={label}
+        title={asset.name}
+        disabled={readOnly}
+        draggable={!readOnly && asset.type.startsWith('image/')}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(ASSET_DRAG_TYPE, asset.id);
+          event.dataTransfer.effectAllowed = 'copy';
+        }}
+        onClick={() => pick(asset)}
+      >
         <AssetImage asset={asset} alt="" className="aspect-square w-full object-contain" />
       </button>
       <span className="element-actions">

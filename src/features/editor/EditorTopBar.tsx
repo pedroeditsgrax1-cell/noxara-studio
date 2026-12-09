@@ -1,4 +1,7 @@
 // Barra superior propia del editor, compacta para dejar el espacio al lienzo.
+import { openPrintSheet } from '../print/state';
+import { openBulk } from '../bulk/state';
+import { openMockup } from '../mockups/state';
 import {
   AlertCircle,
   ArrowLeft,
@@ -30,6 +33,9 @@ import {
   Star,
   Trash2,
   Undo2,
+  Printer,
+  Smartphone,
+  Table,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -262,6 +268,43 @@ export function EditorTopBar({ meta, onConflict }: { meta: ProjectMeta; onConfli
             label: t.editor.exportMore,
             icon: <FileDown size={15} aria-hidden />,
             onSelect: openExport,
+          },
+          {
+            // Versión 1.2.2: una página por renglón de una lista (cartas, etiquetas, gafetes…).
+            label: 'Crear en lote desde una lista',
+            icon: <Table size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              openBulk();
+            },
+          },
+          {
+            // Versión 1.2.2: la página en una chapa, carta, sticker, teléfono o cartel, para redes.
+            label: 'Crear mockup para redes',
+            icon: <Smartphone size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              openMockup();
+            },
+          },
+          {
+            // Versión 1.2.2: directo a la impresora, sin exportar un PDF antes (Ctrl+P).
+            label: 'Imprimir (Ctrl+P)',
+            icon: <Printer size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              const doc = useEditor.getState().doc;
+              if (doc) void import('../print/direct-print').then(({ printDocument }) => printDocument(doc));
+            },
+          },
+          {
+            // Versión 1.2.2: cartas, stickers y etiquetas acomodadas en hojas, con marcas de corte.
+            label: 'Imprimir varias por hoja',
+            icon: <Printer size={15} aria-hidden />,
+            onSelect: () => {
+              getEngine()?.finishTextEditing();
+              openPrintSheet();
+            },
           },
           {
             label: t.editor.pages.present,

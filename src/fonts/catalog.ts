@@ -1,6 +1,8 @@
 // Tipografías libres incluidas en la app. Cada una se carga la primera vez que se usa, así
 // que ninguna pesa al abrir: solo Inter y Sora, que usa la interfaz, van desde el arranque.
 
+import { GOOGLE_FONTS } from './google';
+
 export type FontCategory = 'sans' | 'serif' | 'display' | 'script' | 'mono';
 
 export interface CatalogFont {
@@ -8,11 +10,13 @@ export interface CatalogFont {
   label: string;
   category: FontCategory;
   load?: () => Promise<unknown>;
+  /** Versión 1.2.2: se descarga de Google Fonts la primera vez que se usa (necesita internet). */
+  remote?: boolean;
 }
 
 const both = (normal: () => Promise<unknown>, italic: () => Promise<unknown>) => () => Promise.all([normal(), italic()]);
 
-export const FONT_CATALOG: readonly CatalogFont[] = [
+const INCLUDED: readonly CatalogFont[] = [
   { family: 'Inter Variable', label: 'Inter', category: 'sans' },
   { family: 'Sora Variable', label: 'Sora', category: 'sans' },
   {
@@ -55,6 +59,9 @@ export const FONT_CATALOG: readonly CatalogFont[] = [
     load: both(() => import('@fontsource-variable/jetbrains-mono/wght.css'), () => import('@fontsource-variable/jetbrains-mono/wght-italic.css')),
   },
 ];
+
+/** Las incluidas primero y después «Más fuentes», que se descargan al usarlas. */
+export const FONT_CATALOG: readonly CatalogFont[] = [...INCLUDED, ...GOOGLE_FONTS];
 
 export function catalogFont(family: string): CatalogFont | undefined {
   return FONT_CATALOG.find((font) => font.family === family);

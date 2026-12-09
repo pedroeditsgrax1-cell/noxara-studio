@@ -5,6 +5,24 @@ import { renderThumbnail } from '../../core/preview/svg';
 import type { TemplateCategory } from '../../i18n/redes.es-MX';
 import { commercialDeck, channelCover, tutorialThumbnail } from './designs-video';
 import { neighborhoodPoster, quoteLetter, simpleResume } from './designs-print';
+import {
+  buttonPin,
+  buttonPin44,
+  cardPack,
+  keychain,
+  priceTag,
+  roundSticker,
+  sheetCards,
+  sheetEnvelopes,
+  sheetPhotocards,
+  sheetPins54,
+  sheetPins70,
+  sheetStickers,
+  smallFlyer,
+  squareSticker,
+  tradingCard,
+} from './designs-negocio';
+import { robloxBadge, robloxGamePass, robloxIcon, robloxPants, robloxPromoVertical, robloxPromoWide, robloxShirt, robloxThumbnail, robloxTShirt, robloxUiKit } from './designs-roblox';
 import { dailyQuote, productLaunch, seasonOffer, weeklyPoll } from './designs-social';
 import {
   postProduct,
@@ -94,6 +112,33 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('festival', 'impresos', 'evento música concierto feria', neighborhoodPoster),
   entry('cotizacion', 'impresos', 'factura presupuesto carta negocio', quoteLetter),
   entry('curriculum', 'impresos', 'cv empleo trabajo hoja de vida a4', simpleResume),
+  // Versión 1.2.2: para negocios que imprimen y venden. Primero las hojas carta completas.
+  entry('hoja-pines-54', 'negocio', 'hoja carta pines botones chapas 54 mm 12 imprimir', sheetPins54),
+  entry('hoja-pines-70', 'negocio', 'hoja carta pines botones chapas 58 mm 70 mm imprimir', sheetPins70),
+  entry('hoja-photocards', 'negocio', 'hoja carta photocards fotocartas kpop anime 55 85 imprimir', sheetPhotocards),
+  entry('hoja-sobresitos', 'negocio', 'hoja carta sobres sobresitos 52 75 imprimir', sheetEnvelopes),
+  entry('hoja-cartas', 'negocio', 'hoja carta 8 cartas coleccionables tcg 63 88 imprimir', sheetCards),
+  entry('hoja-stickers', 'negocio', 'hoja carta stickers calcomanías redondos 5 cm imprimir', sheetStickers),
+  entry('carta-tcg', 'negocio', 'carta coleccionable tcg juego anime tipo rareza lote reverso', tradingCard),
+  entry('sticker-redondo', 'negocio', 'sticker calcomanía etiqueta círculo vinil', roundSticker),
+  entry('sticker-cuadrado', 'negocio', 'sticker calcomanía cuadrado vinil', squareSticker),
+  entry('pin-44', 'negocio', 'pin botón chapa button 44 mm papel 54 mm', buttonPin44),
+  entry('pin-58', 'negocio', 'pin botón chapa button 58 mm', buttonPin),
+  entry('llavero', 'negocio', 'llavero acrílico recuerdo', keychain),
+  entry('etiqueta-precio', 'negocio', 'etiqueta precio producto tienda lote', priceTag),
+  entry('volante-media-carta', 'negocio', 'volante flyer publicidad media carta', smallFlyer),
+  entry('sobre-cartas', 'negocio', 'sobre bolsita cartas booster sorpresa', cardPack),
+  // Versión 1.2.2, etapa 3: Roblox.
+  entry('roblox-icono', 'roblox', 'roblox icono juego icon 512', robloxIcon),
+  entry('roblox-miniatura', 'roblox', 'roblox miniatura thumbnail juego 1920', robloxThumbnail),
+  entry('roblox-insignia', 'roblox', 'roblox insignia badge logro círculo', robloxBadge),
+  entry('roblox-pase', 'roblox', 'roblox pase game pass vip círculo', robloxGamePass),
+  entry('roblox-playera', 'roblox', 'roblox playera t-shirt camiseta', robloxTShirt),
+  entry('roblox-camisa', 'roblox', 'roblox camisa shirt ropa clásica plantilla 585', robloxShirt),
+  entry('roblox-pantalon', 'roblox', 'roblox pantalón pants ropa clásica plantilla 585', robloxPants),
+  entry('roblox-video-vertical', 'roblox', 'roblox video promocional tiktok reels shorts vertical anuncio', robloxPromoVertical),
+  entry('roblox-video-youtube', 'roblox', 'roblox video promocional youtube horizontal tráiler anuncio', robloxPromoWide),
+  entry('roblox-interfaz', 'roblox', 'roblox interfaz ui botones barra vida inventario moneda kit', robloxUiKit),
 ];
 
 const thumbnails = new Map<string, string>();

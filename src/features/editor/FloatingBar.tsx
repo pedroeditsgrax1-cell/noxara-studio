@@ -2,7 +2,8 @@
 // Textos: tipografía, tamaño, color, negrita y alineación. Formas: relleno y borde. Fotos: editar,
 // recortar y quitar fondo. Todos: opacidad, duplicar, eliminar y «más» (el menú del clic derecho).
 // Se pone encima del objeto; si no cabe, debajo; nunca encima del objeto si hay sitio fuera.
-import { AlignCenter, AlignLeft, AlignRight, Bold, Copy, Crop, Droplet, MoreHorizontal, SlidersHorizontal, Square, Trash2, WandSparkles } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Copy, Crop, Droplet, MoreHorizontal, SlidersHorizontal, Square, Sticker, Trash2, WandSparkles } from 'lucide-react';
+import { openSticker } from '../sticker/state';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { objectBounds, rotatePoint, unionBounds } from '../../core/document/bounds';
 import { ROTATE_OFFSET } from '../../editor-engine/controls';
@@ -10,6 +11,7 @@ import { DESIGN_DEFAULTS } from '../../core/document/defaults';
 import type { DocumentObject, TextAlign, TextObject } from '../../core/document/model';
 import { findObject, isLockedInTree, topLevelIdOf } from '../../core/document/tree';
 import { FONT_CATALOG } from '../../fonts/catalog';
+import { rememberColor } from '../../state/recent-colors';
 import { t } from '../../i18n/es-MX';
 import { useAnimation } from '../../state/animation';
 import { useBrand } from '../../state/brand';
@@ -35,7 +37,10 @@ function ColorButton({ label, value, onChange, data }: { label: string; value: s
   const alpha = value.length === 9 ? value.slice(7) : '';
   return (
     <span className="float-color" title={label}>
-      <input type="color" aria-label={label} value={value.slice(0, 7).toLowerCase()} onChange={(event) => onChange(`${event.target.value}${alpha}`)} data-barra-color={data} />
+      <input type="color" aria-label={label} value={value.slice(0, 7).toLowerCase()} onChange={(event) => {
+          onChange(`${event.target.value}${alpha}`);
+          rememberColor(`${event.target.value}${alpha}`);
+        }} data-barra-color={data} />
     </span>
   );
 }
@@ -104,7 +109,7 @@ function ShapeTools({ object }: { object: Extract<DocumentObject, { type: 'rect'
   );
 }
 
-function PhotoTools({ id }: { id: string }) {
+function PhotoTools({ id, image }: { id: string; image: boolean }) {
   const target = { kind: 'object', id } as const;
   return (
     <>
@@ -117,6 +122,12 @@ function PhotoTools({ id }: { id: string }) {
       <BarButton label={t.redes.bar.removeBackground} onClick={() => enterPhotoMode(target, 'background')} data="quitar-fondo">
         <WandSparkles size={16} aria-hidden />
       </BarButton>
+      {image && (
+        // Versión 1.2.2: borde blanco y línea de corte alrededor de la figura.
+        <BarButton label="Contorno de sticker" onClick={() => openSticker(id)} data="sticker">
+          <Sticker size={16} aria-hidden />
+        </BarButton>
+      )}
     </>
   );
 }
@@ -230,7 +241,7 @@ export function FloatingBar() {
       {single?.type === 'text' && <TextTools object={single} />}
       {single && (single.type === 'rect' || single.type === 'ellipse' || single.type === 'polygon' || single.type === 'star') && <ShapeTools object={single} />}
       {single?.type === 'line' && <ColorButton label={t.redes.bar.lineColor} value={single.stroke} onChange={(stroke) => patchObject(single.id, { stroke } as Partial<DocumentObject>, { id: `linea:${single.id}` })} data="linea" />}
-      {photo && <PhotoTools id={photo} />}
+      {photo && <PhotoTools id={photo} image={single?.type === 'image'} />}
       {single && single.type !== 'group' && <span className="float-sep" aria-hidden />}
       <OpacityTool objects={objects} />
       <BarButton label={t.redes.bar.duplicate} onClick={() => duplicateSelection()} data="duplicar">

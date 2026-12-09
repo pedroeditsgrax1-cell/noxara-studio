@@ -14,7 +14,9 @@ const GROUPS: readonly { id: SizePreset['group']; label: string }[] = [
   { id: 'social', label: t.create.groupSocial },
   { id: 'video', label: t.create.groupVideo },
   { id: 'slides', label: t.create.groupSlides },
+  { id: 'paper', label: t.create.groupPaper },
   { id: 'print', label: t.create.groupPrint },
+  { id: 'roblox', label: t.create.groupRoblox },
 ];
 
 export function CreatePage() {

@@ -8,8 +8,12 @@ import { useSettings } from '../../state/settings';
 import { NARROW_EDITOR } from '../../storage/settings';
 import { useMediaQuery } from '../../ui/hooks';
 import { SafeZoneOverlay } from './SafeZoneOverlay';
+import { PinZoneOverlay } from './PinZoneOverlay';
+import { RobloxClothingOverlay } from './RobloxClothingOverlay';
 import { FloatingBar } from './FloatingBar';
-import { commitPatches, objectAt, releaseHiddenSelection, removeTextObject, setSelection } from '../../state/editor/actions';
+import { DrawOverlay } from './DrawOverlay';
+import { adjustFrame, FrameAdjustOverlay } from './FrameAdjustOverlay';
+import { commitPatches, insertImage, objectAt, releaseHiddenSelection, removeTextObject, setSelection } from '../../state/editor/actions';
 import { t } from '../../i18n/es-MX';
 import { topLevelIdOf } from '../../core/document/tree';
 import { closeContextMenu, openContextMenu } from '../../state/editor/context-menu';
@@ -22,7 +26,9 @@ import { getTheme } from '../../theme/themes';
 import { cn } from '../../ui/cn';
 import { PreviewOverlay } from '../timeline/PreviewOverlay';
 import { GuidesOverlay } from './GuidesOverlay';
-import { placeFiles } from './importing';
+import { placeFiles, placePhotoAt } from './importing';
+import { ASSET_DRAG_TYPE, DROP_BLOCKED_MESSAGE, dragHasImage, readDrop, resolveDrop, type DroppedData } from './dropped-images';
+import { toastErrorText } from '../../state/toasts';
 import { Ruler } from './Ruler';
 
 function sameContext(a: PageContext | null, b: PageContext): boolean {
@@ -86,7 +92,21 @@ export function openMenuAt(host: HTMLElement, clientX: number, clientY: number):
 }
 
 function hasFiles(event: DragEvent): boolean {
-  return event.dataTransfer.types.includes('Files');
+  return dragHasImage([...event.dataTransfer.types]) || event.dataTransfer.types.includes(ASSET_DRAG_TYPE);
+}
+
+/** Una foto arrastrada desde la Biblioteca: llena el marco o la figura que esté debajo (versión 1.2.2). */
+async function placeLibraryAsset(id: string, point?: { x: number; y: number }): Promise<void> {
+  const asset = await getAsset(id);
+  if (!asset) return;
+  if (!point || !placePhotoAt(asset, point)) insertImage(asset, point);
+}
+
+/** Archivos o imágenes arrastradas desde otra página (versión 1.2.2). */
+async function placeDropped(data: DroppedData, point?: { x: number; y: number }): Promise<void> {
+  const { files, failed } = await resolveDrop(data);
+  if (failed > 0) toastErrorText(DROP_BLOCKED_MESSAGE);
+  if (files.length > 0) await placeFiles(files, point);
 }
 
 function connect(engine: EditorEngine): () => void {
@@ -147,7 +167,9 @@ export function CanvasStage() {
     const rect = hostRef.current?.getBoundingClientRect();
     const { zoom, panX, panY } = useViewport.getState();
     const point = rect ? { x: (event.clientX - rect.left - panX) / zoom, y: (event.clientY - rect.top - panY) / zoom } : undefined;
-    void placeFiles([...event.dataTransfer.files], point);
+    const assetId = event.dataTransfer.getData(ASSET_DRAG_TYPE);
+    if (assetId) void placeLibraryAsset(assetId, point);
+    else void placeDropped(readDrop(event.dataTransfer), point);
   };
 
   useEffect(() => {
@@ -157,7 +179,13 @@ export function CanvasStage() {
       onCommit: commitPatches,
       onRemoveEmptyText: removeTextObject,
       onEditCurvedText: focusTextField,
-      onEditPhoto: (id) => enterPhotoMode({ kind: 'object', id }),
+      // Versión 1.2.2: doble clic en un marco con foto la acomoda (mover y agrandar), como en otros editores.
+      onEditPhoto: (id) => {
+        const object = currentPage(useEditor.getState())?.objects.find((entry) => entry.id === id);
+        if (object?.type === 'frame' && object.src) adjustFrame(id);
+        else if (object?.type === 'frame') useEditor.setState({ imagePicker: { mode: 'replace', id } });
+        else enterPhotoMode({ kind: 'object', id });
+      },
       onChildEditClosed: () => reselect(engine),
       onSelection: setSelection,
       onViewport: (viewport) => useViewport.setState(viewport),
@@ -252,7 +280,11 @@ export function CanvasStage() {
         <GuidesOverlay stageRef={hostRef} />
         <PreviewOverlay />
         <SafeZoneOverlay />
+        <PinZoneOverlay />
+        <RobloxClothingOverlay />
         <FloatingBar />
+        <DrawOverlay />
+        <FrameAdjustOverlay />
         {dropping && <p className="stage-drop">{t.library.dropActive}</p>}
       </div>
     </div>

@@ -180,7 +180,7 @@ function shadow(value: unknown): Shadow | null {
 function gradient(value: unknown): GradientPaint | null {
   if (value === null) return null;
   const raw = dict(value);
-  return { angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to) };
+  return { angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to), ...(raw.radial === true ? { radial: true } : {}) };
 }
 
 function optionalColor(value: unknown): string | null {
@@ -477,6 +477,7 @@ function object(value: unknown, depth = 0): DocumentObject {
         ...(raw.pageNumber === undefined || raw.pageNumber === null ? {} : { pageNumber: oneOf(raw.pageNumber, PAGE_NUMBER_FORMATS) }),
         ...(raw.box === undefined || raw.box === null ? {} : { box: textBox(raw.box) }),
         ...(raw.highlight === undefined || raw.highlight === null ? {} : { highlight: textHighlight(raw.highlight) }),
+        ...(raw.fitHeight === undefined || raw.fitHeight === null ? {} : { fitHeight: num(raw.fitHeight, 1, MAX_COORD) }),
       };
     }
     case 'image': {
@@ -526,7 +527,7 @@ function background(value: unknown): PageBackground {
   const raw = dict(value);
   if (raw.type === 'solid') return { type: 'solid', color: color(raw.color) };
   if (raw.type === 'linear') {
-    return { type: 'linear', angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to) };
+    return { type: 'linear', angle: num(raw.angle, -360, 360), from: color(raw.from), to: color(raw.to), ...(raw.radial === true ? { radial: true } : {}) };
   }
   if (raw.type === 'pattern') {
     const pattern = str(raw.pattern, 40);

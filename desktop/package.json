@@ -12,6 +12,9 @@
     "start": "npm run web && electron .",
     "instalador": "npm run web && electron-builder --win nsis --x64 --publish never"
   },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
   "devDependencies": {
     "electron": "45.4.1",
     "electron-builder": "^26.0.12"
@@ -23,6 +26,10 @@
     "directories": { "output": "salida", "buildResources": "build" },
     "files": ["src/**", "web/**", "build/icono.ico", "package.json"],
     "asar": true,
+    "publish": [{ "provider": "github", "owner": "pedroeditsgrax1-cell", "repo": "noxara-studio" }],
+    "fileAssociations": [
+      { "ext": "noxara", "name": "Proyecto NOXARA", "description": "Proyecto de NOXARA STUDIO", "icon": "icono.ico", "role": "Editor" }
+    ],
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
       "icon": "build/icono.ico",

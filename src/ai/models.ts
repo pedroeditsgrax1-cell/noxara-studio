@@ -8,7 +8,9 @@ export type ModelId =
   | 'swin2sr-x4'
   | 'isnet'
   // Mejora, bloque 7: reconocimiento de voz (Whisper), cinco archivos por calidad.
-  | `whisper-${'base' | 'small'}-${'encoder' | 'decoder' | 'vocab' | 'config' | 'generation'}`;
+  | `whisper-${'base' | 'small'}-${'encoder' | 'decoder' | 'vocab' | 'config' | 'generation'}`
+  // Versión 1.2.2: voz automática en español.
+
 
 export interface ModelInfo {
   id: ModelId;

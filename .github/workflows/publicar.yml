@@ -70,7 +70,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: instalador
-          path: desktop/salida/NOXARA-STUDIO-Setup.exe
+          # latest.yml y el .blockmap: la app instalada los lee para actualizarse sola (1.2.2).
+          path: |
+            desktop/salida/NOXARA-STUDIO-Setup.exe
+            desktop/salida/NOXARA-STUDIO-Setup.exe.blockmap
+            desktop/salida/latest.yml
+          if-no-files-found: error
           retention-days: 7
 
   publicar:
@@ -101,5 +106,5 @@ jobs:
           V=${{ steps.version.outputs.v }}
           NOTAS=".github/notas/v$V.md"
           [ -f "$NOTAS" ] || { echo "NOXARA STUDIO $V" > /tmp/notas.md; NOTAS=/tmp/notas.md; }
-          gh release create "v$V" archivos/NOXARA-STUDIO-Setup.exe archivos/noxara.mcpb \
+          gh release create "v$V" archivos/NOXARA-STUDIO-Setup.exe archivos/NOXARA-STUDIO-Setup.exe.blockmap archivos/latest.yml archivos/noxara.mcpb \
             --title "NOXARA STUDIO $V" --notes-file "$NOTAS" --target "$GITHUB_SHA"
