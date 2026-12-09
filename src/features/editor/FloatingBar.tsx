@@ -2,7 +2,7 @@
 // Textos: tipografía, tamaño, color, negrita y alineación. Formas: relleno y borde. Fotos: editar,
 // recortar y quitar fondo. Todos: opacidad, duplicar, eliminar y «más» (el menú del clic derecho).
 // Se pone encima del objeto; si no cabe, debajo; nunca encima del objeto si hay sitio fuera.
-import { AlignCenter, AlignLeft, AlignRight, Bold, Copy, Crop, Droplet, MoreHorizontal, SlidersHorizontal, Square, Sticker, Trash2, WandSparkles } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Copy, Crop, Droplet, FlipHorizontal2, MoreHorizontal, RotateCwSquare, SlidersHorizontal, Square, Sticker, Trash2, WandSparkles } from 'lucide-react';
 import { openSticker } from '../sticker/state';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { objectBounds, rotatePoint, unionBounds } from '../../core/document/bounds';
@@ -15,7 +15,7 @@ import { rememberColor } from '../../state/recent-colors';
 import { t } from '../../i18n/es-MX';
 import { useAnimation } from '../../state/animation';
 import { useBrand } from '../../state/brand';
-import { deleteSelection, duplicateSelection, patchMany, patchObject, patchText, setTextFont } from '../../state/editor/actions';
+import { deleteSelection, duplicateSelection, flipSelection, patchMany, turnSelection, patchObject, patchText, setTextFont } from '../../state/editor/actions';
 import { openContextMenu, useContextMenu } from '../../state/editor/context-menu';
 import { currentPage, useEditor, useLiveGeometry, useViewport } from '../../state/editor/store';
 import { enterPhotoMode } from '../../state/photo/actions';
@@ -118,6 +118,13 @@ function PhotoTools({ id, image }: { id: string; image: boolean }) {
       </BarButton>
       <BarButton label={t.redes.bar.crop} onClick={() => enterPhotoMode(target, 'crop')} data="recortar">
         <Crop size={16} aria-hidden />
+      </BarButton>
+      {/* 1.2.3: como en la galería del celular, espejo y girar 90° a un toque, en su mismo lugar. */}
+      <BarButton label={t.contextMenu.flipX} onClick={() => flipSelection('x')} data="espejo">
+        <FlipHorizontal2 size={16} aria-hidden />
+      </BarButton>
+      <BarButton label={t.contextMenu.turnRight} onClick={() => turnSelection(90)} data="girar-90">
+        <RotateCwSquare size={16} aria-hidden />
       </BarButton>
       <BarButton label={t.redes.bar.removeBackground} onClick={() => enterPhotoMode(target, 'background')} data="quitar-fondo">
         <WandSparkles size={16} aria-hidden />
