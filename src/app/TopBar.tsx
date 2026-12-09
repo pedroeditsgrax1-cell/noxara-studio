@@ -1,5 +1,5 @@
 import { ChevronLeft, Plus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AccountChip } from '../account/AccountSection';
 import { AssistantButton } from '../features/assistant/AssistantButton';
 import { OpenProjectButton } from '../features/projects/OpenProjectButton';
@@ -25,13 +25,15 @@ function ModeChip() {
 }
 
 export function TopBar() {
+  // En el inicio el buscador grande ya está al centro (versión 1.2.3).
+  const onHome = useLocation().pathname === paths.home;
   return (
     <header className="app-bar flex h-14 flex-none items-center gap-3 px-4 md:px-6">
       <Link to={paths.home} aria-label={t.top.homeLink} className="flex-none md:hidden">
         <NoxaraMark size={30} />
       </Link>
       <ModeChip />
-      <GlobalSearch />
+      {onHome ? <span className="flex-1" /> : <GlobalSearch />}
       <div className="ml-auto flex flex-none items-center gap-2">
         <AssistantButton className="text-muted hover:text-content" />
         <ThemeGear className="px-1.5 text-muted hover:text-content" labelClassName="hidden text-sm lg:inline" />

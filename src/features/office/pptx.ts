@@ -17,6 +17,7 @@ import { toastError, toastSuccess } from '../../state/toasts';
 import { downloadBlob } from '../../ui/download';
 import { design, ellipse, page as makePage, rect, solid, text as makeText } from '../templates/builders';
 import { prepareAsset } from '../library/prepare';
+import { catalogFont, FONT_CATALOG } from '../../fonts/catalog';
 import { createAndOpen } from '../projects/actions';
 
 const EMU_PER_PX = 9525;
@@ -166,7 +167,9 @@ function textOf(shape: Element, box: Box, theme: Map<string, string>, scale: num
     rotation: box.rotation,
     name: ph?.type === 'title' || ph?.type === 'ctrTitle' ? 'Título' : 'Texto',
   });
-  if (latin && !latin.startsWith('+')) object.fontFamily = latin;
+  // La letra se usa si NOXARA la tiene (con o sin «Variable»); si no, se queda la de siempre.
+  const font = latin && !latin.startsWith('+') ? (catalogFont(latin) ?? catalogFont(`${latin} Variable`) ?? FONT_CATALOG.find((item) => item.label.toLowerCase() === latin.toLowerCase())) : undefined;
+  if (font) object.fontFamily = font.family;
   return object;
 }
 
@@ -177,7 +180,7 @@ interface SlideParts {
 }
 
 /** Objetos de una diapositiva. Las imágenes quedan pendientes (se guardan como recursos después). */
-function readSlide(files: Files, path: string, theme: Map<string, string>, scale: number): SlideParts {
+function readSlide(files: Files, path: string, theme: Map<string, string>, scale: number, slideSize: { width: number; height: number }): SlideParts {
   const doc = xml(files, path);
   const rels = relations(files, path);
   const layoutPath = [...rels.values()].find((target) => target.includes('slideLayouts/'));
@@ -188,6 +191,21 @@ function readSlide(files: Files, path: string, theme: Map<string, string>, scale
   const images: SlideParts['images'] = [];
   const backgroundOf = (source: Document | null) => colorOf(deep(deep(source?.documentElement, 'p', 'bg'), 'a', 'solidFill'), theme);
   const background = backgroundOf(doc) ?? backgroundOf(layout) ?? backgroundOf(master) ?? theme.get('bg1') ?? PPTX_DEFAULTS.paper;
+  // Fondo con imagen (así guardan muchas presentaciones, y las que exporta NOXARA): va hasta atrás.
+  for (const [source, sourceRels] of [
+    [doc, rels],
+    [layout, layoutPath ? relations(files, layoutPath) : new Map<string, string>()],
+    [master, masterPath ? relations(files, masterPath) : new Map<string, string>()],
+  ] as const) {
+    const blip = deep(deep(deep(source?.documentElement, 'p', 'bg'), 'a', 'blipFill'), 'a', 'blip');
+    const embed = blip?.getAttributeNS(NS.r, 'embed');
+    const target = embed ? sourceRels.get(embed) : undefined;
+    if (!target) continue;
+    const id = newId();
+    images.push({ id, path: target });
+    objects.push({ id: newId(), name: 'Fondo', x: 0, y: 0, width: slideSize.width * scale, height: slideSize.height * scale, rotation: 0, opacity: 1, locked: false, visible: true, shadow: null, type: 'image', src: `asset:${id}`, fit: 'cover' });
+    break;
+  }
   const tree = deep(doc?.documentElement, 'p', 'spTree');
 
   const walk = (container: Element | null, offset: { dx: number; dy: number; sx: number; sy: number }) => {
@@ -273,7 +291,7 @@ export async function importPptx(file: File, navigate: NavigateFunction): Promis
     const pending = new Map<string, string>();
     for (const [index, path] of order.entries()) {
       updateTask(`Leyendo la diapositiva ${index + 1} de ${order.length}…`);
-      const slide = readSlide(files, path, theme, scale);
+      const slide = readSlide(files, path, theme, scale, { width: slideWidth, height: slideHeight });
       for (const image of slide.images) pending.set(image.id, image.path);
       pages.push(makePage(`Diapositiva ${index + 1}`, solid(slide.background), slide.objects));
     }
