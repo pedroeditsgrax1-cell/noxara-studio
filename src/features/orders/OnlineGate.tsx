@@ -5,7 +5,7 @@ import { validLock } from '../../core/orders/lock';
 import { candado as tx } from '../../i18n/pedidos.es-MX';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/Field';
-import { checkGate, createGate, unlockGate, useGate } from './gate';
+import { checkGate, createGate, gateWait, unlockGate, useGate } from './gate';
 
 export function OnlineGate({ children, compact }: { children: ReactNode; compact?: boolean }) {
   const status = useGate((state) => state.status);
@@ -27,7 +27,9 @@ export function OnlineGate({ children, compact }: { children: ReactNode; compact
     setBusy(true);
     const ok = creating ? await createGate(secret) : await unlockGate(secret);
     setBusy(false);
-    if (!ok) setError(tx.wrong);
+    if (ok) return;
+    const wait = gateWait();
+    setError(wait > 0 ? tx.wait(Math.ceil(wait / 1000)) : tx.wrong);
   };
   return (
     <section className={compact ? 'p-3' : 'max-w-md border border-line p-5'} data-candado-pedidos={status}>

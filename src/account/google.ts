@@ -39,14 +39,24 @@ declare global {
       tomarArchivoAbierto?(): Promise<{ name: string; bytes: Uint8Array } | null>;
       /** Avisa cuando llega otro archivo con la app abierta. Devuelve cómo dejar de escuchar. */
       alAbrirArchivo?(listener: () => void): () => void;
+      /** Versión 1.2.5: ventana de actualización. */
+      versionApp?(): Promise<string>;
+      alHaberActualizacion?(listener: (info: { version: string; lista: boolean }) => void): () => void;
+      actualizarAhora?(): Promise<boolean>;
+      buscarActualizacion?(): Promise<{ estado: 'nueva' | 'al-dia' | 'error' | 'sin-actualizador'; version: string }>;
+      /** Versión 1.2.5: permiso de Drive (pase de corta duración) para la copia de seguridad. */
+      permisoDrive?(clientId: string): Promise<string>;
     };
   }
 }
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
 const SCOPES = 'openid email profile';
+/** Versión 1.2.5: copia en Google Drive. Solo deja tocar los archivos que la propia Noxara crea. */
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 let loading: Promise<GoogleIdentity> | null = null;
 let tokenClient: TokenClient | null = null;
+let driveClient: TokenClient | null = null;
 
 function loadGoogle(): Promise<GoogleIdentity> {
   if (window.google?.accounts?.oauth2) return Promise.resolve(window.google);
@@ -77,6 +87,32 @@ export async function prepareGoogle(): Promise<void> {
     scope: SCOPES,
     prompt: 'select_account',
     callback: () => undefined,
+  });
+}
+
+/** Versión 1.2.5: prepara el permiso de Drive (llamar antes del clic, como prepareGoogle). */
+export async function prepareDrive(hint?: string): Promise<void> {
+  const google = await loadGoogle();
+  driveClient ??= google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: DRIVE_SCOPE,
+    prompt: '',
+    ...(hint ? { hint } : {}),
+    callback: () => undefined,
+  });
+}
+
+/** Versión 1.2.5: pide (desde un clic) el permiso de Drive. Devuelve el pase de corta duración. */
+export function requestDriveAccess(): Promise<string> {
+  const client = driveClient;
+  if (!client) return Promise.reject(new Error('google-unavailable'));
+  return new Promise<string>((resolve, reject) => {
+    client.callback = (response) => {
+      if (response.access_token) resolve(response.access_token);
+      else reject(new Error(response.error ?? 'google-cancelled'));
+    };
+    client.error_callback = (error) => reject(new Error(error.type ?? 'google-cancelled'));
+    client.requestAccessToken();
   });
 }
 
@@ -186,13 +222,14 @@ export function signInFromDesktop(): Promise<Profile> {
  * Página de la web que abre la app de escritorio: ?escritorio-login=PUERTO&state=CLAVE. Solo
  * devuelve el permiso a este mismo equipo (127.0.0.1) y a un puerto con número válido.
  */
-export function desktopLoginRequest(search: string): { port: number; state: string } | null {
+export function desktopLoginRequest(search: string): { port: number; state: string; drive?: boolean } | null {
   const params = new URLSearchParams(search);
   const port = Number(params.get('escritorio-login'));
   const state = params.get('state') ?? '';
   if (!Number.isInteger(port) || port < 1024 || port > 65535) return null;
   if (!/^[a-f0-9]{32}$/.test(state)) return null;
-  return { port, state };
+  // Versión 1.2.5: la app pide el permiso de Drive para guardar la copia de seguridad.
+  return params.get('alcance') === 'drive' ? { port, state, drive: true } : { port, state };
 }
 
 export function desktopCallbackUrl(request: { port: number; state: string }, credential: string): string {

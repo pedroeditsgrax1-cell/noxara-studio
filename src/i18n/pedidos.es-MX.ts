@@ -155,6 +155,7 @@ export const candado = {
   open: 'Abrir',
   create: 'Crear y abrir',
   wrong: 'Esa no es la clave.',
+  wait: (seconds: number) => `Demasiados intentos. Espera ${seconds >= 120 ? `${Math.ceil(seconds / 60)} minutos` : `${seconds} segundos`} y vuelve a intentar.`,
   mismatch: 'Las dos claves no son iguales.',
   short: 'Debe tener al menos 6 caracteres y sin espacios al principio o al final.',
   forgot: 'Si la olvidas: entra con tu cuenta de Google en la computadora, o borra los datos de la app y vuelve a conectar tu página.',

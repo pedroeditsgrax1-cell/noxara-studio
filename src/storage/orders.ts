@@ -143,3 +143,15 @@ export async function saveOrdersLock(lock: OrdersLock | null): Promise<void> {
     else await tx.objectStore('settings').delete(LOCK_KEY);
   });
 }
+
+/** Versión 1.2.5: ¿las copias de seguridad van a Google Drive? (por cuenta, en este equipo). */
+const DRIVE_KEY = 'copiaEnDrive';
+
+export async function loadDriveBackup(): Promise<boolean> {
+  const record = await runTx(['settings'], 'readonly', (tx) => tx.objectStore('settings').get(DRIVE_KEY));
+  return record?.value === true;
+}
+
+export async function saveDriveBackup(on: boolean): Promise<void> {
+  await runTx(['settings'], 'readwrite', (tx) => tx.objectStore('settings').put({ key: DRIVE_KEY, value: on }));
+}

@@ -23,3 +23,22 @@ describe('clave secreta de Pedidos', () => {
     expect(validLock('abcdef')).toBe(true);
   });
 });
+
+describe('límite de intentos de la clave', async () => {
+  const { afterFailure, waitLeft, NO_ATTEMPTS } = await import('./attempts');
+  it('los primeros 4 fallos no hacen esperar; el 5.º, 30 s, y luego se duplica', () => {
+    let state = NO_ATTEMPTS;
+    for (let index = 0; index < 4; index++) state = afterFailure(state, 0);
+    expect(waitLeft(state, 0)).toBe(0);
+    state = afterFailure(state, 0);
+    expect(waitLeft(state, 0)).toBe(30_000);
+    state = afterFailure(state, 0);
+    expect(waitLeft(state, 0)).toBe(60_000);
+    expect(waitLeft(state, 60_000)).toBe(0);
+  });
+  it('nunca más de una hora', () => {
+    let state = NO_ATTEMPTS;
+    for (let index = 0; index < 30; index++) state = afterFailure(state, 0);
+    expect(waitLeft(state, 0)).toBe(60 * 60 * 1000);
+  });
+});

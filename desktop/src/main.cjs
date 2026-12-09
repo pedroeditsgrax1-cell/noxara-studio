@@ -189,7 +189,18 @@ async function readGoogleProfile(accessToken, clientId) {
   };
 }
 
-function googleSignIn(clientId) {
+// Versión 1.2.5: con `drive`, en vez del perfil devuelve el permiso de Drive (solo si Google confirma
+// que es para Noxara y que trae el permiso de archivos propios).
+async function readDriveToken(accessToken, clientId) {
+  const info = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
+  if (!info.ok) throw new Error('google-invalid');
+  const token = await info.json();
+  if (token.aud !== clientId && token.azp !== clientId) throw new Error('google-invalid');
+  if (!String(token.scope || '').split(' ').includes('https://www.googleapis.com/auth/drive.file')) throw new Error('google-no-drive');
+  return accessToken;
+}
+
+function googleSignIn(clientId, drive = false) {
   if (pendingLogin) pendingLogin.cancel();
   return new Promise((resolve, reject) => {
     const state = crypto.randomBytes(16).toString('hex');
@@ -206,7 +217,7 @@ function googleSignIn(clientId) {
         return;
       }
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(LOGIN_DONE_PAGE);
-      finish(() => readGoogleProfile(credential, clientId).then(resolve, reject));
+      finish(() => (drive ? readDriveToken(credential, clientId) : readGoogleProfile(credential, clientId)).then(resolve, reject));
     });
     const timer = setTimeout(() => finish(() => reject(new Error('google-timeout'))), LOGIN_TIMEOUT_MS);
     function finish(next) {
@@ -222,7 +233,7 @@ function googleSignIn(clientId) {
     server.on('error', (error) => finish(() => reject(error)));
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address();
-      void shell.openExternal(`${WEB_LOGIN}?escritorio-login=${port}&state=${state}`);
+      void shell.openExternal(`${WEB_LOGIN}?escritorio-login=${port}&state=${state}${drive ? '&alcance=drive' : ''}`);
     });
   });
 }
@@ -241,6 +252,19 @@ ipcMain.handle('noxara:google', async (event, clientId) => {
     win.focus();
   }
   return profile;
+});
+
+ipcMain.handle('noxara:google-drive', async (event, clientId) => {
+  if (!isInside(event.senderFrame ? event.senderFrame.url : '')) throw new Error('No permitido');
+  if (typeof clientId !== 'string' || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) throw new Error('google-not-configured');
+  const token = await googleSignIn(clientId, true);
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  }
+  return token;
 });
 
 // Imágenes arrastradas desde una página web (versión 1.2.2). El navegador no deja leerlas desde
@@ -354,39 +378,71 @@ function start() {
   win.once('ready-to-show', () => setTimeout(() => setupUpdates(win), 8000));
 }
 
-// Actualización automática (versión 1.2.2): busca la versión nueva en GitHub Releases, la descarga
-// sin molestar y pregunta si reiniciar. Si se dice «Después», se instala al cerrar Noxara.
+// Actualización automática. Versión 1.2.2: busca la versión nueva en GitHub Releases y la descarga
+// sin molestar. Versión 1.2.5: la pregunta la hace Noxara con su propia ventana («Hay una nueva
+// actualización»): «Sí» instala y reinicia; «No» sigue con la versión que tiene y vuelve a preguntar
+// la próxima vez que se abra el programa (ya no se instala sola al cerrar).
 // Los proyectos viven en los datos del programa y no se tocan al actualizar.
 const UPDATE_EVERY = 6 * 60 * 60 * 1000;
 
+let updater = null;
+const update = { version: null, ready: false, installWhenReady: false };
+
+function tellUpdate(win) {
+  if (!win || win.isDestroyed() || !update.version) return;
+  win.webContents.send('noxara:actualizacion', { version: update.version, lista: update.ready });
+}
+
+ipcMain.handle('noxara:version-app', () => app.getVersion());
+
+ipcMain.handle('noxara:actualizar-ahora', async () => {
+  if (!updater || !update.version) return false;
+  if (update.ready) {
+    setImmediate(() => updater.quitAndInstall(true, true));
+    return true;
+  }
+  update.installWhenReady = true;
+  return true;
+});
+
+ipcMain.handle('noxara:buscar-actualizacion', async () => {
+  if (!updater) return { estado: 'sin-actualizador', version: app.getVersion() };
+  try {
+    const result = await updater.checkForUpdates();
+    const latest = result && result.updateInfo && result.updateInfo.version;
+    const newer = latest && latest !== app.getVersion() && result.isUpdateAvailable !== false;
+    return { estado: newer ? 'nueva' : 'al-dia', version: newer ? latest : app.getVersion() };
+  } catch (error) {
+    return { estado: 'error', version: app.getVersion() };
+  }
+});
+
 function setupUpdates(win) {
   if (!app.isPackaged) return;
-  let autoUpdater;
   try {
-    ({ autoUpdater } = require('electron-updater'));
+    ({ autoUpdater: updater } = require('electron-updater'));
   } catch {
     return;
   }
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on('error', (error) => console.warn('[actualizar]', error && error.message));
-  let asked = false;
-  autoUpdater.on('update-downloaded', async (info) => {
-    if (asked || win.isDestroyed()) return;
-    asked = true;
-    const { response } = await dialog.showMessageBox(win, {
-      type: 'info',
-      title: TITLE,
-      message: `Hay una versión nueva de NOXARA STUDIO (${info.version}).`,
-      detail: 'Ya se descargó. Se instala al reiniciar el programa; tus proyectos no se tocan.',
-      buttons: ['Reiniciar y actualizar', 'Después'],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true,
-    });
-    if (response === 0) autoUpdater.quitAndInstall(true, true);
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = false;
+  updater.on('error', (error) => console.warn('[actualizar]', error && error.message));
+  updater.on('update-available', (info) => {
+    update.version = info.version;
+    tellUpdate(win);
   });
-  const check = () => autoUpdater.checkForUpdates().catch(() => undefined);
+  updater.on('update-downloaded', (info) => {
+    update.version = info.version;
+    update.ready = true;
+    if (update.installWhenReady) {
+      updater.quitAndInstall(true, true);
+      return;
+    }
+    tellUpdate(win);
+  });
+  // Si la página se recarga, vuelve a enterarse.
+  win.webContents.on('did-finish-load', () => tellUpdate(win));
+  const check = () => updater.checkForUpdates().catch(() => undefined);
   void check();
   setInterval(check, UPDATE_EVERY).unref();
 }

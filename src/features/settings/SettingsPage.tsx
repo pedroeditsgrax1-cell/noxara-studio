@@ -1,3 +1,4 @@
+import { VersionSection } from './VersionSection';
 import { APP_VERSION } from '../../core/app-info';
 import { UNITS, type Unit } from '../../core/document/units';
 import { t } from '../../i18n/es-MX';
@@ -95,6 +96,8 @@ export function SettingsPage() {
             </Button>
           </div>
         </section>
+
+        <VersionSection />
 
         <DesktopAppSection />
 

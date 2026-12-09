@@ -39,6 +39,9 @@ function noxaraServiceWorker(): Plugin {
       const template = fs.readFileSync(path.resolve(root, 'src/pwa/sw-plantilla.js'), 'utf8');
       const version = hash.digest('hex').slice(0, 12);
       fs.writeFileSync(path.join(outDir, 'sw.js'), serviceWorkerSource(template, { version, ...lists }));
+      // Versión 1.2.5: qué versión está publicada (la ventana «Hay una nueva actualización» la lee).
+      const app = JSON.parse(fs.readFileSync(path.resolve(root, 'package.json'), 'utf8')) as { version: string };
+      fs.writeFileSync(path.join(outDir, 'version.json'), JSON.stringify({ version: app.version, build: version }));
     },
   };
 }

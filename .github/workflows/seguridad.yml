@@ -1,0 +1,41 @@
+# Revisión de seguridad (versión 1.2.5): CodeQL busca fallas en el código (inyección, XSS, secretos…)
+# en cada cambio y cada semana. Gratis porque el repositorio es público. Los resultados salen en la
+# pestaña Security → Code scanning.
+name: Seguridad
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '27 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: Revisar el código (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript, actions
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+
+  piezas:
+    name: Piezas con fallas conocidas (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Solo lo que va dentro de la app (no las herramientas de desarrollo). Falla con fallas graves.
+      - run: npm audit --omit=dev --audit-level=critical

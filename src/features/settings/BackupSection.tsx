@@ -1,6 +1,10 @@
 // Configuración: copia de seguridad de todos los proyectos y de la Biblioteca (versión 1.2.2).
 // Los textos viven aquí y no en i18n para que la sección se agregue sin tocar archivos grandes.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { loadDriveBackup, saveDriveBackup } from '../../storage/orders';
+import { Toggle } from '../../ui/Field';
+import { driveAvailable, warmDrive } from '../backup/drive';
+import { runBackup } from '../backup/run';
 import { NoxaraError } from '../../core/errors';
 import { askConfirm } from '../../state/dialogs';
 import { endTask, showTask, updateTask } from '../../state/task';
@@ -36,6 +40,14 @@ const COPY = {
 export function BackupSection() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  // Versión 1.2.5: copia en Google Drive (solo con cuenta de Google).
+  const canDrive = driveAvailable();
+  const [driveOn, setDriveOn] = useState(false);
+  useEffect(() => {
+    if (!canDrive) return;
+    warmDrive();
+    void loadDriveBackup().then(setDriveOn).catch(() => undefined);
+  }, [canDrive]);
 
   const make = async () => {
     setBusy(true);
@@ -85,6 +97,18 @@ export function BackupSection() {
         <Button variant="primary" disabled={busy} onClick={() => void make()}>
           {COPY.make}
         </Button>
+        {canDrive && (
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              void runBackup('drive').finally(() => setBusy(false));
+            }}
+            data-copia-drive=""
+          >
+            Guardar copia en Google Drive
+          </Button>
+        )}
         <Button disabled={busy} onClick={() => fileRef.current?.click()}>
           {COPY.restore}
         </Button>
@@ -102,6 +126,17 @@ export function BackupSection() {
           }}
         />
       </div>
+      {canDrive && (
+        <Toggle
+          label="Usar Google Drive para el aviso semanal"
+          hint="Cuando el inicio te recuerde hacer tu copia, se guardará en tu Google Drive (carpeta «NOXARA STUDIO - copias», solo las 4 más nuevas). Noxara solo puede ver los archivos que ella misma guarda ahí."
+          checked={driveOn}
+          onChange={(on) => {
+            setDriveOn(on);
+            void saveDriveBackup(on);
+          }}
+        />
+      )}
       <p className="text-xs text-muted">{COPY.tip}</p>
     </section>
   );

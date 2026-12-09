@@ -2,14 +2,12 @@
 // copia de seguridad (un toque). «Después» lo esconde hasta que se vuelva a abrir la app.
 import { ShieldCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NoxaraError } from '../../core/errors';
 import { pedidos as tx } from '../../i18n/pedidos.es-MX';
 import { useData } from '../../state/data';
-import { endTask, showTask, updateTask } from '../../state/task';
-import { toastError, toastSuccess } from '../../state/toasts';
-import { loadBusiness } from '../../storage/orders';
+import { loadBusiness, loadDriveBackup } from '../../storage/orders';
+import { driveAvailable, warmDrive } from '../backup/drive';
+import { runBackup } from '../backup/run';
 import { Button, IconButton } from '../../ui/Button';
-import { downloadBlob } from '../../ui/download';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Cada cuántos días se recuerda. */
@@ -31,6 +29,15 @@ export function BackupReminder() {
   const [last, setLast] = useState<number | null | undefined>(undefined);
   const [hidden, setHidden] = useState(dismissed);
   const [busy, setBusy] = useState(false);
+  // Versión 1.2.5: si se eligió Google Drive, la copia se guarda ahí con el mismo toque.
+  const [useDrive, setUseDrive] = useState(false);
+  useEffect(() => {
+    if (!driveAvailable()) return;
+    void loadDriveBackup().then((on) => {
+      setUseDrive(on);
+      if (on) warmDrive();
+    });
+  }, []);
   useEffect(() => {
     loadBusiness()
       .then((business) => setLast(business.lastBackupAt))
@@ -42,20 +49,9 @@ export function BackupReminder() {
 
   const make = async () => {
     setBusy(true);
-    const controller = new AbortController();
-    showTask(`Preparando la copia… 0 de 1`, 'Cancelar', () => controller.abort());
-    try {
-      const { createFullBackup } = await import('../../project-format/backup');
-      const result = await createFullBackup((done, total) => updateTask(`Preparando la copia… ${done} de ${total}`), controller.signal);
-      downloadBlob(result.blob, result.fileName);
-      toastSuccess('Copia lista en tus descargas. Guárdala en una memoria USB o en tu Google Drive.');
-      setLast(Date.now());
-    } catch (error) {
-      toastError(controller.signal.aborted ? new NoxaraError('export-cancelled') : error);
-    } finally {
-      endTask();
-      setBusy(false);
-    }
+    const done = await runBackup(useDrive ? 'drive' : 'download');
+    if (done) setLast(Date.now());
+    setBusy(false);
   };
 
   return (
@@ -63,7 +59,7 @@ export function BackupReminder() {
       <ShieldCheck size={18} className="flex-none text-accent" aria-hidden />
       <p className="min-w-0 flex-1 basis-56">{tx.backup.reminder(due)}</p>
       <Button variant="primary" disabled={busy} onClick={() => void make()}>
-        {tx.backup.action}
+        {useDrive ? 'Guardar copia en Drive' : tx.backup.action}
       </Button>
       <IconButton
         label={tx.backup.later}

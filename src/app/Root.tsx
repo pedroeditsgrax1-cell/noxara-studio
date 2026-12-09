@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { AssistantHosts } from '../features/assistant/AssistantButton';
 import { OpenFromDesktop } from '../features/desktop/OpenFromDesktop';
-import { UpdateBanner } from '../features/pwa/InstallApp';
+import { TermsGate } from '../features/legal/TermsGate';
+import { UpdateDialog } from '../features/update/UpdateDialog';
 import { startDataSync } from '../state/data';
 import { DialogHost } from '../ui/DialogHost';
 import { TaskProgress } from '../ui/TaskProgress';
@@ -16,7 +17,10 @@ export function Root() {
     <>
       <Outlet />
       <Toasts />
-      <UpdateBanner />
+      {/* Versión 1.2.5: ventana «Hay una nueva actualización» (antes, un aviso chico abajo). */}
+      <UpdateDialog />
+      {/* Versión 1.2.5: aceptar los términos la primera vez y si cambian. */}
+      <TermsGate />
       <TaskProgress />
       <DialogHost />
       <Tooltips />

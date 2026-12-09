@@ -118,3 +118,12 @@ describe('aviso de copia de seguridad', () => {
     expect(backupDue(null, 2, 10 * day)).toBe(false);
   });
 });
+
+describe('copias en Google Drive', () => {
+  it('deja solo las 4 más nuevas', async () => {
+    const { backupsToDelete } = await import('../drive-backup');
+    const files = ['2026-12-01', '2026-12-08', '2026-11-24', '2026-12-15', '2026-11-17', '2026-11-10'].map((day, index) => ({ id: String(index), name: day, createdTime: `${day}T10:00:00Z` }));
+    expect(backupsToDelete(files).map((file) => file.name)).toEqual(['2026-11-17', '2026-11-10']);
+    expect(backupsToDelete(files.slice(0, 3))).toEqual([]);
+  });
+});
