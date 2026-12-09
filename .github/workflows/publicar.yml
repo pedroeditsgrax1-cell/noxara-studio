@@ -136,6 +136,8 @@ jobs:
         run: sha256sum NOXARA-STUDIO-Setup.exe NOXARA-STUDIO.apk noxara.mcpb > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Constancia de origen
         if: steps.version.outputs.nueva == 'si'
+        # Si GitHub no la pudiera dar, la versión se publica igual (con sus huellas SHA-256).
+        continue-on-error: true
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
