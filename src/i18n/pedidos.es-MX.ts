@@ -46,7 +46,7 @@ export const pedidos = {
     marks: 'Marcas de corte (photocards, sobres y cartas)',
     sheets: (product: string, sheets: number, pieces: number, per: number) =>
       `${product}: ${pieces} ${plural(pieces, 'pieza', 'piezas')} en ${sheets} ${plural(sheets, 'hoja', 'hojas')} (${per} por hoja)`,
-    empty: (count: number) => `Sobran ${count} ${plural(count, 'lugar', 'lugares')} en la última hoja.`,
+    empty: (count: number) => `${plural(count, 'Sobra', 'Sobran')} ${count} ${plural(count, 'lugar', 'lugares')} en la última hoja.`,
     emptyFilled: (count: number) => `Los ${count} ${plural(count, 'lugar que sobra se rellena', 'lugares que sobran se rellenan')} con tu stock.`,
     wholesale: (from: number) => `Precio de mayoreo desde ${from} piezas.`,
     saved: 'Pedido guardado.',
