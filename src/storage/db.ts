@@ -1,4 +1,5 @@
 // Base de datos IndexedDB con migraciones versionadas.
+import type { Order } from '../core/orders/model';
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from 'idb';
 import { NoxaraError } from '../core/errors';
 import type {
@@ -56,6 +57,8 @@ export interface NoxaraSchema extends DBSchema {
   templates: { key: string; value: TemplateRecord; indexes: { 'by-asset': string } };
   /** Versión 1.2.3: archivos de Oficina (Excel y Word), guardados en su propio formato. */
   office: { key: string; value: OfficeFile };
+  /** Versión 1.2.3: pedidos y clientes del negocio. */
+  orders: { key: string; value: Order };
 }
 
 type Database = IDBPDatabase<NoxaraSchema>;
@@ -88,6 +91,10 @@ const MIGRATIONS: ReadonlyArray<(db: Database) => void> = [
   // Versión 1.2.3: archivos de Oficina (.xlsx y .docx), con sus bytes tal cual.
   (db) => {
     db.createObjectStore('office', { keyPath: 'id' });
+  },
+  // Versión 1.2.3: pedidos (cliente, qué pidió, si pagó y en qué va).
+  (db) => {
+    db.createObjectStore('orders', { keyPath: 'id' });
   },
 ];
 

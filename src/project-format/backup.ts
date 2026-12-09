@@ -22,6 +22,9 @@ export interface BackupIndex {
   createdAt: string;
   proyectos: { archivo: string; id: string; nombre: string; favorito: boolean }[];
   biblioteca: { archivo: string; nombre: string; tipo: string; favorita: boolean }[];
+  /** Versión 1.2.3 (opcional): pedidos y ajustes del negocio (precios, costos, stock). */
+  pedidos?: unknown[];
+  negocio?: unknown;
 }
 
 /** Lo mínimo que la copia necesita de cada proyecto y recurso (así se prueba sin base de datos). */
@@ -43,6 +46,9 @@ export interface BackupSource {
   library: readonly BackupAsset[];
   /** El .noxara de un proyecto. */
   packProject: (id: string) => Promise<Uint8Array>;
+  /** Versión 1.2.3: pedidos y ajustes del negocio, tal cual. */
+  orders?: readonly unknown[];
+  business?: unknown;
   onProgress?: (done: number, total: number) => void;
   signal?: AbortSignal;
 }
@@ -66,6 +72,8 @@ export async function buildBackup(source: BackupSource): Promise<Uint8Array> {
     createdAt: new Date().toISOString(),
     proyectos: [],
     biblioteca: [],
+    ...(source.orders ? { pedidos: [...source.orders] } : {}),
+    ...(source.business !== undefined ? { negocio: source.business } : {}),
   };
   let done = 0;
   for (const [position, project] of source.projects.entries()) {
@@ -91,6 +99,8 @@ export interface ReadBackup {
   index: BackupIndex;
   projects: { id: string; name: string; favorite: boolean; bytes: Uint8Array }[];
   library: { name: string; type: string; favorite: boolean; bytes: Uint8Array }[];
+  orders: unknown[];
+  business: unknown;
 }
 
 function isText(value: unknown): value is string {
@@ -130,7 +140,7 @@ export function readBackup(bytes: Uint8Array): ReadBackup {
     if (!file || !isText(item.tipo)) continue;
     library.push({ name: String(item.nombre ?? ''), type: item.tipo, favorite: item.favorita === true, bytes: file });
   }
-  return { index, projects, library };
+  return { index, projects, library, orders: Array.isArray(index.pedidos) ? index.pedidos : [], business: index.negocio };
 }
 
 /** Nombre del archivo de la copia: «Noxara - copia de seguridad 2026-12-08.zip». */
@@ -154,13 +164,18 @@ export async function createFullBackup(onProgress?: (done: number, total: number
   const projects = (await listProjects()).filter((project) => project.trashedAt === null);
   // Los archivos internos (máscaras, parches) viajan dentro de cada proyecto.
   const library = await listLibraryAssets();
+  const { listOrders, loadBusiness, markBackupDone } = await import('../storage/orders');
+  const [orders, business] = await Promise.all([listOrders(), loadBusiness()]);
   const bytes = await buildBackup({
     projects,
     library,
+    orders,
+    business,
     packProject: async (id) => new Uint8Array(await (await exportProject(id)).blob.arrayBuffer()),
     ...(onProgress ? { onProgress } : {}),
     ...(signal ? { signal } : {}),
   });
+  await markBackupDone();
   return {
     blob: new Blob([new Uint8Array(bytes)], { type: 'application/zip' }),
     fileName: backupFileName(),
@@ -236,6 +251,20 @@ export async function restoreFullBackup(bytes: Uint8Array, onProgress?: (done: n
       result.failed++;
     }
     onProgress?.(++done, total);
+  }
+  // Versión 1.2.3: pedidos que no estén aquí y, si aquí no hay ajustes del negocio, los de la copia.
+  try {
+    const orderStore = await import('../storage/orders');
+    const here = new Set((await orderStore.listOrders()).map((order) => order.id));
+    for (const raw of backup.orders) {
+      const order = raw as { id?: unknown; items?: unknown };
+      if (typeof order?.id === 'string' && Array.isArray(order.items) && !here.has(order.id)) await orderStore.saveOrder(raw as never);
+    }
+    if (backup.business !== undefined && (await orderStore.loadBusiness()).lastBackupAt === null) {
+      await orderStore.saveBusiness(orderStore.parseBusiness(backup.business));
+    }
+  } catch {
+    result.failed++;
   }
   return result;
 }

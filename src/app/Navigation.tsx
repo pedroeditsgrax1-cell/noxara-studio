@@ -1,8 +1,10 @@
 import { Link, NavLink } from 'react-router-dom';
 import { t } from '../i18n/es-MX';
 import { useData } from '../state/data';
+import { useAppMode } from '../state/mode';
+import { cn } from '../ui/cn';
 import { NoxaraMark } from '../ui/Bits';
-import { MAIN_NAV, MENU_NAV, SETTINGS_NAV, TRASH_NAV, type NavEntry } from './navItems';
+import { mainNavFor, MENU_NAV, SETTINGS_NAV, TRASH_NAV, type NavEntry } from './navItems';
 import { paths } from './paths';
 
 function RailLink({ entry, ariaLabel }: { entry: NavEntry; ariaLabel?: string }) {
@@ -23,6 +25,7 @@ function RailLink({ entry, ariaLabel }: { entry: NavEntry; ariaLabel?: string })
 /** Riel lateral compacto para pantallas medianas y grandes. */
 export function SideNav() {
   const trashed = useData((state) => state.projects.filter((project) => project.trashedAt !== null).length);
+  const nav = mainNavFor(useAppMode((state) => state.mode));
   return (
     <aside className="rail hidden w-[84px] flex-none flex-col md:flex">
       <Link to={paths.home} aria-label={t.top.homeLink} className="flex h-14 flex-none items-center justify-center bg-ground">
@@ -31,7 +34,7 @@ export function SideNav() {
       <nav aria-label={t.nav.label} className="flex flex-1 flex-col justify-between gap-1 overflow-y-auto pb-3">
         <div className="flex flex-col gap-1">
           <RailLink entry={MENU_NAV} />
-          {MAIN_NAV.map((entry) => (
+          {nav.map((entry) => (
             <RailLink key={entry.to} entry={entry} />
           ))}
         </div>
@@ -46,12 +49,13 @@ export function SideNav() {
 
 /** En móvil la navegación pasa a una barra inferior. */
 export function BottomNav() {
+  const nav = mainNavFor(useAppMode((state) => state.mode));
   return (
     <nav
       aria-label={t.nav.label}
-      className="rail fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className={cn('rail fixed inset-x-0 bottom-0 z-20 grid pb-[env(safe-area-inset-bottom)] md:hidden', nav.length > 5 ? 'grid-cols-6' : 'grid-cols-5')}
     >
-      {MAIN_NAV.map((entry) => {
+      {nav.map((entry) => {
         const Icon = entry.icon;
         return (
           <NavLink

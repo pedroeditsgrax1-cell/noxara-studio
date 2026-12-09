@@ -38,6 +38,7 @@ import { TEMPLATES, type TemplateEntry } from '../templates/catalog';
 import { TemplateDialog, TemplateTile } from '../templates/TemplateTile';
 import { MODE_ICONS } from '../lobby/LobbyPage';
 import { OfficeStart } from '../office/OfficeStart';
+import { BackupReminder } from '../settings/BackupReminder';
 import { TOOL_STAGES } from '../tools/catalog';
 
 // Las etapas de imagen más recientes y la siguiente: así «Mejorar y ampliar» y el apartado de IA quedan a mano.
@@ -251,6 +252,7 @@ export function HomePage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 md:px-8">
       <ModeHero />
+      <BackupReminder />
       {mode === 'oficina' && <OfficeStart />}
       <Recent />
       <Templates />

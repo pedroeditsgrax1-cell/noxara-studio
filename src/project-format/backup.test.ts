@@ -5,6 +5,22 @@ import { NoxaraError } from '../core/errors';
 import { BACKUP_INDEX, backupFileName, buildBackup, readBackup } from './backup';
 
 describe('copia de seguridad', () => {
+  it('versión 1.2.3: guarda y lee los pedidos y los ajustes del negocio; una copia vieja trae lista vacía', async () => {
+    const bytes = await buildBackup({
+      projects: [],
+      library: [],
+      packProject: async () => new Uint8Array(),
+      orders: [{ id: 'o1', client: 'Ana', items: [] }],
+      business: { costs: { sheetCost: 3 } },
+    });
+    const read = readBackup(bytes);
+    expect(read.orders).toEqual([{ id: 'o1', client: 'Ana', items: [] }]);
+    expect(read.business).toEqual({ costs: { sheetCost: 3 } });
+    const old = readBackup(await buildBackup({ projects: [], library: [], packProject: async () => new Uint8Array() }));
+    expect(old.orders).toEqual([]);
+    expect(old.business).toBeUndefined();
+  });
+
   it('guarda proyectos y Biblioteca y los vuelve a leer', async () => {
     const progress: number[] = [];
     const bytes = await buildBackup({
