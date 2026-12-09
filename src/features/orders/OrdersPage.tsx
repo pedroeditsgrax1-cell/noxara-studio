@@ -101,7 +101,7 @@ export function OrdersPage() {
                       </span>
                     </span>
                     <span className="border border-line px-2 py-0.5 text-xs">{state}</span>
-                    {!order.sheet && (
+                    {!order.sheet && orderTotal(order) > 0 && (
                       <span className="w-28 text-right text-sm">
                         <span className="block font-semibold">{money(orderTotal(order))}</span>
                         <span className={cn('block text-xs', due > 0 ? 'text-soft' : 'text-muted')}>{due > 0 ? tx.due(money(due)) : tx.paidAll}</span>

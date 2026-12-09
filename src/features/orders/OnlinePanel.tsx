@@ -23,8 +23,13 @@ function Setup() {
     setError(null);
     const failure = await connectOnline(key, form);
     setBusy(false);
-    if (failure) setError(tx.errors[failure]);
-    else toastSuccess(tx.connected);
+    if (failure) {
+      setError(tx.errors[failure]);
+      return;
+    }
+    toastSuccess(tx.connected);
+    // Ya los está viendo: se quita el numerito (en la lista siguen marcados como nuevos).
+    await markOnlineSeen();
   };
   return (
     <section className="max-w-xl border border-line p-5" data-conectar-tally="">
