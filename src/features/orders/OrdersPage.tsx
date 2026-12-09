@@ -3,24 +3,27 @@ import { Layers, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { newId } from '../../core/ids';
 import { ORDER_STATUSES, emptyOrder, orderDue, orderPieces, orderTotal, type Order, type OrderStatus } from '../../core/orders/model';
-import { pedidos as tx } from '../../i18n/pedidos.es-MX';
+import { enLinea, pedidos as tx } from '../../i18n/pedidos.es-MX';
 import { EmptyState, PageBody, PageHeader } from '../../ui/Bits';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { formatWhen } from '../../ui/format';
 import { usePageTitle } from '../../ui/hooks';
 import { CatalogPanel } from './CatalogPanel';
+import { OnlinePanel } from './OnlinePanel';
+import { useOnline } from './online';
 import { OrderEditor } from './OrderEditor';
 import { PricesPanel } from './PricesPanel';
 import { loadOrders, money, useOrders } from './state';
 
-type Tab = 'orders' | 'prices' | 'catalog';
+type Tab = 'orders' | 'online' | 'prices' | 'catalog';
 
 export function OrdersPage() {
   usePageTitle(tx.title);
   const status = useOrders((state) => state.status);
   const orders = useOrders((state) => state.orders);
-  const [tab, setTab] = useState<Tab>('orders');
+  const newOnline = useOnline((state) => state.newCount);
+  const [tab, setTab] = useState<Tab>(() => (useOnline.getState().newCount > 0 ? 'online' : 'orders'));
   const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
   const [editing, setEditing] = useState<Order | null>(null);
   useEffect(() => void loadOrders(), []);
@@ -59,7 +62,7 @@ export function OrdersPage() {
             onClick={() => setTab(id)}
             className={cn('-mb-px min-h-10 border-b-2 px-4 text-sm font-medium', tab === id ? 'border-accent text-content' : 'border-transparent text-muted hover:text-content')}
           >
-            {tx.tabs[id]}
+            {id === 'online' && newOnline > 0 && tab !== 'online' ? enLinea.tabCount(newOnline) : tx.tabs[id]}
           </button>
         ))}
       </div>
@@ -98,7 +101,7 @@ export function OrdersPage() {
                       </span>
                     </span>
                     <span className="border border-line px-2 py-0.5 text-xs">{state}</span>
-                    {!order.sheet && (
+                    {!order.sheet && orderTotal(order) > 0 && (
                       <span className="w-28 text-right text-sm">
                         <span className="block font-semibold">{money(orderTotal(order))}</span>
                         <span className={cn('block text-xs', due > 0 ? 'text-soft' : 'text-muted')}>{due > 0 ? tx.due(money(due)) : tx.paidAll}</span>
@@ -111,6 +114,7 @@ export function OrdersPage() {
           </ul>
         </>
       )}
+      {tab === 'online' && <OnlinePanel />}
       {tab === 'prices' && <PricesPanel />}
       {tab === 'catalog' && <CatalogPanel />}
       {editing && <OrderEditor key={editing.id} initial={editing} onClose={() => setEditing(null)} />}

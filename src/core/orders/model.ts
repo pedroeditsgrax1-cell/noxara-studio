@@ -34,6 +34,8 @@ export interface Order {
   items: OrderItem[];
   /** Hoja mezclada sin cliente (solo para imprimir diseños de varios proyectos juntos). */
   sheet?: boolean;
+  /** Versión 1.2.3: id de la respuesta de la página de pedidos de donde salió. */
+  onlineId?: string;
   createdAt: number;
   updatedAt: number;
 }

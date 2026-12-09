@@ -1,6 +1,7 @@
 // Marco general: riel, barra superior y contenido.
 import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { startOnlineWatch } from '../features/orders/online';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { GuestBanner } from '../account/AccountSection';
 import { t } from '../i18n/es-MX';
@@ -32,6 +33,11 @@ export function Shell() {
   const location = useLocation();
   const firstRender = useRef(true);
   const mode = useAppMode((state) => state.mode);
+
+  // Versión 1.2.3: revisa la página de pedidos (si está conectada) para el numerito de Pedidos.
+  useEffect(() => {
+    if (mode === 'venta') startOnlineWatch();
+  }, [mode]);
 
   // Al cambiar de pantalla: arriba del todo y el foco en el contenido nuevo.
   useEffect(() => {
