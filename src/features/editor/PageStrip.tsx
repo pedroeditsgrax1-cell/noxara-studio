@@ -1,6 +1,7 @@
 // Panel de páginas (Etapa 8): miniaturas reales para saltar, crear, duplicar, renombrar, borrar y
 // reordenar. Se reordena arrastrando con el ratón, con el asa (también con el dedo, sin
 // estorbar el desplazamiento de la tira) o con Alt + flechas.
+import { useAnimation } from '../../state/animation';
 import { Copy, GripVertical, LayoutTemplate, MoreHorizontal, MoveLeft, MoveRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { NoxaraDocument, Page } from '../../core/document/model';
@@ -66,6 +67,9 @@ export function PageStrip() {
   const doc = useEditor((state) => state.doc);
   const pageId = useEditor((state) => state.pageId);
   const readOnly = useEditor((state) => state.readOnly);
+  // Versión 1.2.3: con la línea de tiempo abierta y una sola escena, la tira se esconde (más
+  // espacio para el video). Con varias escenas sigue, para moverse entre ellas.
+  const timelineOpen = useAnimation((state) => state.open);
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -86,6 +90,7 @@ export function PageStrip() {
   }, [pageId]);
 
   if (!doc) return null;
+  if (timelineOpen && doc.pages.length === 1) return null;
   const total = doc.pages.length;
   const activeIndex = Math.max(0, doc.pages.findIndex((page) => page.id === pageId));
 
