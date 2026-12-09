@@ -86,6 +86,6 @@ describe('rutas', () => {
 
   it('avisa si los recursos existen sin romper el inicio', () => {
     seed({ assets: [makeAsset({ name: 'logo' })] });
-    expect(render('/')).toContain('1 recurso');
+    expect(render('/inicio')).toContain('1 recurso');
   });
 });
