@@ -1,0 +1,12 @@
+{
+  "appId": "com.noxara.studio",
+  "appName": "NOXARA STUDIO",
+  "webDir": "dist",
+  "server": {
+    "url": "https://noxara-studio.vercel.app",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

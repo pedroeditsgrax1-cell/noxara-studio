@@ -13,7 +13,7 @@ import { WelcomeScreen } from './account/WelcomeScreen';
 import { desktopLoginRequest } from './account/google';
 import { databaseFor, readSession } from './account/session';
 import { googleConfigured } from './config/google';
-import { isDesktopApp } from './config/links';
+import { isAndroidApp, isDesktopApp } from './config/links';
 import { setDatabaseName } from './storage/db';
 
 // App instalable y sin conexión (bloque 6): solo en la versión compilada y fuera de Windows.
@@ -37,7 +37,10 @@ function startApp(): void {
 
 // Versión 1.2.2: cuentas de Google e invitado. Sin ID de cliente configurado, todo sigue como antes.
 const desktopLogin = isDesktopApp() ? null : desktopLoginRequest(window.location.search);
-if (desktopLogin && googleConfigured()) {
+if (isAndroidApp()) {
+  // Versión 1.2.3: en la app de Android, directo a Noxara con los datos del teléfono.
+  startApp();
+} else if (desktopLogin && googleConfigured()) {
   showBootTheme();
   mount(<DesktopLoginPage request={desktopLogin} />);
 } else if (googleConfigured()) {

@@ -236,6 +236,8 @@ function onAppMessage(connection, text) {
   if (message.hello) {
     appInfo = message.hello;
     log(`Noxara ${appInfo.version || ''} conectada${appInfo.escritorio ? ' (app de escritorio)' : ''}.`);
+    // Versión 1.2.3: Noxara trae sus propias herramientas; si cambiaron, se avisa a la app de IA.
+    if (Array.isArray(appInfo.herramientas)) setAppTools(appInfo.herramientas);
     return;
   }
   const waiting = pending.get(message.id);
@@ -1007,6 +1009,46 @@ const TOOLS = [
 
 const TOOL_BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
 
+// ---------------------------------------------------------------------------
+// Versión 1.2.3: herramientas que trae Noxara. Así una versión nueva de Noxara agrega
+// herramientas sin que haya que volver a instalar este conector.
+// ---------------------------------------------------------------------------
+let appTools = new Map();
+let initialized = false;
+
+function setAppTools(list) {
+  const next = new Map();
+  for (const item of list) {
+    if (!item || typeof item.name !== 'string' || typeof item.metodo !== 'string' || TOOL_BY_NAME.has(item.name)) continue;
+    next.set(item.name, {
+      name: item.name,
+      title: String(item.title || item.name),
+      description: String(item.description || ''),
+      inputSchema: item.inputSchema && typeof item.inputSchema === 'object' ? item.inputSchema : { type: 'object', properties: {} },
+      annotations: item.annotations && typeof item.annotations === 'object' ? item.annotations : undefined,
+      run: forward(item.metodo, Number(item.espera) || 45000),
+    });
+  }
+  const changed = JSON.stringify([...next.keys()].sort()) !== JSON.stringify([...appTools.keys()].sort());
+  appTools = next;
+  if (changed && initialized) send({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
+}
+
+/** Con varias copias de Noxara (relevo), las herramientas se piden directamente. */
+async function refreshAppTools() {
+  if (appTools.size > 0) return;
+  try {
+    const list = await callApp('herramientas', {}, 2500);
+    if (Array.isArray(list)) setAppTools(list);
+  } catch {
+    // Noxara cerrada o versión anterior a la 1.2.3: solo las herramientas propias del conector.
+  }
+}
+
+function toolDefinition({ name, title, description, inputSchema, annotations }) {
+  return { name, title, description, inputSchema, annotations: { title, ...(annotations || {}) } };
+}
+
 const INSTRUCTIONS =
   'Herramientas para crear y editar diseños en NOXARA STUDIO. Lee noxara_guia antes del primer diseño, ' +
   'trabaja en píxeles y usa noxara_ver_pagina para revisar el resultado. Sin «proyecto», se usa el abierto en el editor.';
@@ -1042,7 +1084,7 @@ async function handle(message) {
       greetApp();
       return reply(id, {
         protocolVersion,
-        capabilities: { tools: { listChanged: false } },
+        capabilities: { tools: { listChanged: true } },
         serverInfo: { name: 'noxara', title: 'NOXARA STUDIO', version: VERSION },
         instructions: INSTRUCTIONS,
       });
@@ -1050,17 +1092,12 @@ async function handle(message) {
     case 'ping':
       return reply(id, {});
     case 'tools/list':
-      return reply(id, {
-        tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({
-          name,
-          title,
-          description,
-          inputSchema,
-          annotations: { title, ...(annotations || {}) },
-        })),
-      });
+      initialized = true;
+      await refreshAppTools();
+      return reply(id, { tools: [...TOOLS, ...appTools.values()].map(toolDefinition) });
     case 'tools/call': {
-      const tool = TOOL_BY_NAME.get(params && params.name);
+      if (!TOOL_BY_NAME.has(params && params.name) && !appTools.has(params && params.name)) await refreshAppTools();
+      const tool = TOOL_BY_NAME.get(params && params.name) || appTools.get(params && params.name);
       if (!tool) return replyError(id, -32602, `Herramienta desconocida: ${params && params.name}`);
       try {
         return reply(id, await tool.run((params && params.arguments) || {}));
