@@ -22,7 +22,7 @@ import {
   squareSticker,
   tradingCard,
 } from './designs-negocio';
-import { robloxBadge, robloxGamePass, robloxIcon, robloxPants, robloxShirt, robloxThumbnail, robloxTShirt, robloxUiKit } from './designs-roblox';
+import { robloxBadge, robloxGamePass, robloxIcon, robloxPants, robloxPromoVertical, robloxPromoWide, robloxShirt, robloxThumbnail, robloxTShirt, robloxUiKit } from './designs-roblox';
 import { dailyQuote, productLaunch, seasonOffer, weeklyPoll } from './designs-social';
 import {
   postProduct,
@@ -136,6 +136,8 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('roblox-playera', 'roblox', 'roblox playera t-shirt camiseta', robloxTShirt),
   entry('roblox-camisa', 'roblox', 'roblox camisa shirt ropa clásica plantilla 585', robloxShirt),
   entry('roblox-pantalon', 'roblox', 'roblox pantalón pants ropa clásica plantilla 585', robloxPants),
+  entry('roblox-video-vertical', 'roblox', 'roblox video promocional tiktok reels shorts vertical anuncio', robloxPromoVertical),
+  entry('roblox-video-youtube', 'roblox', 'roblox video promocional youtube horizontal tráiler anuncio', robloxPromoWide),
   entry('roblox-interfaz', 'roblox', 'roblox interfaz ui botones barra vida inventario moneda kit', robloxUiKit),
 ];
 

@@ -4,7 +4,7 @@
 import { CLOTHING_REGIONS, CLOTHING_SIZE, type ClothingRegion } from '../../core/roblox/clothing';
 import { DPI_SCREEN } from '../../core/document/units';
 import type { DocumentObject, Page } from '../../core/document/model';
-import { design, DISPLAY_FONT, ellipse, frame, linear, page, polygon, rect, solid, text } from './builders';
+import { animate, design, DISPLAY_FONT, ellipse, frame, linear, motion, page, polygon, rect, solid, text } from './builders';
 
 const INK = '#0B1020';
 const WHITE = '#FFFFFF';
@@ -145,3 +145,95 @@ export const robloxUiKit = () =>
       polygon([196, 196, 120, 120], '#A16207', 4, { name: 'Rombo' }),
     ]),
   ]);
+
+// ---- Videos promocionales (etapa 3, mejora 35): TikTok/Shorts vertical y YouTube horizontal ----
+
+interface PromoSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * Tres escenas: gancho («¡NUEVO JUEGO!»), juego (marco para tu captura o clip) con frases que
+ * entran una tras otra, y cierre con el nombre y «Juega gratis». Fuente grande y con contorno para
+ * que se lea en el celular.
+ */
+function promo(name: string, size: PromoSize) {
+  const { width: w, height: h } = size;
+  const vertical = h > w;
+  const unit = Math.min(w, h) / 1080;
+  // En vertical, TikTok y Reels tapan la franja derecha con sus botones: los textos se quedan antes.
+  const textX = w * 0.06;
+  const textWidth = vertical ? w * 0.81 : w * 0.88;
+  const title = (value: string, y: number, fontSize: number, color: string, start: number, extra: { end?: number } = {}) =>
+    text(value, [textX, y, textWidth, fontSize * 1.25], {
+      font: DISPLAY_FONT,
+      size: fontSize,
+      weight: 800,
+      color,
+      align: 'center',
+      stroke: INK,
+      strokeWidth: fontSize * 0.12,
+      name: value,
+      animation: animate(start, motion('pop', 500, 'back'), extra.end ? motion('fade', 300, 'ease-in') : null, { end: extra.end }),
+    });
+  const hook = page(
+    'Gancho',
+    linear(160, '#7C3AED', '#1E1B4B'),
+    [
+      ellipse([w / 2 - 420 * unit, h / 2 - 420 * unit, 840 * unit, 840 * unit], GOLD, { name: 'Destello', opacity: 0.18, animation: animate(0, motion('zoom', 700, 'ease-out'), null, { emphasis: { type: 'pulse', duration: 1200 } }) }),
+      title('¡NUEVO JUEGO', h / 2 - 260 * unit, 150 * unit, WHITE, 200),
+      title('EN ROBLOX!', h / 2 - 60 * unit, 170 * unit, GOLD, 600),
+    ],
+    { duration: 2500 },
+  );
+  const shot = vertical ? [w * 0.06, h * 0.2, w * 0.88, w * 0.88 * (9 / 16) * 1.9] : [w * 0.18, h * 0.08, w * 0.64, h * 0.64];
+  const phrases = ['Poda setos', 'Gana monedas', 'Decora tu local'];
+  const gameplay = page(
+    'Juego',
+    solid('#0F172A'),
+    [
+      frame(shot as [number, number, number, number], 'square', EMPTY, { name: '{{imagen}}', stroke: GOLD, strokeWidth: 10 * unit, animation: animate(0, motion('zoom', 500, 'ease-out')) }),
+      ...phrases.map((phrase, index) =>
+        title(phrase.toUpperCase(), vertical ? h * 0.72 : h * 0.76, (vertical ? 120 : 100) * unit, index % 2 ? GOLD : WHITE, 400 + index * 1600, {
+          end: index < phrases.length - 1 ? 400 + (index + 1) * 1600 : undefined,
+        }),
+      ),
+    ],
+    { duration: 5400 },
+  );
+  const close = page(
+    'Cierre',
+    linear(160, '#16A34A', '#14532D'),
+    [
+      title('MI JUEGO', h / 2 - 300 * unit, 170 * unit, WHITE, 100),
+      text('¡JUEGA GRATIS!', [textX + textWidth / 2 - 380 * unit, h / 2 - 40 * unit, 760 * unit, 130 * unit], {
+        font: DISPLAY_FONT,
+        size: 84 * unit,
+        weight: 800,
+        color: INK,
+        align: 'center',
+        box: { color: GOLD, padding: 0.3, radius: 0.3 },
+        name: 'Botón',
+        animation: animate(600, motion('pop', 500, 'back'), null, { emphasis: { type: 'pulse', duration: 1000 } }),
+      }),
+      text('Búscalo en Roblox', [textX, h / 2 + 150 * unit, textWidth, 80 * unit], {
+        font: DISPLAY_FONT,
+        size: 60 * unit,
+        weight: 700,
+        color: WHITE,
+        align: 'center',
+        name: 'Indicación',
+        animation: animate(1100, motion('slide', 500, 'ease-out', 'up')),
+      }),
+    ],
+    { duration: 3500 },
+  );
+  return design({ name, kind: 'video', width: w, height: h, unit: 'px', dpi: DPI_SCREEN, pages: [hook, gameplay, close] });
+}
+
+/** Video vertical para TikTok, Reels y Shorts (1080 × 1920). */
+export const robloxPromoVertical = () => promo('Roblox · Video promocional vertical', { width: 1080, height: 1920 });
+
+/** Video horizontal para YouTube (1920 × 1080). */
+export const robloxPromoWide = () => promo('Roblox · Video promocional para YouTube', { width: 1920, height: 1080 });
