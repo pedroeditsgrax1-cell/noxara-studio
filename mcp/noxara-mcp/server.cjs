@@ -15,7 +15,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 const PORT = Number(process.env.NOXARA_PORT) || 8765;
 const APP_URL = 'https://noxara-studio.vercel.app';
 const KNOWN_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25'];
