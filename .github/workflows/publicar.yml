@@ -112,6 +112,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Constancia de origen (código abierto, 1.2.4): prueba que cada archivo salió de este repositorio.
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -127,11 +130,25 @@ jobs:
         with:
           path: archivos
           merge-multiple: true
+      - name: Huellas SHA-256
+        if: steps.version.outputs.nueva == 'si'
+        working-directory: archivos
+        run: sha256sum NOXARA-STUDIO-Setup.exe NOXARA-STUDIO.apk noxara.mcpb > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Constancia de origen
+        if: steps.version.outputs.nueva == 'si'
+        # Si GitHub no la pudiera dar, la versión se publica igual (con sus huellas SHA-256).
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            archivos/NOXARA-STUDIO-Setup.exe
+            archivos/NOXARA-STUDIO.apk
+            archivos/noxara.mcpb
       - name: Crear la versión en Releases
         if: steps.version.outputs.nueva == 'si'
         run: |
           V=${{ steps.version.outputs.v }}
           NOTAS=".github/notas/v$V.md"
           [ -f "$NOTAS" ] || { echo "NOXARA STUDIO $V" > /tmp/notas.md; NOTAS=/tmp/notas.md; }
-          gh release create "v$V" archivos/NOXARA-STUDIO-Setup.exe archivos/NOXARA-STUDIO-Setup.exe.blockmap archivos/latest.yml archivos/noxara.mcpb archivos/NOXARA-STUDIO.apk \
+          gh release create "v$V" archivos/NOXARA-STUDIO-Setup.exe archivos/NOXARA-STUDIO-Setup.exe.blockmap archivos/latest.yml archivos/noxara.mcpb archivos/NOXARA-STUDIO.apk archivos/SHA256SUMS.txt \
             --title "NOXARA STUDIO $V" --notes-file "$NOTAS" --target "$GITHUB_SHA"

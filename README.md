@@ -1,16 +1,51 @@
 # NOXARA STUDIO
 
-**CREATE WITHOUT LIMITS.** Suite creativa local en español de México para crear diseños sin suscripciones. Tus proyectos se guardan en tu computadora, en el navegador, y no salen de ella. Lo único que se envía es lo que tú mandes desde el buzón de quejas y sugerencias.
+**CREATE WITHOUT LIMITS.** Suite creativa gratuita en español de México: diseños para vender (pines, photocards, stickers), redes sociales, video, Oficina (Excel, Word y PowerPoint) y Roblox. Tus proyectos se guardan en tu propio equipo, no en un servidor.
 
-Inspirada en las funciones generales de Canva y CapCut. Es una aplicación original: ver [LEGAL.md](LEGAL.md).
+[![Licencia: GPL v3](https://img.shields.io/badge/licencia-GPL--3.0-blue.svg)](LICENSE)
+[![Revisar y publicar](https://github.com/pedroeditsgrax1-cell/noxara-studio/actions/workflows/publicar.yml/badge.svg)](https://github.com/pedroeditsgrax1-cell/noxara-studio/actions/workflows/publicar.yml)
 
-Creada por **rolitoq132**.
+Creada por **rolitoq132**. Inspirada en las funciones generales de Canva y CapCut, pero es una aplicación original: ver [LEGAL.md](LEGAL.md).
 
-## Descargar para Windows
+## Descargar
 
-También hay una app de escritorio para Windows 10 y 11 (64 bits, unos 125 MB): [descargar el instalador](https://github.com/pedroeditsgrax1-cell/noxara-studio/releases/latest/download/NOXARA-STUDIO-Setup.exe) o ver [todas las versiones](https://github.com/pedroeditsgrax1-cell/noxara-studio/releases/latest). En la web, el botón **Descargar para Windows** está en Inicio y en Configuración.
+| Dónde | Qué bajar | Se actualiza |
+| --- | --- | --- |
+| **Navegador** | Nada: abre [noxara-studio.vercel.app](https://noxara-studio.vercel.app) | Siempre la versión más nueva |
+| **Windows 10 y 11** | [NOXARA-STUDIO-Setup.exe](https://github.com/pedroeditsgrax1-cell/noxara-studio/releases/latest/download/NOXARA-STUDIO-Setup.exe) | Sola, al abrirla |
+| **Android** | [NOXARA-STUDIO.apk](https://github.com/pedroeditsgrax1-cell/noxara-studio/releases/latest/download/NOXARA-STUDIO.apk) | Sola (abre la versión publicada); si algún día hace falta una APK nueva, la app te avisa |
 
-Windows puede mostrar «Windows protegió tu PC» porque el instalador no tiene firma digital: pulsa **Más información** y **Ejecutar de todas formas**. Tus proyectos del navegador no se pasan solos: guárdalos como `.noxara` y ábrelos en la app.
+Todas las versiones están en [Releases](https://github.com/pedroeditsgrax1-cell/noxara-studio/releases/latest).
+
+- **Windows** puede decir «Windows protegió tu PC» porque el instalador no tiene firma digital de pago: pulsa **Más información** y **Ejecutar de todas formas**.
+- **Android** pide permitir «instalar apps de origen desconocido», porque la app no está en Play Store.
+
+## ¿Es seguro? Por qué puedes confiar
+
+- **El código es abierto** ([GPL-3.0](LICENSE)): cualquiera puede leer todo lo que hace la app, aquí mismo.
+- **Los instaladores no los arma una persona en su computadora:** los arma GitHub Actions a la vista de todos, desde este código ([ver cada armado](https://github.com/pedroeditsgrax1-cell/noxara-studio/actions/workflows/publicar.yml)). Cada versión trae `SHA256SUMS.txt` y una **constancia de origen** de GitHub que prueba de qué código salió cada archivo.
+- **Tus proyectos no salen de tu equipo.** No hay servidores de Noxara que guarden tus diseños. Lo poco que sale (buzón de sugerencias, modelos de IA que aceptas descargar, pedidos de tu página de Tally si la conectas) está explicado en la [política de privacidad](https://noxara-studio.vercel.app/privacidad.html).
+- **Sin anuncios, sin rastreadores y sin cobros.**
+- **Más de 1 200 pruebas automáticas** revisan cada cambio antes de publicarlo.
+
+### Comprobar una descarga (opcional)
+
+```bash
+# Que el archivo es idéntico al que se publicó:
+sha256sum -c SHA256SUMS.txt --ignore-missing
+# Que salió de este repositorio y de GitHub Actions (necesita GitHub CLI):
+gh attestation verify NOXARA-STUDIO-Setup.exe --repo pedroeditsgrax1-cell/noxara-studio
+```
+
+En Windows, sin instalar nada: `certutil -hashfile NOXARA-STUDIO-Setup.exe SHA256` y compáralo con `SHA256SUMS.txt`.
+
+## Colaborar
+
+¿Quieres agregar algo, arreglar un error o proponer una idea? Lee [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar un problema de seguridad, usa [SECURITY.md](SECURITY.md) (en privado, no en un issue público).
+
+## Licencia
+
+NOXARA STUDIO es software libre: puedes usarlo, estudiarlo, compartirlo y mejorarlo bajo la [Licencia Pública General de GNU, versión 3](LICENSE) o posterior. Si publicas una versión modificada, también tiene que ser libre y con su código. Se ofrece **sin ninguna garantía**. Las tipografías, iconos y bibliotecas de terceros tienen sus propias licencias libres, listadas en [LEGAL.md](LEGAL.md).
 
 ## Instalar desde el navegador
 
