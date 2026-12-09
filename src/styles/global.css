@@ -1248,6 +1248,15 @@ html[data-reduce-motion='true'] .loading-mark {
 
 /* Editor: la interfaz va en el color del tema. La página del diseño nunca se tiñe. */
 @layer components {
+  /*
+   * Versión 1.2.3: dentro del editor las superficies teñidas pasan a tonos neutros (paneles,
+   * reglas, tira de páginas y menús). El color del tema queda en el acento y en lo elegido.
+   */
+  .editor-shell {
+    --color-tint: var(--color-raised);
+    --color-tint-strong: var(--color-surface);
+  }
+
   .editor-bar {
     background: var(--color-raised);
     border-bottom: 1px solid var(--color-line);
