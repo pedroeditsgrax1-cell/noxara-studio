@@ -19,6 +19,8 @@ export const paths = {
   backgroundAsset: (id: string) => `/herramientas/ia/quitar-fondo?recurso=${encodeURIComponent(id)}`,
   expand: '/herramientas/ia/expandir',
   expandAsset: (id: string) => `/herramientas/ia/expandir?recurso=${encodeURIComponent(id)}`,
+  /** Versión 1.2.3: pedidos, precios y catálogo (modo Diseño y venta). */
+  orders: '/pedidos',
   trash: '/papelera',
   settings: '/configuracion',
   project: (id: string) => `/proyecto/${encodeURIComponent(id)}`,

@@ -1,0 +1,101 @@
+// Pedidos y ajustes del negocio (versión 1.2.3). Los pedidos van en su propio almacén; los
+// precios, costos y diseños de stock, en «settings» con la llave «negocio».
+import type { Order } from '../core/orders/model';
+import { DEFAULT_COSTS, type CostSettings } from '../core/orders/pricing';
+import { PRODUCTS, type ProductId } from '../core/orders/products';
+import type { DesignRef } from '../core/orders/sheets';
+import { runTx } from './db';
+
+export async function listOrders(): Promise<Order[]> {
+  const all = await runTx(['orders'], 'readonly', (tx) => tx.objectStore('orders').getAll());
+  return all.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export async function getOrder(id: string): Promise<Order | undefined> {
+  return runTx(['orders'], 'readonly', (tx) => tx.objectStore('orders').get(id));
+}
+
+export async function saveOrder(order: Order): Promise<void> {
+  await runTx(['orders'], 'readwrite', (tx) => tx.objectStore('orders').put(order));
+}
+
+export async function deleteOrder(id: string): Promise<void> {
+  await runTx(['orders'], 'readwrite', (tx) => tx.objectStore('orders').delete(id));
+}
+
+/** Precio y costo extra de cada producto que la persona ajustó. */
+export interface ProductPrices {
+  price: number;
+  extraCost: number;
+}
+
+export interface BusinessSettings {
+  costs: CostSettings;
+  products: Record<ProductId, ProductPrices>;
+  /** Diseños para rellenar huecos, por producto. */
+  stock: Partial<Record<ProductId, DesignRef[]>>;
+  /** Última copia de seguridad (ms) o null si nunca. */
+  lastBackupAt: number | null;
+}
+
+const KEY = 'negocio';
+
+export function defaultBusiness(): BusinessSettings {
+  return {
+    costs: { ...DEFAULT_COSTS },
+    products: Object.fromEntries(PRODUCTS.map((product) => [product.id, { price: product.price, extraCost: product.extraCost }])) as Record<ProductId, ProductPrices>,
+    stock: {},
+    lastBackupAt: null,
+  };
+}
+
+const num = (value: unknown, fallback: number) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback);
+
+/** Lee los ajustes con cuidado: lo que falte o venga mal, con su valor de siempre. */
+export function parseBusiness(value: unknown): BusinessSettings {
+  const base = defaultBusiness();
+  if (typeof value !== 'object' || value === null) return base;
+  const raw = value as Partial<BusinessSettings>;
+  const costs = (raw.costs ?? {}) as Partial<CostSettings>;
+  const products = { ...base.products };
+  for (const product of PRODUCTS) {
+    const entry = (raw.products as Record<string, Partial<ProductPrices>> | undefined)?.[product.id];
+    if (entry) products[product.id] = { price: num(entry.price, product.price), extraCost: num(entry.extraCost, product.extraCost) };
+  }
+  const stock: BusinessSettings['stock'] = {};
+  for (const product of PRODUCTS) {
+    const list = (raw.stock as Record<string, unknown> | undefined)?.[product.id];
+    if (Array.isArray(list)) {
+      stock[product.id] = list.filter(
+        (entry): entry is DesignRef => typeof entry === 'object' && entry !== null && typeof (entry as DesignRef).projectId === 'string' && typeof (entry as DesignRef).page === 'number',
+      );
+    }
+  }
+  return {
+    costs: {
+      sheetCost: num(costs.sheetCost, base.costs.sheetCost),
+      inkPerSheet: num(costs.inkPerSheet, base.costs.inkPerSheet),
+      marginPercent: num(costs.marginPercent, base.costs.marginPercent),
+      wholesaleFrom: num(costs.wholesaleFrom, base.costs.wholesaleFrom),
+      wholesaleDiscount: Math.min(90, num(costs.wholesaleDiscount, base.costs.wholesaleDiscount)),
+    },
+    products,
+    stock,
+    lastBackupAt: typeof raw.lastBackupAt === 'number' ? raw.lastBackupAt : null,
+  };
+}
+
+export async function loadBusiness(): Promise<BusinessSettings> {
+  const record = await runTx(['settings'], 'readonly', (tx) => tx.objectStore('settings').get(KEY));
+  return parseBusiness(record?.value);
+}
+
+export async function saveBusiness(business: BusinessSettings): Promise<void> {
+  await runTx(['settings'], 'readwrite', (tx) => tx.objectStore('settings').put({ key: KEY, value: business }));
+}
+
+/** Anota que se hizo una copia de seguridad ahora. */
+export async function markBackupDone(now = Date.now()): Promise<void> {
+  const business = await loadBusiness();
+  await saveBusiness({ ...business, lastBackupAt: now });
+}

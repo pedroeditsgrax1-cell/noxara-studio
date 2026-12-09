@@ -45,6 +45,8 @@ const CONTENT_FILES = [
   /^\/src\/core\/(?:qr|backgrounds|mockups|data)\//,
   // Versión 1.2.3: papel blanco de Excel y Word (es el documento) y sus colores rápidos.
   /^\/src\/core\/office\//,
+  // Versión 1.2.3: línea de corte gris y colores del catálogo (contenido impreso o compartido).
+  /^\/src\/core\/orders\//,
 ];
 
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;

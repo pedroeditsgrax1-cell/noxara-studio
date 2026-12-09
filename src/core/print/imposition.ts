@@ -38,6 +38,8 @@ export interface LayoutInput {
   marginBottom?: number;
   /** Espacio entre piezas, de borde a borde. */
   gap: number;
+  /** Versión 1.2.3: solo hoja parada (así el margen de abajo queda donde corta la impresora). */
+  portraitOnly?: boolean;
   /** Sangrado: la imagen se extiende esto por fuera del corte. */
   bleed: number;
   marks: boolean;
@@ -130,6 +132,7 @@ export function layoutSheet(input: LayoutInput): SheetLayout {
   const portrait: Size = { width: Math.min(input.sheet.width, input.sheet.height), height: Math.max(input.sheet.width, input.sheet.height) };
   const landscape: Size = { width: portrait.height, height: portrait.width };
   const a = layoutOn(portrait, input, false);
+  if (input.portraitOnly) return a;
   const b = layoutOn(landscape, input, true);
   return b.perSheet > a.perSheet ? b : a;
 }

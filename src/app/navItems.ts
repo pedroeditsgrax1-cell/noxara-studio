@@ -1,4 +1,6 @@
-import { FolderOpen, Home, Images, LayoutGrid, LayoutTemplate, SlidersHorizontal, Trash2, Wrench, type LucideIcon } from 'lucide-react';
+import { ClipboardList, FolderOpen, Home, Images, LayoutGrid, LayoutTemplate, SlidersHorizontal, Trash2, Wrench, type LucideIcon } from 'lucide-react';
+import type { AppMode } from '../core/modes';
+import { pedidos } from '../i18n/pedidos.es-MX';
 import { t } from '../i18n/es-MX';
 import { paths } from './paths';
 
@@ -16,6 +18,15 @@ export const MAIN_NAV: readonly NavEntry[] = [
   { to: paths.library, label: t.nav.library, icon: Images },
   { to: paths.tools, label: t.nav.tools, icon: Wrench },
 ];
+
+/** Versión 1.2.3: pedidos, precios y catálogo; solo en Diseño y venta. */
+export const ORDERS_NAV: NavEntry = { to: paths.orders, label: pedidos.nav, icon: ClipboardList };
+
+/** El menú del modo: en Diseño y venta lleva Pedidos después de Proyectos. */
+export function mainNavFor(mode: AppMode | null): readonly NavEntry[] {
+  if (mode !== 'venta') return MAIN_NAV;
+  return [...MAIN_NAV.slice(0, 2), ORDERS_NAV, ...MAIN_NAV.slice(2)];
+}
 
 /** Versión 1.2.3: regresa a los cuatro modos. */
 export const MENU_NAV: NavEntry = { to: paths.lobby, label: t.nav.menu, icon: LayoutGrid, end: true };

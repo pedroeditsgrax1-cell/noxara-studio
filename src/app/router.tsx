@@ -65,6 +65,11 @@ export const routes: RouteObject[] = [
             hydrateFallbackElement: <RouteLoading />,
             lazy: () => import('../features/expand/ExpandPage').then((module) => ({ Component: module.ExpandPage })),
           },
+          {
+            path: 'pedidos',
+            hydrateFallbackElement: <RouteLoading />,
+            lazy: () => import('../features/orders/OrdersPage').then((module) => ({ Component: module.OrdersPage })),
+          },
           { path: 'papelera', element: <TrashPage /> },
           { path: 'configuracion', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
