@@ -14,6 +14,8 @@ import {
   Copy,
   CopyCheck,
   Eye,
+  FlipHorizontal2,
+  FlipVertical2,
   EyeOff,
   Group,
   Hash,
@@ -21,6 +23,8 @@ import {
   Lock,
   LockOpen,
   Maximize,
+  RotateCcwSquare,
+  RotateCwSquare,
   SendToBack,
   Trash2,
   Ungroup,
@@ -30,7 +34,9 @@ import {
 import { useState } from 'react';
 import type { AlignMode } from '../../../core/document/align';
 import { isOffPage, leavesPage, measureLimits, type MeasureField } from '../../../core/document/measures';
+import { canFlip } from '../../../core/document/flip';
 import type { DocumentObject } from '../../../core/document/model';
+import { isStraight } from '../../../core/document/rotate';
 import { pageBoundsOf } from '../../../core/document/position';
 import { findObject, isLockedInTree, parentOf } from '../../../core/document/tree';
 import { t } from '../../../i18n/es-MX';
@@ -43,6 +49,7 @@ import {
   distributeSelection,
   packSelection,
   duplicateSelection,
+  flipSelection,
   groupSelection,
   patchObject,
   reorderSelection,
@@ -50,6 +57,8 @@ import {
   setLocked,
   setMeasure,
   setPageSize,
+  straightenSelection,
+  turnSelection,
   ungroupSelection,
 } from '../../../state/editor/actions';
 import { applyBackgroundToAllPages, insertPageNumber } from '../../../state/editor/pages';
@@ -196,6 +205,25 @@ function GeometryFields({ object, disabled, nested }: { object: DocumentObject; 
           onCommit={(rotation) => patchObject(object.id, { rotation })}
         />
       </div>
+      {/* 1.2.3: girar recto sobre su centro, enderezar y voltear en su mismo lugar. */}
+      <div className="mt-2 flex flex-wrap items-center gap-1" data-giro-recto="">
+        <PanelIconButton label={t.contextMenu.turnLeft} disabled={disabled} onClick={() => turnSelection(-90)}>
+          <RotateCcwSquare size={15} aria-hidden />
+        </PanelIconButton>
+        <PanelIconButton label={t.contextMenu.turnRight} disabled={disabled} onClick={() => turnSelection(90)}>
+          <RotateCwSquare size={15} aria-hidden />
+        </PanelIconButton>
+        <PanelIconButton label={t.contextMenu.flipX} disabled={disabled || !canFlip(object, 'x')} onClick={() => flipSelection('x')}>
+          <FlipHorizontal2 size={15} aria-hidden />
+        </PanelIconButton>
+        <PanelIconButton label={t.contextMenu.flipY} disabled={disabled || !canFlip(object, 'y')} onClick={() => flipSelection('y')}>
+          <FlipVertical2 size={15} aria-hidden />
+        </PanelIconButton>
+        <button type="button" className="panel-action ml-auto" disabled={disabled || isStraight(box.rotation)} onClick={() => straightenSelection()}>
+          {t.editor.inspector.straighten}
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-muted">{t.editor.inspector.straightHint}</p>
       {limits && <p className="mt-2 text-xs text-muted">{t.editor.inspector.measureLimits(formatInt(limits.maxSize))}</p>}
       {shown && (
         <p role="status" className="mt-2 border-l-2 border-highlight pl-2 text-xs text-soft" data-aviso-medida="">

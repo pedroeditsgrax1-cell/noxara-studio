@@ -4,6 +4,8 @@
 // Esc, letras), submenús y atajos visibles. Cada acción es un paso de deshacer.
 import {
   AlignCenterHorizontal,
+  RotateCcwSquare,
+  RotateCwSquare,
   AlignCenterVertical,
   AlignEndHorizontal,
   AlignEndVertical,
@@ -58,6 +60,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { createPortal } from 'react-dom';
 import { canFlip } from '../../core/document/flip';
 import type { DocumentObject } from '../../core/document/model';
+import { isStraight } from '../../core/document/rotate';
 import { PAGE_POSITIONS, type PagePosition } from '../../core/document/position';
 import { findObject, isLockedInTree, parentOf } from '../../core/document/tree';
 import { t } from '../../i18n/es-MX';
@@ -71,6 +74,8 @@ import {
   packSelection,
   duplicateSelection,
   flipSelection,
+  straightenSelection,
+  turnSelection,
   groupSelection,
   hideSelection,
   pasteClipboard,
@@ -277,6 +282,19 @@ export function buildMenu(): { label: string; items: MenuEntry[] } {
         items: [
           { kind: 'action', id: 'voltear-x', label: t.contextMenu.flipX, icon: FlipHorizontal, disabled: !flippable('x'), run: () => flipSelection('x') },
           { kind: 'action', id: 'voltear-y', label: t.contextMenu.flipY, icon: FlipVertical, disabled: !flippable('y'), run: () => flipSelection('y') },
+        ],
+      },
+      {
+        kind: 'submenu',
+        id: 'girar',
+        label: t.contextMenu.turn,
+        icon: RotateCwSquare,
+        disabled: none,
+        items: [
+          { kind: 'action', id: 'girar-derecha', label: t.contextMenu.turnRight, icon: RotateCwSquare, run: () => turnSelection(90) },
+          { kind: 'action', id: 'girar-izquierda', label: t.contextMenu.turnLeft, icon: RotateCcwSquare, run: () => turnSelection(-90) },
+          { kind: 'action', id: 'girar-180', label: t.contextMenu.turnHalf, run: () => turnSelection(180) },
+          { kind: 'action', id: 'enderezar', label: t.contextMenu.straighten, disabled: editable.every((object) => isStraight(object.rotation)), run: () => straightenSelection() },
         ],
       },
       sep('s2'),

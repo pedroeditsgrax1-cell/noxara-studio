@@ -1,6 +1,7 @@
 // Voltear objetos (mejora, bloque 1; menú del clic derecho). Solo lo que se puede voltear sin
 // inventar un campo nuevo en el modelo: fotos (con su edición, no destructiva), dibujos
-// vectoriales (sus piezas) y líneas (en horizontal se cambian sus extremos).
+// vectoriales (sus piezas) y líneas (en horizontal se cambian sus extremos). Desde 1.2.3 también
+// grupos (sus piezas cambian de lado dentro del mismo cuadro) y figuras giradas o con punta.
 import { flipEdit } from '../photo/geometry';
 import { isNeutralEdit, neutralEdit } from '../photo/types';
 import { normalizeAngle } from './bounds';
@@ -13,6 +14,10 @@ export function canFlip(object: DocumentObject, axis: FlipAxis): boolean {
   if (object.type === 'frame') return object.src !== null;
   // Una línea horizontal volteada en vertical queda igual; girada, cambia de inclinación.
   if (object.type === 'line') return (axis === 'x' && object.startCap !== object.endCap) || normalizeAngle(object.rotation) % 180 !== 0;
+  if (object.type === 'group') return object.children.length > 0;
+  // Figuras simétricas: solo cambia algo si están giradas (o, con punta, al voltear en vertical).
+  if (object.type === 'rect' || object.type === 'ellipse') return normalizeAngle(object.rotation) % 90 !== 0;
+  if (object.type === 'polygon' || object.type === 'star') return axis === 'y' || normalizeAngle(object.rotation) % 180 !== 0;
   return false;
 }
 
@@ -42,6 +47,24 @@ export function flipObject(object: DocumentObject, axis: FlipAxis): DocumentObje
       return { ...object, rotation, parts: object.parts.map((part) => flipPart(part, axis, object.viewWidth, object.viewHeight)) };
     case 'line':
       return axis === 'x' ? { ...object, rotation, startCap: object.endCap, endCap: object.startCap } : { ...object, rotation };
+    case 'rect':
+    case 'ellipse':
+      return { ...object, rotation };
+    // La punta mira hacia arriba: en vertical, reflejar es girar media vuelta.
+    case 'polygon':
+    case 'star':
+      return { ...object, rotation: axis === 'y' ? normalizeAngle(180 - object.rotation) : rotation };
+    case 'group':
+      return {
+        ...object,
+        rotation,
+        children: object.children.map((child) => {
+          // Cada pieza pasa al otro lado del mismo cuadro; un texto se mueve pero sigue legible.
+          const moved =
+            axis === 'x' ? { ...child, x: object.width - child.x - child.width } : { ...child, y: object.height - child.y - child.height };
+          return flipObject(moved, axis) ?? ({ ...moved, rotation: normalizeAngle(-child.rotation) } as DocumentObject);
+        }),
+      };
     default:
       return null;
   }

@@ -3,6 +3,7 @@
 import { ActiveSelection, Point, util, type FabricObject, type Textbox, type Transform } from 'fabric';
 import { assetIdFromRef, pageDuration, pageImageUses, type DocumentObject, type PageBackground, type TextObject } from '../core/document/model';
 import { imageKey } from '../core/photo/keys';
+import { pullStraight } from '../core/document/rotate';
 import { findObject, isLockedInTree } from '../core/document/tree';
 import { frameToPatch } from './geometry';
 import {
@@ -490,8 +491,15 @@ class CanvasEngine implements EditorEngine {
   }
 
   private onRotating(target: FabricObject, event: Event): void {
-    if ((event as MouseEvent).shiftKey) {
-      target.rotate(Math.round(target.angle / SNAP_ROTATION) * SNAP_ROTATION);
+    // Mayús: de 15 en 15. Alt: giro libre. Si no, como un nivel: se pega derecho en 0/90/180/270.
+    const keys = event as MouseEvent;
+    const angle = keys.shiftKey
+      ? Math.round(target.angle / SNAP_ROTATION) * SNAP_ROTATION
+      : keys.altKey
+        ? target.angle
+        : pullStraight(target.angle);
+    if (angle !== target.angle) {
+      target.rotate(angle);
       target.setCoords();
     }
     this.publishLive(target);
