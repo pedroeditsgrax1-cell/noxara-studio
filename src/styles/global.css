@@ -930,8 +930,22 @@ html[data-reduce-motion='true'] .loading-mark {
 
 /* El color del tema en toda la interfaz. Sobre las barras el texto siempre es `on-rail`. */
 @layer components {
+  /*
+   * Versión 1.2.3: barras neutras y limpias (como Canva). El color del tema queda para lo
+   * elegido y la acción principal; los tokens de barra se reasignan aquí dentro.
+   */
+  .rail,
+  .editor-bar {
+    --color-on-rail: var(--color-content);
+    --color-rail-soft: var(--color-muted);
+    --color-rail-hover: var(--color-surface);
+    --color-rail-active: var(--color-tint-strong);
+    --color-on-rail-active: var(--color-content);
+  }
+
   .rail {
-    background: linear-gradient(180deg, var(--color-rail-from) 0%, var(--color-rail-to) 100%);
+    background: var(--color-raised);
+    border-right: 1px solid var(--color-line);
   }
 
   .rail .nav-item {
@@ -959,15 +973,13 @@ html[data-reduce-motion='true'] .loading-mark {
   }
 
   .app-bar {
-    background: linear-gradient(90deg, var(--color-tint-strong), var(--color-tint));
-    border-bottom: 1px solid var(--color-accent);
+    background: var(--color-raised);
+    border-bottom: 1px solid var(--color-line);
   }
 
   /* El degradado queda fijo mientras el contenido se desplaza. */
   .app-main {
-    background:
-      radial-gradient(900px 420px at 88% -8%, var(--color-glow), transparent 72%),
-      linear-gradient(180deg, var(--color-tint), var(--color-ground) 640px);
+    background: var(--color-ground);
   }
 
   .hero-panel {
@@ -1237,20 +1249,19 @@ html[data-reduce-motion='true'] .loading-mark {
 /* Editor: la interfaz va en el color del tema. La página del diseño nunca se tiñe. */
 @layer components {
   .editor-bar {
-    background: linear-gradient(90deg, var(--color-rail-from) 0%, var(--color-rail-to) 70%);
-    border-bottom: 1px solid var(--color-accent-hover);
+    background: var(--color-raised);
+    border-bottom: 1px solid var(--color-line);
     color: var(--color-on-rail);
   }
 
+  /* El escritorio alrededor de la página: liso y tranquilo, para que mande el diseño. */
   .editor-stage {
-    background:
-      radial-gradient(75% 95% at 50% 45%, var(--color-stage-glow), transparent 80%),
-      var(--color-tint);
+    background: var(--color-surface);
   }
 
   .editor-panel {
-    background: linear-gradient(180deg, var(--color-tint-strong), var(--color-tint) 40%);
-    border-left: 1px solid var(--color-accent);
+    background: var(--color-raised);
+    border-left: 1px solid var(--color-line);
     transition: transform 180ms ease;
   }
 
