@@ -191,6 +191,8 @@ export function DocPage() {
         requestAnimationFrame(() => {
           if (!editor.current) return;
           editor.current.innerHTML = cleanHtml(html);
+          // Enter crea párrafos (como Word), no cajas sueltas.
+          document.execCommand('defaultParagraphSeparator', false, 'p');
           setWords(wordCount(editor.current.innerText));
           editor.current.focus();
         });

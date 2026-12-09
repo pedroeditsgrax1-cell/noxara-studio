@@ -246,9 +246,9 @@
     flex: none;
     align-items: center;
     gap: 0.125rem;
+    flex-wrap: wrap;
     min-height: 2.75rem;
     padding: 0.25rem 0.75rem;
-    overflow-x: auto;
     border-bottom: 1px solid var(--color-line);
     background: var(--color-raised);
   }
