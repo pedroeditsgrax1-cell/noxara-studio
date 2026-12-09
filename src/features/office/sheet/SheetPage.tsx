@@ -316,11 +316,11 @@ function FormulaBar() {
           if (event.key === 'Enter') {
             event.preventDefault();
             commitEditing({ rows: 1, cols: 0 });
-            (document.querySelector('[data-hoja]') as HTMLElement | null)?.focus();
+            (document.querySelector('[data-teclado-hoja]') as HTMLElement | null)?.focus();
           } else if (event.key === 'Escape') {
             event.preventDefault();
             cancelEditing();
-            (document.querySelector('[data-hoja]') as HTMLElement | null)?.focus();
+            (document.querySelector('[data-teclado-hoja]') as HTMLElement | null)?.focus();
           }
         }}
         onBlur={() => {

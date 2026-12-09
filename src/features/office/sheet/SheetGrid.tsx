@@ -130,18 +130,16 @@ export function SheetGrid() {
     else if (y1 > element.scrollTop + height) element.scrollTop = y1 - height;
   }, [focus, layout]);
 
-  // Al empezar a escribir, el foco va a la caja de texto; al terminar, regresa a la cuadrícula.
+  // Una sola caja de texto recibe todo lo que se escribe (también acentos, dictado y el teclado
+  // del celular). Sin escribir es invisible y está sobre la celda elegida; al escribir, se ve.
+  const writing = Boolean(editing);
+  const fromBar = editing?.fromFormulaBar ?? false;
   useEffect(() => {
-    if (editing && !editing.fromFormulaBar) {
-      const box = editor.current;
-      if (box && document.activeElement !== box) {
-        box.focus();
-        box.setSelectionRange(box.value.length, box.value.length);
-      }
-    } else if (!editing && document.activeElement?.closest('[data-hoja]') === null && document.activeElement?.closest('[data-barra-formula]')) {
-      // Viene de la barra de fórmulas: se queda ahí.
-    } else if (!editing) scroller.current?.focus({ preventScroll: true });
-  }, [editing]);
+    const box = editor.current;
+    if (!box || fromBar) return;
+    if (document.activeElement !== box && !document.activeElement?.closest('[data-barra-formula], .office-toolbar, .office-tabs, .office-bar, [role="dialog"]')) box.focus({ preventScroll: true });
+    if (writing) box.setSelectionRange(box.value.length, box.value.length);
+  }, [writing, fromBar, focus]);
 
   const drag = useRef<{ start: Point } | null>(null);
 
@@ -177,6 +175,11 @@ export function SheetGrid() {
     if (event.button !== 0) return;
     const point = pointAt(event);
     if (!point) return;
+    // El foco se queda en la caja de texto de la hoja (no en la cuadrícula ni en la barra).
+    if (event.target !== editor.current || !useSheet.getState().editing) {
+      event.preventDefault();
+      editor.current?.focus({ preventScroll: true });
+    }
     const state = useSheet.getState();
     // Escribiendo una fórmula: un clic en otra celda pone su dirección.
     if (state.editing && state.editing.text.startsWith('=') && point.row >= 0 && point.col >= 0 && /[(=+\-*/^&;,<>:]$/.test(state.editing.text)) {
@@ -210,8 +213,7 @@ export function SheetGrid() {
     window.addEventListener('mouseup', up);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== scroller.current) return;
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key;
     const arrows: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
@@ -255,13 +257,16 @@ export function SheetGrid() {
     } else if (key === 'Home') {
       event.preventDefault();
       select({ row: mod ? 0 : focus.row, col: 0 }, event.shiftKey);
-    } else if (key.length === 1 && !mod && !event.altKey) {
-      event.preventDefault();
-      startEditing(key);
     }
+    // Las letras no se manejan aquí: llegan como texto a la caja (así funcionan acentos y celulares).
   };
 
   const onEditorKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!useSheet.getState().editing) {
+      onKeyDown(event);
+      return;
+    }
+    if (event.nativeEvent.isComposing) return;
     if (event.key === 'Enter' && !event.altKey) {
       event.preventDefault();
       commitEditing({ rows: event.shiftKey ? -1 : 1, cols: 0 });
@@ -371,7 +376,7 @@ export function SheetGrid() {
   const selectionBox = box(range.top, range.left, Math.min(range.bottom, layout.rows - 1), Math.min(range.right, layout.cols - 1));
   const focusMerge = mergeAt(sheet, focus.row, focus.col);
   const focusBox = focusMerge ? box(focusMerge.top, focusMerge.left, focusMerge.bottom, focusMerge.right) : box(focus.row, focus.col, focus.row, focus.col);
-  const editBox = editing ? box(editing.row, editing.col, editing.row, editing.col) : null;
+  const inputBox = editing ? box(editing.row, editing.col, editing.row, editing.col) : focusBox;
   const clipBox = clip && activeSheet() ? box(clip.origin.row, clip.origin.col, clip.origin.row + clip.rows - 1, clip.origin.col + clip.cols - 1) : null;
 
   const paperVars = {
@@ -387,29 +392,12 @@ export function SheetGrid() {
       ref={scroller}
       className="sheet-scroll"
       style={paperVars}
-      tabIndex={0}
       role="grid"
-      aria-label={`Hoja ${sheet.name}, celda ${rangeLabel(range)}`}
-      onKeyDown={onKeyDown}
+      aria-label={`Hoja ${sheet.name}`}
       onMouseDown={onMouseDown}
       onDoubleClick={(event) => {
         const point = pointAt(event);
         if (point && point.row >= 0 && point.col >= 0) startEditing();
-      }}
-      onCopy={(event) => {
-        if (event.target !== scroller.current) return;
-        event.preventDefault();
-        event.clipboardData.setData('text/plain', copySelection());
-      }}
-      onCut={(event) => {
-        if (event.target !== scroller.current) return;
-        event.preventDefault();
-        event.clipboardData.setData('text/plain', cutSelection());
-      }}
-      onPaste={(event) => {
-        if (event.target !== scroller.current) return;
-        event.preventDefault();
-        paste(event.clipboardData.getData('text/plain'));
       }}
       data-hoja=""
     >
@@ -429,21 +417,44 @@ export function SheetGrid() {
           <div className="sheet-selection" style={selectionBox} />
           {clipBox && <div className="sheet-clip" style={clipBox} />}
           <div className="sheet-focus" style={focusBox} />
-          {editing && editBox && !editing.fromFormulaBar && (
-            <textarea
-              ref={editor}
-              className="sheet-editor"
-              style={{ left: editBox.left, top: editBox.top, minWidth: editBox.width, minHeight: editBox.height, ...cellStyle(sheet, address(editing.row, editing.col), 'left') }}
-              value={editing.text}
-              spellCheck={false}
-              onChange={(event) => setEditingText(event.target.value)}
-              onKeyDown={onEditorKey}
-              onBlur={() => {
-                if (useSheet.getState().editing && !useSheet.getState().editing!.text.startsWith('=')) commitEditing({ rows: 0, cols: 0 });
-              }}
-              aria-label={`Escribir en ${address(editing.row, editing.col)}`}
-            />
-          )}
+          <textarea
+            ref={editor}
+            className={`sheet-editor${editing ? '' : ' is-idle'}`}
+            style={{
+              left: inputBox.left,
+              top: inputBox.top,
+              minWidth: inputBox.width,
+              minHeight: inputBox.height,
+              ...(editing ? cellStyle(sheet, address(editing.row, editing.col), 'left') : { width: inputBox.width, height: inputBox.height }),
+            }}
+            value={editing ? editing.text : ''}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+            onChange={(event) => {
+              const state = useSheet.getState();
+              if (!state.editing) startEditing(event.target.value);
+              else if (!state.editing.fromFormulaBar) setEditingText(event.target.value);
+            }}
+            onKeyDown={onEditorKey}
+            onCopy={(event) => {
+              if (useSheet.getState().editing) return;
+              event.preventDefault();
+              event.clipboardData.setData('text/plain', copySelection());
+            }}
+            onCut={(event) => {
+              if (useSheet.getState().editing) return;
+              event.preventDefault();
+              event.clipboardData.setData('text/plain', cutSelection());
+            }}
+            onPaste={(event) => {
+              if (useSheet.getState().editing) return;
+              event.preventDefault();
+              paste(event.clipboardData.getData('text/plain'));
+            }}
+            aria-label={editing ? `Escribir en ${address(editing.row, editing.col)}` : `Celda ${rangeLabel(range)}. Escribe para cambiarla.`}
+            data-teclado-hoja=""
+          />
         </div>
       </div>
     </div>

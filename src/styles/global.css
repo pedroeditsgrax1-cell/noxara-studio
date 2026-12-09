@@ -715,6 +715,14 @@
     border: 2px dashed var(--sheet-select);
   }
 
+  .sheet-editor.is-idle {
+    opacity: 0;
+    pointer-events: none;
+    caret-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
   .sheet-editor {
     position: absolute;
     z-index: 1;
