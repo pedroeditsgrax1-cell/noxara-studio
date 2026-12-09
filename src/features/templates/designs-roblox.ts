@@ -165,8 +165,10 @@ function promo(name: string, size: PromoSize) {
   // En vertical, TikTok y Reels tapan la franja derecha con sus botones: los textos se quedan antes.
   const textX = w * 0.06;
   const textWidth = vertical ? w * 0.81 : w * 0.88;
-  const title = (value: string, y: number, fontSize: number, color: string, start: number, extra: { end?: number } = {}) =>
-    text(value, [textX, y, textWidth, fontSize * 1.25], {
+  const title = (value: string, y: number, wanted: number, color: string, start: number, extra: { end?: number } = {}) => {
+    // En una sola línea: si no cabe, la letra se achica (letra gruesa ≈ 0.7 del tamaño por carácter).
+    const fontSize = Math.min(wanted, textWidth / (value.length * 0.7));
+    return text(value, [textX, y + (wanted - fontSize) * 0.625, textWidth, fontSize * 1.25], {
       font: DISPLAY_FONT,
       size: fontSize,
       weight: 800,
@@ -177,6 +179,7 @@ function promo(name: string, size: PromoSize) {
       name: value,
       animation: animate(start, motion('pop', 500, 'back'), extra.end ? motion('fade', 300, 'ease-in') : null, { end: extra.end }),
     });
+  };
   const hook = page(
     'Gancho',
     linear(160, '#7C3AED', '#1E1B4B'),
