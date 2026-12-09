@@ -10,6 +10,7 @@ import { cn } from '../../ui/cn';
 import { formatWhen } from '../../ui/format';
 import { usePageTitle } from '../../ui/hooks';
 import { CatalogPanel } from './CatalogPanel';
+import { OnlineGate } from './OnlineGate';
 import { OnlinePanel } from './OnlinePanel';
 import { useOnline } from './online';
 import { OrderEditor } from './OrderEditor';
@@ -114,7 +115,11 @@ export function OrdersPage() {
           </ul>
         </>
       )}
-      {tab === 'online' && <OnlinePanel />}
+      {tab === 'online' && (
+        <OnlineGate>
+          <OnlinePanel />
+        </OnlineGate>
+      )}
       {tab === 'prices' && <PricesPanel />}
       {tab === 'catalog' && <CatalogPanel />}
       {editing && <OrderEditor key={editing.id} initial={editing} onClose={() => setEditing(null)} />}

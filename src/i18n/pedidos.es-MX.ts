@@ -143,3 +143,32 @@ export const enLinea = {
   whatsapp: 'WhatsApp',
   email: 'Correo',
 };
+
+export const candado = {
+  lockedTitle: 'Pedidos con clave',
+  lockedLead: 'Aquí no entraste con tu cuenta de Google. Escribe tu clave secreta para ver tus pedidos.',
+  newTitle: 'Crea tu clave secreta',
+  newLead: 'Aquí no entraste con tu cuenta de Google. Inventa una clave que solo tú sepas: la vas a usar para abrir tus pedidos en este aparato. No se guarda tal cual, así que nadie la puede leer, ni Claude.',
+  secret: 'Clave secreta',
+  repeat: 'Repítela',
+  hint: 'Al menos 6 caracteres. Mezcla letras, números y algún símbolo.',
+  open: 'Abrir',
+  create: 'Crear y abrir',
+  wrong: 'Esa no es la clave.',
+  mismatch: 'Las dos claves no son iguales.',
+  short: 'Debe tener al menos 6 caracteres y sin espacios al principio o al final.',
+  forgot: 'Si la olvidas: entra con tu cuenta de Google en la computadora, o borra los datos de la app y vuelve a conectar tu página.',
+  checking: 'Revisando…',
+};
+
+export const enEditor = {
+  tool: 'Pedidos',
+  title: 'Pedidos en línea',
+  notConnected: 'Aún no conectas tu página de pedidos. Hazlo en Pedidos → En línea.',
+  goConnect: 'Ir a conectar',
+  empty: 'No hay pedidos por ahora.',
+  onlyOrders: 'Solo pedidos',
+  useImage: 'Poner en el diseño',
+  placed: 'Imagen puesta en el diseño.',
+  refresh: 'Revisar',
+};

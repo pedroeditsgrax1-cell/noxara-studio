@@ -88,7 +88,38 @@ export const APP_TOOLS: readonly AppTool[] = [
     metodo: 'crear_documento',
     espera: 60000,
   },
+  // Versión 1.2.4: los pedidos que llegan por la página de Tally de la persona.
+  {
+    name: 'noxara_pedidos_en_linea',
+    title: 'Ver pedidos en línea',
+    description:
+      'Lista los pedidos que llegaron por la página de pedidos (Tally) de la persona: quién, grupo, turno, cuántos, qué pidió, fecha de entrega y cuántas imágenes trae. Úsala para saber qué pines o photocards hay que hacer. Las imágenes se ponen en la Biblioteca con noxara_imagenes_de_pedido.',
+    inputSchema: { type: 'object', properties: { solo_pedidos: { type: 'boolean', description: 'true (por omisión): sin preguntas ni cambios de entrega.' } } },
+    annotations: { readOnlyHint: true },
+    metodo: 'pedidos_en_linea',
+    espera: 60000,
+  },
+  {
+    name: 'noxara_imagenes_de_pedido',
+    title: 'Guardar imágenes de un pedido',
+    description:
+      'Guarda en la Biblioteca de Noxara las imágenes de un pedido en línea (id de noxara_pedidos_en_linea) y devuelve sus ids de recurso, para usarlas en un diseño (objetos image o frame con src).',
+    inputSchema: { type: 'object', properties: { pedido: { type: 'string', description: 'Id del pedido.' } }, required: ['pedido'] },
+    metodo: 'imagenes_de_pedido',
+    espera: 120000,
+  },
 ];
+
+/** Los pedidos en línea, si la página está conectada y abierta (cuenta de Google o clave). */
+async function onlineOrders() {
+  const [{ gateOpen }, online] = await Promise.all([import('../features/orders/gate'), import('../features/orders/online')]);
+  if (!gateOpen()) throw new BridgeError('Los pedidos están cerrados con clave en este aparato. Ábrelos en Noxara (Pedidos → En línea) con tu clave.');
+  await online.refreshOnline(true);
+  const state = online.useOnline.getState();
+  if (!state.link) throw new BridgeError('La página de pedidos no está conectada. Se conecta en Noxara: Pedidos → En línea.');
+  if (state.error) throw new BridgeError('No se pudieron leer los pedidos (revisa la llave de Tally o el internet).');
+  return { online, orders: state.orders };
+}
 
 async function readBook(id: string): Promise<{ book: Workbook; name: string }> {
   const file = await getOfficeFile(id).catch(() => null);
@@ -182,6 +213,38 @@ export const APP_TOOL_METHODS: Record<string, (params: Params) => Promise<unknow
     }
     await saveOfficeFile(id, await bytesOf(book));
     return { escritas: written, hoja: sheet.name };
+  },
+
+  async pedidos_en_linea(params) {
+    const { orders } = await onlineOrders();
+    const onlyOrders = params.solo_pedidos !== false;
+    return orders
+      .filter((order) => !onlyOrders || order.kind === 'pedido' || order.kind === 'especial')
+      .map((order) => ({
+        id: order.id,
+        tipo: order.kind,
+        nombre: order.name,
+        grupo: order.group || undefined,
+        turno: order.shift || undefined,
+        cuantos: order.quantity ?? undefined,
+        detalles: order.details,
+        entrega: order.date || undefined,
+        hora: order.time || undefined,
+        imagenes: order.images.length,
+        enviado: new Date(order.submittedAt).toISOString(),
+      }));
+  },
+
+  async imagenes_de_pedido(params) {
+    const { online, orders } = await onlineOrders();
+    const order = orders.find((entry) => entry.id === String(params.pedido ?? ''));
+    if (!order) throw new BridgeError('No hay un pedido con ese id. Usa noxara_pedidos_en_linea.');
+    const saved = [];
+    for (const [index, image] of order.images.entries()) {
+      const record = await online.imageAsAsset(image.url, `${order.name || 'Pedido'}${order.images.length > 1 ? ` ${index + 1}` : ''}`);
+      saved.push({ id: record.id, nombre: record.name, ancho: record.width, alto: record.height });
+    }
+    return { pedido: order.id, imagenes: saved };
   },
 
   async crear_documento(params) {
