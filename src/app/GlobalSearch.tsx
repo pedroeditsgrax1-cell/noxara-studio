@@ -22,7 +22,8 @@ function searchUrl(base: string, query: string): string {
   return `${base}?q=${encodeURIComponent(query)}`;
 }
 
-export function GlobalSearch() {
+/** `large`: el buscador grande al centro del inicio (versión 1.2.3, como Canva). */
+export function GlobalSearch({ large = false }: { large?: boolean } = {}) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -112,8 +113,8 @@ export function GlobalSearch() {
   const groups = [...new Set(results.map((result) => result.group))];
 
   return (
-    <div className="relative w-full max-w-lg min-w-0">
-      <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+    <div className={cn('relative w-full min-w-0', large ? 'max-w-2xl' : 'max-w-lg')}>
+      <Search size={large ? 20 : 16} aria-hidden className={cn('pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted', large ? 'left-5' : 'left-3')} />
       <input
         ref={inputRef}
         type="search"
@@ -126,7 +127,10 @@ export function GlobalSearch() {
         placeholder={t.search.placeholder}
         autoComplete="off"
         value={query}
-        className="h-9 w-full border border-control bg-tint pr-3 pl-9 text-sm text-content placeholder:text-muted hover:border-content"
+        className={cn(
+          'w-full border border-control bg-tint text-content placeholder:text-muted hover:border-content',
+          large ? 'search-large h-14 pr-5 pl-13 text-base' : 'h-9 pr-3 pl-9 text-sm',
+        )}
         onChange={(event) => {
           setQuery(event.target.value);
           setActive(0);

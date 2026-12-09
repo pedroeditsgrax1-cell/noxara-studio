@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router-dom';
 import { CreatePage } from '../features/projects/CreatePage';
 import { EditorPage } from '../features/editor/EditorPage';
 import { HomePage } from '../features/home/HomePage';
+import { LobbyPage } from '../features/lobby/LobbyPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { ProjectsPage } from '../features/projects/ProjectsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -20,10 +21,23 @@ export const routes: RouteObject[] = [
     children: [
       // El editor va a pantalla completa, fuera del marco con la navegación.
       { path: 'proyecto/:id', element: <EditorPage /> },
+      // Versión 1.2.3: Excel y Word de Oficina, a pantalla completa y descargados al abrirlos.
+      {
+        path: 'hoja/:id',
+        hydrateFallbackElement: <RouteLoading />,
+        lazy: () => import('../features/office/sheet/SheetPage').then((module) => ({ Component: module.SheetPage })),
+      },
+      {
+        path: 'documento/:id',
+        hydrateFallbackElement: <RouteLoading />,
+        lazy: () => import('../features/office/doc/DocPage').then((module) => ({ Component: module.DocPage })),
+      },
+      // Versión 1.2.3: menú principal (los cuatro modos), también a pantalla completa.
+      { index: true, element: <LobbyPage /> },
       {
         element: <Shell />,
         children: [
-          { index: true, element: <HomePage /> },
+          { path: 'inicio', element: <HomePage /> },
           { path: 'nuevo', element: <CreatePage /> },
           { path: 'proyectos', element: <ProjectsPage /> },
           { path: 'plantillas', element: <TemplatesPage /> },

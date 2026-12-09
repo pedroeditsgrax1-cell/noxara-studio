@@ -1,4 +1,5 @@
 // Filtrado y orden de la galería, separados de la pantalla.
+import { modeOfProject, type AppMode } from '../../core/modes';
 import type { ProjectMeta } from '../../storage/types';
 import { matches } from '../../ui/format';
 
@@ -45,4 +46,9 @@ export function recentProjects(projects: readonly ProjectMeta[], limit: number):
   return activeProjects(projects)
     .sort((a, b) => Math.max(b.openedAt, b.updatedAt) - Math.max(a.openedAt, a.updatedAt))
     .slice(0, limit);
+}
+
+/** Versión 1.2.3: solo los proyectos del modo en uso (sin modo, todos). */
+export function inMode(projects: readonly ProjectMeta[], mode: AppMode | null): ProjectMeta[] {
+  return mode ? projects.filter((project) => modeOfProject(project) === mode) : [...projects];
 }

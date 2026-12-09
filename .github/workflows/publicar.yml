@@ -78,9 +78,36 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android:
+    name: App de Android
+    needs: revisar
+    # La app abre la web publicada (se actualiza sola); dentro solo lleva la página de «sin conexión».
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Herramienta para los iconos
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+      - name: Armar el APK
+        run: bash scripts/android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: NOXARA-STUDIO.apk
+          if-no-files-found: error
+          retention-days: 7
+
   publicar:
     name: Publicar la versión
-    needs: [revisar, escritorio]
+    needs: [revisar, escritorio, android]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -106,5 +133,5 @@ jobs:
           V=${{ steps.version.outputs.v }}
           NOTAS=".github/notas/v$V.md"
           [ -f "$NOTAS" ] || { echo "NOXARA STUDIO $V" > /tmp/notas.md; NOTAS=/tmp/notas.md; }
-          gh release create "v$V" archivos/NOXARA-STUDIO-Setup.exe archivos/NOXARA-STUDIO-Setup.exe.blockmap archivos/latest.yml archivos/noxara.mcpb \
+          gh release create "v$V" archivos/NOXARA-STUDIO-Setup.exe archivos/NOXARA-STUDIO-Setup.exe.blockmap archivos/latest.yml archivos/noxara.mcpb archivos/NOXARA-STUDIO.apk \
             --title "NOXARA STUDIO $V" --notes-file "$NOTAS" --target "$GITHUB_SHA"

@@ -287,7 +287,7 @@ export default function EditorWorkspace({ meta }: { meta: ProjectMeta }) {
   }, [trashed]);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="editor-shell flex h-dvh flex-col overflow-hidden">
       <EditorTopBar meta={meta} onConflict={() => setConflictHidden(false)} />
       {trashed && <TrashedBanner meta={meta} />}
       <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">

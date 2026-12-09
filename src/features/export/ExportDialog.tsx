@@ -50,13 +50,13 @@ import { Check, Choice, CustomSize, Group, QualitySlider } from './parts';
 import { imageSupport, type ImageSupport } from './support';
 import { canWriteToDisk, exportGif, exportSpriteSheet, exportVideo, pickVideoFile, sampleVideoBytes, SPRITE_GRIDS, SPRITE_SHEET_SIDE, spriteCell, videoEstimateTotal, videoSupport, type SpriteGrid, type VideoSupport } from './video';
 
-type Format = ImageFormat | 'svg' | 'pdf' | 'mp4' | 'webm' | 'gif' | 'sprites' | 'noxara';
+type Format = ImageFormat | 'svg' | 'pdf' | 'pptx' | 'mp4' | 'webm' | 'gif' | 'sprites' | 'noxara';
 type Which = 'current' | 'all' | 'range';
 type ScaleChoice = (typeof IMAGE_SCALES)[number] | 'custom';
 
 const FORMAT_GROUPS: readonly { id: string; formats: readonly Format[] }[] = [
   { id: 'image', formats: ['png', 'jpeg', 'webp', 'svg'] },
-  { id: 'document', formats: ['pdf'] },
+  { id: 'document', formats: ['pdf', 'pptx'] },
   { id: 'motion', formats: ['mp4', 'webm', 'gif', 'sprites'] },
   { id: 'project', formats: ['noxara'] },
 ];
@@ -253,6 +253,9 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
         });
       } else if (format === 'svg') {
         await exportSvg(doc, { pages, transparent: removeBackground });
+      } else if (format === 'pptx') {
+        const { exportPptx } = await import('../office/pptx');
+        await exportPptx(doc, pages);
       } else if (format === 'pdf') {
         await exportPdf(doc, { format, pages, resolution, compression, quality: pdfQuality / 100 });
       } else if (isVideo) {
@@ -285,7 +288,7 @@ export default function ExportDialog({ meta }: { meta: ProjectMeta }) {
       return t.exporting.weight(formatBytes(videoEstimateTotal(videoSample.bytes, timeline.total, audio)));
     }
     if (format === 'gif') return t.exporting.weight(formatBytes(gifBytes));
-    if (format === 'sprites') return null;
+    if (format === 'sprites' || format === 'pptx') return null;
     if (estimate.pending) return t.exporting.estimating;
     if (estimate.failed || estimate.bytes === null) return t.exporting.estimateFailed;
     return t.exporting.weight(formatBytes(estimate.bytes + (format === 'pdf' ? PDF_PAGE_OVERHEAD * pages.length : 0)));

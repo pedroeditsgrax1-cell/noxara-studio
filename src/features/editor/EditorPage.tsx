@@ -4,6 +4,8 @@ import { useParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { t } from '../../i18n/es-MX';
 import { useData } from '../../state/data';
+import { modeOfProject } from '../../core/modes';
+import { setAppMode, useAppMode } from '../../state/mode';
 import { closeSession, openSession, type OpenResult } from '../../state/editor/session';
 import { useEditor } from '../../state/editor/store';
 import { toastError } from '../../state/toasts';
@@ -30,6 +32,11 @@ export function EditorPage() {
   const ready = useEditor((state) => state.projectId === id && state.doc !== null);
   const [opened, setOpened] = useState<{ id: string; result: OpenResult } | null>(null);
   usePageTitle(meta?.name ?? t.editor.loading);
+  // Versión 1.2.3: abrir un proyecto pone su modo, para que «Inicio» y el menú lleven a su lugar.
+  const projectMode = meta ? modeOfProject(meta) : null;
+  useEffect(() => {
+    if (projectMode && useAppMode.getState().mode !== projectMode) setAppMode(projectMode);
+  }, [projectMode]);
 
   useEffect(() => {
     let current = true;

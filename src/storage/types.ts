@@ -1,4 +1,5 @@
 // Registros de IndexedDB.
+import type { AppMode } from '../core/modes';
 import type { AssetCategory, AssetMime } from '../core/assets/types';
 import type { DesignKind, NoxaraDocument } from '../core/document/model';
 import type { Unit } from '../core/document/units';
@@ -6,6 +7,8 @@ import type { Unit } from '../core/document/units';
 /** Metadatos ligeros: es lo único que lee la galería. */
 export interface ProjectMeta {
   id: string;
+  /** Versión 1.2.3: modo en que se creó. Los de antes no lo tienen: se deduce (`modeOfProject`). */
+  mode?: AppMode;
   name: string;
   kind: DesignKind;
   width: number;
@@ -119,4 +122,21 @@ export interface TemplateRecord {
   /** SVG de la primera página, con las imágenes reducidas. */
   thumbnail: string;
   assetIds: string[];
+}
+
+/** Versión 1.2.3: tipos de archivo de Oficina que se guardan con sus propios bytes. */
+export type OfficeKind = 'xlsx' | 'docx';
+
+/** Un archivo de Excel o de Word: se guarda en su formato real, listo para descargarse. */
+export interface OfficeFile {
+  id: string;
+  name: string;
+  kind: OfficeKind;
+  /** El archivo tal cual (.xlsx o .docx). */
+  bytes: ArrayBuffer;
+  size: number;
+  createdAt: number;
+  updatedAt: number;
+  openedAt: number;
+  trashedAt: number | null;
 }

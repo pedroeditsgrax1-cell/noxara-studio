@@ -6,6 +6,7 @@
 // Si el proyecto está abierto en el editor, los cambios entran por applyDocument: se ven al
 // momento, se deshacen con Ctrl+Z y se guardan como cualquier edición. Si no, se escriben en la
 // base y Noxara guarda antes una versión cuando corresponde (pestaña Versiones).
+import { APP_TOOL_METHODS, APP_TOOLS } from './app-tools';
 import { paths } from '../app/paths';
 import { APP_VERSION } from '../core/app-info';
 import { cloneDocument, createDocument } from '../core/document/create';
@@ -642,7 +643,7 @@ function connect(): void {
   ws.onopen = () => {
     retryDelay = 2000;
     setStatus('connected', useBridge.getState().client);
-    ws.send(JSON.stringify({ hello: { app: 'noxara', version: APP_VERSION, escritorio: isDesktopApp() } }));
+    ws.send(JSON.stringify({ hello: { app: 'noxara', version: APP_VERSION, escritorio: isDesktopApp(), herramientas: APP_TOOLS } }));
   };
 
   ws.onmessage = async (event) => {
@@ -669,7 +670,7 @@ function connect(): void {
         return;
       }
       id = message.id;
-      const run = message.method ? methods[message.method] : undefined;
+      const run = message.method ? (methods[message.method] ?? APP_TOOL_METHODS[message.method]) : undefined;
       if (!run) throw new BridgeError(`Método desconocido: ${message.method ?? '(vacío)'}. Actualiza Noxara o el conector.`);
       const result = await run(message.params ?? {});
       ws.send(JSON.stringify({ id, result: result ?? null }));

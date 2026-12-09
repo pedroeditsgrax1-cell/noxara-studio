@@ -17,6 +17,16 @@ export const FEEDBACK_POST_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdltk
 export const FEEDBACK_VIEW_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdltkk8AE8VxzXTV6dvm6m-9Z2dDBxLj1C8BDwbZRXiaVfcVw/viewform';
 
 /** La app de escritorio sirve esta misma web con el protocolo propio `app://`. */
+/**
+ * Versión 1.2.3: la app de Android (Capacitor) abre la web publicada dentro de su propia ventana.
+ * Ahí no se entra con Google (Google no lo permite dentro de una app así): se usa Noxara con los
+ * datos guardados en el teléfono, que no se borran.
+ */
+export function isAndroidApp(): boolean {
+  const native = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
+  return Boolean(native?.isNativePlatform?.()) && native?.getPlatform?.() === 'android';
+}
+
 export function isDesktopApp(): boolean {
   return typeof location !== 'undefined' && location.protocol === 'app:';
 }

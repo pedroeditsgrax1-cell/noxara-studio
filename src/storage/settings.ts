@@ -34,7 +34,7 @@ export interface Settings {
   favoriteElements: string[];
 }
 
-export const DEFAULT_HELPERS: EditorHelpers = { rulers: true, rulersNarrow: false, guides: true, grid: false, gridSize: 50, snap: true, safeZones: true };
+export const DEFAULT_HELPERS: EditorHelpers = { rulers: false, rulersNarrow: false, guides: true, grid: false, gridSize: 50, snap: true, safeZones: true };
 
 export const DEFAULT_SETTINGS: Settings = {
   defaultUnit: 'px',

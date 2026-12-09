@@ -1,6 +1,9 @@
 // Rutas de la app, en español porque se ven en la barra de direcciones.
 export const paths = {
-  home: '/',
+  /** Versión 1.2.3: menú principal con los cuatro modos. */
+  lobby: '/',
+  /** Inicio del modo elegido. */
+  home: '/inicio',
   create: '/nuevo',
   projects: '/proyectos',
   templates: '/plantillas',
@@ -19,4 +22,7 @@ export const paths = {
   trash: '/papelera',
   settings: '/configuracion',
   project: (id: string) => `/proyecto/${encodeURIComponent(id)}`,
+  /** Versión 1.2.3: Oficina. */
+  sheet: (id: string) => `/hoja/${encodeURIComponent(id)}`,
+  doc: (id: string) => `/documento/${encodeURIComponent(id)}`,
 };

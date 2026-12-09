@@ -43,6 +43,8 @@ const CONTENT_FILES = [
   /^\/src\/core\/brand\/kit\.ts$/,
   // Versión 1.2.2: colores iniciales del código QR, de los fondos libres, de los mockups y de tablas y gráficas (contenido del diseño).
   /^\/src\/core\/(?:qr|backgrounds|mockups|data)\//,
+  // Versión 1.2.3: papel blanco de Excel y Word (es el documento) y sus colores rápidos.
+  /^\/src\/core\/office\//,
 ];
 
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;

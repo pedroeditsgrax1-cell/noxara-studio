@@ -1,28 +1,45 @@
-import { ArrowRight, PenLine, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Camera,
+  Clapperboard,
+  FileText,
+  Gamepad2,
+  Image as ImageIcon,
+  MonitorPlay,
+  MoreHorizontal,
+  PanelTop,
+  Presentation,
+  RectangleVertical,
+  Shirt,
+  SlidersHorizontal,
+  Smartphone,
+  Square,
+  type LucideIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GlobalSearch } from '../../app/GlobalSearch';
 import { paths } from '../../app/paths';
-import { findPreset, HOME_PRESET_IDS, presetPixels } from '../../core/document/sizes';
+import { findPreset } from '../../core/document/sizes';
 import { t } from '../../i18n/es-MX';
 import { useData } from '../../state/data';
 import { SectionLabel } from '../../ui/Bits';
-import { ButtonLink } from '../../ui/Button';
 import { useBusy, usePageTitle } from '../../ui/hooks';
 import { DownloadWindowsDetail, DownloadWindowsLink } from '../desktop/DownloadWindows';
 import { AssetImage } from '../library/AssetImage';
 import { InstallAppButton } from '../pwa/InstallApp';
-import { activeProjects, recentProjects } from '../projects/filtering';
-import { OpenProjectButton } from '../projects/OpenProjectButton';
+import { activeProjects, inMode, recentProjects } from '../projects/filtering';
+import { useAppMode } from '../../state/mode';
+import { MODE_HOME_PRESETS, MODE_TEMPLATE_CATEGORIES } from '../../core/modes';
 import { createFromPreset, presetDetail, presetLabel } from '../projects/presets';
 import { ProjectStrip } from '../projects/ProjectTile';
-import { SheetButton } from '../projects/SheetButton';
 import { TEMPLATES, type TemplateEntry } from '../templates/catalog';
 import { TemplateDialog, TemplateTile } from '../templates/TemplateTile';
-import { BrandLogo } from '../themes/BrandLogo';
+import { MODE_ICONS } from '../lobby/LobbyPage';
+import { OfficeStart } from '../office/OfficeStart';
 import { TOOL_STAGES } from '../tools/catalog';
 
-const HOME_PRESETS = HOME_PRESET_IDS.map(findPreset).filter((preset) => preset !== undefined);
-const FEATURED_TEMPLATES = TEMPLATES.slice(0, 5);
 // Las etapas de imagen más recientes y la siguiente: así «Mejorar y ampliar» y el apartado de IA quedan a mano.
 const NEXT_STAGES = TOOL_STAGES.filter((stage) => stage.stage >= 5).slice(0, 4);
 
@@ -38,72 +55,96 @@ function SectionHead({ title, to, linkLabel }: { title: string; to: string; link
   );
 }
 
-function Hero() {
+/** Icono de cada formato en la fila del inicio. */
+const PRESET_ICONS: Record<string, LucideIcon> = {
+  'doc-letter': FileText,
+  square: Square,
+  'post-portrait': RectangleVertical,
+  story: Smartphone,
+  'poster-a3': ImageIcon,
+  'photo-4x6': Camera,
+  'video-vertical': Smartphone,
+  'video-horizontal': MonitorPlay,
+  'youtube-thumb': Clapperboard,
+  'channel-cover': PanelTop,
+  'slides-16-9': Presentation,
+  'slides-4-3': Presentation,
+  'roblox-icon': Gamepad2,
+  'roblox-thumbnail': MonitorPlay,
+  'roblox-badge': BadgeCheck,
+  'roblox-shirt': Shirt,
+  'roblox-tshirt': Shirt,
+};
+
+/**
+ * Versión 1.2.3, como Canva: la pregunta grande, el buscador al centro y una fila de formatos
+ * con icono que crean el diseño con un clic.
+ */
+function ModeHero() {
+  const navigate = useNavigate();
+  const [busy, run] = useBusy();
+  const mode = useAppMode((state) => state.mode) ?? 'venta';
+  const Icon = MODE_ICONS[mode];
+  const presets = MODE_HOME_PRESETS[mode].map(findPreset).filter((preset) => preset !== undefined);
   return (
-    <section className="hero-panel fold mt-4 mb-8 grid items-center gap-6 p-6 md:mt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,360px)] md:p-10">
-      <div>
-        <p className="rule-label">{t.brand.slogan}</p>
-        <h1 className="mt-4 text-4xl leading-[1.08] font-semibold tracking-tight md:text-6xl">{t.home.title}</h1>
-        <p className="mt-4 max-w-lg text-sm md:text-base">{t.home.lead}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <ButtonLink variant="invert" to={paths.create}>
-            <PenLine size={16} aria-hidden />
-            {t.top.create}
-          </ButtonLink>
-          <OpenProjectButton className="border-on-rail! text-on-rail! hover:border-rail-soft!" />
-          <ButtonLink variant="ghost" to={paths.settings} className="text-on-rail! hover:underline">
-            <SlidersHorizontal size={15} aria-hidden />
-            {t.home.settingsLink}
-          </ButtonLink>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <DownloadWindowsLink className="min-h-9 border-on-rail! px-3 text-on-rail! hover:border-rail-soft!" />
-          <DownloadWindowsDetail />
-          <InstallAppButton className="min-h-9 border-on-rail! px-3 text-on-rail! hover:border-rail-soft!" />
-        </div>
+    <section className="home-hero mt-4 mb-6 px-4 pt-10 pb-8 text-center md:mt-6 md:pt-14" data-guia="formatos">
+      <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-highlight uppercase">
+        <Icon size={15} aria-hidden />
+        {t.lobby.modes[mode].title}
+      </p>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-5xl">{t.lobby.questions[mode]}</h1>
+      <div className="mt-6 flex justify-center">
+        <GlobalSearch large />
       </div>
-      {/* El logo es vectorial y sin fondo: se pone directamente sobre el degradado. */}
-      <div className="hidden md:block">
-        <BrandLogo className="mx-auto w-full max-w-[340px]" />
-      </div>
+      {mode !== 'oficina' && (
+        <ul className="format-row mx-auto mt-8 flex max-w-5xl flex-wrap justify-center gap-x-2 gap-y-4">
+          {presets.map((preset) => {
+            const PresetIcon = PRESET_ICONS[preset.id] ?? Square;
+            return (
+              <li key={preset.id}>
+                <button type="button" className="format-icon" disabled={busy} onClick={() => void run(() => createFromPreset(preset, navigate))} title={presetDetail(preset)}>
+                  <span className="format-icon-tile" aria-hidden>
+                    <PresetIcon size={24} strokeWidth={1.75} />
+                  </span>
+                  <span className="format-icon-label">{presetLabel(preset)}</span>
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <Link to={paths.create} className="format-icon">
+              <span className="format-icon-tile is-more" aria-hidden>
+                <MoreHorizontal size={24} strokeWidth={1.75} />
+              </span>
+              <span className="format-icon-label">{t.lobby.allFormats}</span>
+            </Link>
+          </li>
+        </ul>
+      )}
     </section>
   );
 }
 
-function Formats() {
-  const navigate = useNavigate();
-  const [busy, run] = useBusy();
+/** Descargas de la app, discretas al final del inicio. */
+function GetTheApp() {
   return (
-    <section className="border-t border-line py-8" data-guia="formatos">
-      <SectionHead title={t.home.formats} to={paths.create} linkLabel={t.home.allFormats} />
-      <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:px-0">
-        {HOME_PRESETS.map((preset) => (
-          <SheetButton
-            key={preset.id}
-            {...presetPixels(preset)}
-            label={presetLabel(preset)}
-            detail={presetDetail(preset)}
-            disabled={busy}
-            onClick={() => void run(() => createFromPreset(preset, navigate))}
-          />
-        ))}
-        <Link to={`${paths.create}#personalizado`} className="sheet-button flex w-36 flex-none flex-col items-start gap-3">
-          <span className="flex h-[108px] items-end">
-            <span aria-hidden className="sheet block size-[84px] border-dashed! bg-transparent!" />
-          </span>
-          <span>
-            <span className="block text-sm leading-tight font-medium">{t.home.customFormat}</span>
-            <span className="mt-0.5 block text-xs text-muted">{t.home.customFormatHint}</span>
-          </span>
-        </Link>
-      </div>
+    <section className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-6 text-sm">
+      <DownloadWindowsLink className="min-h-9 px-3" />
+      <DownloadWindowsDetail />
+      <InstallAppButton className="min-h-9 px-3" />
+      <Link to={paths.settings} className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted hover:text-content">
+        <SlidersHorizontal size={14} aria-hidden />
+        {t.home.settingsLink}
+      </Link>
     </section>
   );
 }
 
 function Recent() {
   const status = useData((state) => state.status);
-  const projects = useData((state) => state.projects);
+  const allProjects = useData((state) => state.projects);
+  const mode = useAppMode((state) => state.mode);
+  const projects = useMemo(() => inMode(allProjects, mode), [allProjects, mode]);
   const recent = useMemo(() => recentProjects(projects, 8), [projects]);
   const favorites = useMemo(() => activeProjects(projects).filter((project) => project.favorite), [projects]);
 
@@ -133,11 +174,16 @@ function Recent() {
 
 function Templates() {
   const [selected, setSelected] = useState<TemplateEntry | null>(null);
+  const mode = useAppMode((state) => state.mode) ?? 'venta';
+  const featured = useMemo(() => {
+    const categories = MODE_TEMPLATE_CATEGORIES[mode];
+    return TEMPLATES.filter((template) => categories.includes(template.category)).slice(0, 5);
+  }, [mode]);
   return (
     <section className="border-t border-line py-8">
       <SectionHead title={t.home.templates} to={paths.templates} linkLabel={t.home.allTemplates} />
       <ul className="grid grid-cols-2 items-end gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {FEATURED_TEMPLATES.map((template) => (
+        {featured.map((template) => (
           <li key={template.id}>
             <TemplateTile template={template} onOpen={() => setSelected(template)} />
           </li>
@@ -201,13 +247,15 @@ function LibraryAndTools() {
 
 export function HomePage() {
   usePageTitle(t.nav.home);
+  const mode = useAppMode((state) => state.mode) ?? 'venta';
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 md:px-8">
-      <Hero />
-      <Formats />
+      <ModeHero />
+      {mode === 'oficina' && <OfficeStart />}
       <Recent />
       <Templates />
-      <LibraryAndTools />
+      {mode === 'venta' && <LibraryAndTools />}
+      <GetTheApp />
     </div>
   );
 }

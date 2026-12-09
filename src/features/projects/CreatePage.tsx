@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { MODE_SIZE_GROUPS } from '../../core/modes';
+import { useAppMode } from '../../state/mode';
 import { useNavigate } from 'react-router-dom';
 import { presetPixels, SIZE_PRESETS, type SizePreset } from '../../core/document/sizes';
 import { t } from '../../i18n/es-MX';
@@ -25,6 +27,9 @@ export function CreatePage() {
   const [busy, run] = useBusy();
   // Mejora, bloque 4: el nombre se puede escribir antes de elegir el formato.
   const [name, setName] = useState('');
+  // Versión 1.2.3: solo los tamaños del modo en uso, en el orden del modo.
+  const mode = useAppMode((state) => state.mode);
+  const groups = mode ? MODE_SIZE_GROUPS[mode].map((id) => GROUPS.find((group) => group.id === id)).filter((group) => group !== undefined) : GROUPS;
 
   return (
     <PageBody>
@@ -41,7 +46,7 @@ export function CreatePage() {
           data-nombre-nuevo=""
         />
         <MyTemplatesSection showEmpty={false} className="" />
-        {GROUPS.map((group) => (
+        {groups.map((group) => (
           <section key={group.id}>
             <SectionLabel>{group.label}</SectionLabel>
             <div className="mt-4 flex flex-wrap gap-x-4 gap-y-6">
