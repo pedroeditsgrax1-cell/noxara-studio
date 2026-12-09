@@ -1,7 +1,7 @@
 {
   "appId": "com.noxara.studio",
   "appName": "NOXARA STUDIO",
-  "webDir": "dist",
+  "webDir": "mobile/www",
   "server": {
     "url": "https://noxara-studio.vercel.app",
     "androidScheme": "https"

@@ -81,6 +81,7 @@ jobs:
   android:
     name: App de Android
     needs: revisar
+    # La app abre la web publicada (se actualiza sola); dentro solo lleva la página de «sin conexión».
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -93,10 +94,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/download-artifact@v4
-        with:
-          name: web
-          path: dist
       - name: Herramienta para los iconos
         run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
       - name: Armar el APK

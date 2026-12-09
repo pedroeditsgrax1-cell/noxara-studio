@@ -97,7 +97,7 @@ function ModeHero() {
         <GlobalSearch large />
       </div>
       {mode !== 'oficina' && (
-        <ul className="mx-auto mt-8 flex max-w-5xl flex-wrap justify-center gap-x-2 gap-y-4">
+        <ul className="format-row mx-auto mt-8 flex max-w-5xl flex-wrap justify-center gap-x-2 gap-y-4">
           {presets.map((preset) => {
             const PresetIcon = PRESET_ICONS[preset.id] ?? Square;
             return (

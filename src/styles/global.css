@@ -790,6 +790,64 @@
     text-align: center;
   }
 
+  /* Versión 1.2.3: en el celular (ideas de apps móviles: barras que se deslizan con el dedo,
+     botones grandes y la hoja a lo ancho de la pantalla). */
+  @media (max-width: 40rem) {
+    .office-toolbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-inline: 0.5rem;
+      scroll-snap-type: x proximity;
+    }
+
+    .office-toolbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .office-tool {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .office-bar,
+    .office-tabs {
+      padding-left: max(0.5rem, env(safe-area-inset-left));
+      padding-right: max(0.5rem, env(safe-area-inset-right));
+    }
+
+    .office-tabs {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .doc-desk {
+      padding: 0.75rem 0.5rem 5rem;
+    }
+
+    .doc-page {
+      width: 100% !important;
+      min-height: auto !important;
+      padding: 1.25rem !important;
+    }
+
+    .format-row {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-inline: 0.5rem;
+      scroll-snap-type: x mandatory;
+    }
+
+    .format-row > li {
+      scroll-snap-align: start;
+    }
+
+    .format-icon {
+      width: 5.25rem;
+    }
+  }
+
   /* Versión 1.2.3: menú principal con los cuatro modos. */
   .lobby {
     background:
