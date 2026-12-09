@@ -4,6 +4,7 @@ import type { Order } from '../core/orders/model';
 import { DEFAULT_COSTS, type CostSettings } from '../core/orders/pricing';
 import { PRODUCTS, type ProductId } from '../core/orders/products';
 import type { DesignRef } from '../core/orders/sheets';
+import { isLock, type OrdersLock } from '../core/orders/lock';
 import { runTx } from './db';
 
 export async function listOrders(): Promise<Order[]> {
@@ -125,5 +126,20 @@ export async function saveTallyLink(link: TallyLink | null): Promise<void> {
   await runTx(['settings'], 'readwrite', async (tx) => {
     if (link) await tx.objectStore('settings').put({ key: TALLY_KEY, value: link });
     else await tx.objectStore('settings').delete(TALLY_KEY);
+  });
+}
+
+/** Versión 1.2.4: huella de la clave secreta de Pedidos (la clave nunca se guarda). */
+const LOCK_KEY = 'pedidosClave';
+
+export async function loadOrdersLock(): Promise<OrdersLock | null> {
+  const record = await runTx(['settings'], 'readonly', (tx) => tx.objectStore('settings').get(LOCK_KEY));
+  return isLock(record?.value) ? record.value : null;
+}
+
+export async function saveOrdersLock(lock: OrdersLock | null): Promise<void> {
+  await runTx(['settings'], 'readwrite', async (tx) => {
+    if (lock) await tx.objectStore('settings').put({ key: LOCK_KEY, value: lock });
+    else await tx.objectStore('settings').delete(LOCK_KEY);
   });
 }

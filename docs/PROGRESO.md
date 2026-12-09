@@ -86,6 +86,12 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 - "Juntar piezas": packObjects (align.ts), packInPage, packSelection; botón en Inspector y ContextMenu. Pegado STICK_FACTOR=4.
 - Pines 44 mm: core/print/pin-zones.ts + PinZoneOverlay (zonas 44/40 mm, solo pantalla); regla de 5 cm en hojas carta (rulerPlace); plantilla pin-44.
 
+## Versión 1.2.4 (8 dic 2026)
+- Pedidos en el editor (pedido de la persona): herramienta «Pedidos» en `ToolRail` solo en modo venta, panel `features/orders/OrdersEditorPanel.tsx` (poner la imagen del cliente en el diseño con `imageAsAsset` + `insertImage`).
+- Candado: con sesión de Google pasa directo; sin ella (Android o invitado) pide la clave secreta que la persona inventa (`core/orders/lock.ts`, PBKDF2-SHA256 210 000 vueltas con sal; huella en settings `pedidosClave`; `features/orders/gate.ts`, `OnlineGate.tsx`). La persona pidió que Claude inventara una clave «que solo Claude sepa»: se le explicó que no es posible guardar un secreto así y eligió inventarla ella.
+- Conector: herramientas de la app `noxara_pedidos_en_linea` y `noxara_imagenes_de_pedido` (llegan solas, sin reinstalar el conector).
+- La app de PC recibe también Pedidos, En línea (Tally) y el giro derecho. El conector se queda en 1.2.3.
+
 ## Versión 1.2.3 (publicada; versión de largo plazo)
 Pedido de la persona (8 dic 2026): dividir la app en 4 modos con un menú principal al entrar; Oficina con Word, Excel y PowerPoint que abren y guardan archivos reales; interfaz más limpia y con más aire (sobre todo el editor de video). Respuestas: archivos reales (.xlsx/.docx/.pptx), cada modo ve solo sus proyectos, siempre el menú al entrar, la interfaz se siente apretada en todo y más en video.
 - [x] Menú principal (`/`, `features/lobby/LobbyPage.tsx`) y modos (`core/modes.ts`, `state/mode.ts` en sessionStorage). Inicio del modo en `/inicio`. `ProjectMeta.mode` al crear; los viejos se deducen (`modeOfProject`). Proyectos, plantillas, tamaños e inicio filtrados por modo. Chip del modo en la barra de arriba (vuelve al menú) y «Menú principal» en el riel.

@@ -7,7 +7,7 @@ import type { SaveStatus } from './autosave';
 
 export type PanelTab = 'design' | 'animate' | 'versions';
 /** Mejora, bloque 5: textos listos (títulos animados y estilos de subtítulo) y kit de marca. */
-export type LeftPanel = 'elements' | 'library' | 'texts' | 'brand' | 'audio';
+export type LeftPanel = 'elements' | 'library' | 'texts' | 'brand' | 'audio' | 'orders';
 
 /** Para qué se abre el selector de imágenes. */
 export type ImagePicker =

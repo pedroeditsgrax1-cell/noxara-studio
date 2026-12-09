@@ -1,4 +1,5 @@
 // Distribución del editor a pantalla completa, fuera del marco general de la app.
+import { enEditor } from '../../i18n/pedidos.es-MX';
 import { usePrintSheet } from '../print/state';
 import { useBulk } from '../bulk/state';
 import { useQr } from '../qr/state';
@@ -39,6 +40,7 @@ const TextPresetsPanel = lazy(() => import('./panels/TextPresetsPanel'));
 const BrandPanel = lazy(() => import('../brand/BrandPanel'));
 // Mejora, bloque 7: música y efectos de sonido propios.
 const AudioLibraryPanel = lazy(() => import('../audio/AudioLibraryPanel'));
+const OrdersEditorPanel = lazy(() => import('../orders/OrdersEditorPanel'));
 // La edición de foto se descarga al abrirla por primera vez.
 const PhotoStage = lazy(() => import('../photo/PhotoStage').then((module) => ({ default: module.PhotoStage })));
 const PhotoPanel = lazy(() => import('../photo/PhotoPanel').then((module) => ({ default: module.PhotoPanel })));
@@ -160,6 +162,7 @@ const LEFT_TITLES: Record<NonNullable<LeftPanel>, string> = {
   texts: t.redes.panelTexts,
   brand: t.redes.brand.title,
   audio: t.pro.audioTitle,
+  orders: enEditor.title,
 };
 
 function LeftDrawer() {
@@ -180,6 +183,7 @@ function LeftDrawer() {
         {panel === 'texts' && <TextPresetsPanel />}
         {panel === 'brand' && <BrandPanel />}
         {panel === 'audio' && <AudioLibraryPanel />}
+        {panel === 'orders' && <OrdersEditorPanel />}
       </Suspense>
     </aside>
   );

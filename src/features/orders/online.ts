@@ -8,6 +8,7 @@ import { mutate } from '../../state/data';
 import { addAssets } from '../../storage/assets';
 import { DEFAULT_TALLY_FORM, loadTallyLink, saveTallyLink, type TallyLink } from '../../storage/orders';
 import { prepareAsset } from '../library/prepare';
+import { gateOpen } from './gate';
 import { storeOrder } from './state';
 
 /** En la web y en Android la función está en el mismo sitio; la app de PC la busca en Vercel. */
@@ -59,6 +60,8 @@ async function fetchAll(link: Pick<TallyLink, 'formId' | 'apiKey'>): Promise<Onl
 
 /** Revisa la página (si hay conexión guardada). `quiet`: sin cambiar a «cargando». */
 export async function refreshOnline(quiet = false): Promise<void> {
+  // Versión 1.2.4: sin la cuenta de Google ni la clave, no se lee nada (ni el numerito).
+  if (!gateOpen()) return;
   const link = useOnline.getState().link ?? (await loadTallyLink().catch(() => null));
   if (!link) {
     useOnline.setState({ link: null, status: 'ready', orders: [], newCount: 0 });
@@ -120,6 +123,14 @@ async function downloadImage(url: string, name: string): Promise<File> {
   if (!response.ok) throw new OnlineFailure(response.status === 401 ? 'llave' : 'tally');
   const blob = await response.blob();
   return new File([blob], name, { type: blob.type || 'image/jpeg' });
+}
+
+/** Versión 1.2.4: una imagen del pedido, guardada en la Biblioteca (para ponerla en el diseño). */
+export async function imageAsAsset(url: string, name: string) {
+  const record = await prepareAsset(await downloadImage(url, name));
+  record.name = name;
+  await mutate(() => addAssets([record]));
+  return record;
 }
 
 /** Guarda las imágenes del pedido en la Biblioteca, con el nombre del cliente. */

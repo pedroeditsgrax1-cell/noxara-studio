@@ -1,9 +1,13 @@
 // Herramientas de inserción. Elementos y Biblioteca abren su panel junto al lienzo.
-import { Circle, FolderOpen, Image, Keyboard, Music, Palette, PenLine, Shapes, Sparkles, Square, Type, type LucideIcon } from 'lucide-react';
+import { Circle, ClipboardList, FolderOpen, Image, Keyboard, Music, Palette, PenLine, Shapes, Sparkles, Square, Type, type LucideIcon } from 'lucide-react';
 import { setDrawing, useDraw } from '../../state/draw';
 import { t } from '../../i18n/es-MX';
 import { insertShape, insertText } from '../../state/editor/actions';
 import { useEditor, type LeftPanel } from '../../state/editor/store';
+import { enEditor } from '../../i18n/pedidos.es-MX';
+import { useAppMode } from '../../state/mode';
+import { startOnlineWatch, useOnline } from '../orders/online';
+import { useEffect } from 'react';
 
 function togglePanel(panel: LeftPanel): void {
   useEditor.setState((state) => ({ leftPanel: state.leftPanel === panel ? null : panel }));
@@ -32,6 +36,11 @@ export function ToolRail() {
   const readOnly = useEditor((state) => state.readOnly);
   const leftPanel = useEditor((state) => state.leftPanel);
   const drawing = useDraw((state) => state.on);
+  const sale = useAppMode((state) => state.mode) === 'venta';
+  const newOnline = useOnline((state) => state.newCount);
+  useEffect(() => {
+    if (sale) startOnlineWatch();
+  }, [sale]);
   return (
     <nav
       aria-label={t.editor.tools.label}
@@ -62,6 +71,16 @@ export function ToolRail() {
         pressed={leftPanel === 'library'}
         onClick={() => togglePanel('library')}
       />
+      {/* Versión 1.2.4: pedidos en línea mientras se hacen los pines (solo Diseño y venta). */}
+      {sale && (
+        <Tool
+          icon={ClipboardList}
+          label={newOnline > 0 ? `${enEditor.tool} (${newOnline})` : enEditor.tool}
+          pressed={leftPanel === 'orders'}
+          onClick={() => togglePanel('orders')}
+          guide="pedidos"
+        />
+      )}
       {/* Mejora, bloque 5: títulos animados y estilos de subtítulo, y el kit de marca. */}
       <Tool icon={Sparkles} label={t.redes.panelTexts} pressed={leftPanel === 'texts'} onClick={() => togglePanel('texts')} />
       <Tool icon={Palette} label={t.redes.brand.tool} pressed={leftPanel === 'brand'} onClick={() => togglePanel('brand')} guide="marca" />
