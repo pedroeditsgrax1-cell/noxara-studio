@@ -8,7 +8,7 @@
   "author": { "name": "rolitoq132" },
   "homepage": "https://noxara-studio.vercel.app",
   "icon": "icon.png",
-  "license": "Propietaria",
+  "license": "GPL-3.0-or-later",
   "server": {
     "type": "node",
     "entry_point": "server.cjs",

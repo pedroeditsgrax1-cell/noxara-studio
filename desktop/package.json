@@ -6,7 +6,7 @@
   "private": true,
   "main": "src/main.cjs",
   "author": "NOXARA STUDIO",
-  "license": "UNLICENSED",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "web": "node scripts/copiar-web.cjs",
     "start": "npm run web && electron .",

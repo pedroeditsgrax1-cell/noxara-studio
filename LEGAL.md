@@ -1,5 +1,18 @@
 # Aviso legal y método de creación
 
+## Licencia del código
+
+El código de NOXARA STUDIO es software libre bajo la [Licencia Pública General de GNU, versión 3 o posterior](LICENSE) (GPL-3.0-or-later). Todas las piezas de terceros de la tabla de abajo tienen licencias compatibles con ella. Se ofrece **sin ninguna garantía**, como dice la licencia.
+
+## Marcas de otros
+
+Canva, CapCut, Microsoft Word, Excel y PowerPoint, Roblox, Google, Tally, Claude, Windows y Android son marcas de sus respectivos dueños. Noxara las menciona solo para explicar con qué formatos o servicios es compatible (por ejemplo, «abre y guarda archivos de Excel» o «tamaños para Roblox»). No usa sus logotipos ni se presenta como un producto oficial de ninguna de ellas, y no está afiliada a ellas ni cuenta con su respaldo.
+
+## Lo que la gente hace con Noxara
+
+Noxara es una herramienta. Lo que cada persona diseña, sube, imprime o vende es responsabilidad de esa persona: debe usar solo imágenes, personajes, logotipos y fuentes que tenga derecho a usar. Las plantillas, iconos, fondos y tipografías que trae la app son libres y se pueden usar en trabajos comerciales.
+
+
 **NOXARA STUDIO** es una aplicación original creada con [ClonaKit](https://www.divisualproject.academy), inspirada en las funciones generales de **Canva** y **CapCut**.
 
 No contiene código, textos, imágenes, iconos, sonidos, nombres ni marcas de las apps de referencia. Las apps de referencia son marcas de sus titulares; este proyecto no está afiliado a ellos ni cuenta con su respaldo.
@@ -43,6 +56,13 @@ No contiene código, textos, imágenes, iconos, sonidos, nombres ni marcas de la
 | Modelo IS-Net de uso general en ONNX para quitar fondos (`BritishWerewolf/IS-Net`, archivo idéntico byte a byte al `isnet-general-use.onnx` que publica el proyecto rembg; modelo original de `xuebinqin/DIS`). **No va dentro de la app:** se descarga tras aceptarlo o se carga desde el disco | Pesos y código del modelo: Apache-2.0 (repositorio `xuebinqin/DIS` y ficha del repositorio ONNX). Conversión: rembg, MIT |
 | Electron 45.4.1 (solo en la app de escritorio para Windows, carpeta `escritorio/`; no en la web). Incluye Chromium y sus componentes, cuyas licencias van dentro del programa instalado (`LICENSE.electron.txt` y `LICENSES.chromium.html`) | MIT (Electron); Chromium: BSD-3-Clause y las licencias de sus componentes |
 | electron-builder 26.18.0 (solo herramienta para crear el instalador; no va dentro del programa) | MIT |
+| ExcelJS (leer y guardar hojas .xlsx; solo se descarga al abrir una hoja) | MIT |
+| mammoth (leer documentos .docx) | BSD-2-Clause |
+| docx (guardar documentos .docx) | MIT |
+| PptxGenJS (exportar presentaciones .pptx) y JSZip (lo usa por dentro; se elige su licencia MIT) | MIT |
+| Piezas internas de ExcelJS: pako (MIT y Zlib), sax (BlueOak-1.0.0), big-integer (Unlicense), readdir-glob y crc-32 (Apache-2.0) | Las indicadas |
+| Capacitor 7 (`@capacitor/core` y `@capacitor/android`, solo en la app de Android) | MIT |
+| Tipografías Caveat y las demás de Google Fonts que se descargan al usarlas (`src/fonts/google.ts`) | OFL-1.1 (o Apache-2.0 en algunas; la que declara cada fuente en Google Fonts) |
 | Modelo Whisper **base** en ONNX para los subtítulos automáticos, calidad rápida (`onnx-community/whisper-base`, revisión fija `27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c`; conversión de Transformers.js del modelo `openai/whisper-base`). **No va dentro de la app:** se descarga tras aceptarlo o se carga desde el disco | Pesos: Apache-2.0 (ficha de `openai/whisper-base` y del repositorio ONNX). Código original de Whisper (`openai/whisper`): MIT |
 | Modelo Whisper **small** en ONNX para los subtítulos automáticos, calidad precisa (`Xenova/whisper-small`, revisión fija `2d67713f236afa48a18992566e7647f6ca848e13`; conversión de Transformers.js de `openai/whisper-small`). **No va dentro de la app:** se descarga tras aceptarlo o se carga desde el disco | Pesos: Apache-2.0 (ficha de `openai/whisper-small` y del repositorio ONNX). Código original: MIT |
 
@@ -89,9 +109,9 @@ Las fuentes que importe la persona son suyas: la app avisa de que debe tener der
 
 ## Licencia
 
-Autor: **rolitoq132**.
+Autor: **rolitoq132** y quienes colaboren en el repositorio.
 
-Por decidir: elige una licencia para tu código, por ejemplo MIT, o indica "Todos los derechos reservados".
+GPL-3.0-or-later desde la versión 1.2.4 (ver arriba y el archivo [LICENSE](LICENSE)).
 
 _Esto no es asesoramiento jurídico. Si vas a usar la app con fines comerciales o tienes dudas, consulta con un profesional._
 

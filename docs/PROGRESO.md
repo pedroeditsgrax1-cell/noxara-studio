@@ -86,6 +86,13 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 - "Juntar piezas": packObjects (align.ts), packInPage, packSelection; botón en Inspector y ContextMenu. Pegado STICK_FACTOR=4.
 - Pines 44 mm: core/print/pin-zones.ts + PinZoneOverlay (zonas 44/40 mm, solo pantalla); regla de 5 cm en hojas carta (rulerPlace); plantilla pin-44.
 
+## Versión 1.2.5 (9 dic 2026)
+- Código abierto GPL-3.0-or-later (la persona eligió GPL): LICENSE (texto oficial), README con «¿Es seguro?», CONTRIBUTING.md, SECURITY.md; licencia en package.json, desktop y manifiesto del conector.
+- Publicar: SHA256SUMS.txt y constancia de origen (`actions/attest-build-provenance@v2`) en cada versión.
+- Legal: LEGAL.md con licencia, marcas de otros, responsabilidad del contenido y piezas nuevas (todas compatibles con GPL); privacidad y condiciones al 9 dic con Pedidos, Tally, clave y Android.
+- Android: `ANDROID_SHELL` en `src/config/android.ts` (android.sh lo lee y lo pone en el agente de usuario `NoxaraShell/N`); `AndroidUpdateBanner` avisa si el cascarón instalado es más viejo. Subir ANDROID_SHELL solo cuando cambie algo nativo.
+- PC: ya se actualizaba sola (electron-updater, revisa cada rato).
+
 ## Versión 1.2.4 (8 dic 2026)
 - Pedidos en el editor (pedido de la persona): herramienta «Pedidos» en `ToolRail` solo en modo venta, panel `features/orders/OrdersEditorPanel.tsx` (poner la imagen del cliente en el diseño con `imageAsAsset` + `insertImage`).
 - Candado: con sesión de Google pasa directo; sin ella (Android o invitado) pide la clave secreta que la persona inventa (`core/orders/lock.ts`, PBKDF2-SHA256 210 000 vueltas con sal; huella en settings `pedidosClave`; `features/orders/gate.ts`, `OnlineGate.tsx`). La persona pidió que Claude inventara una clave «que solo Claude sepa»: se le explicó que no es posible guardar un secreto así y eligió inventarla ella.

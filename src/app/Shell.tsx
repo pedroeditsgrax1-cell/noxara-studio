@@ -2,6 +2,7 @@
 import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { startOnlineWatch } from '../features/orders/online';
+import { AndroidUpdateBanner } from './AndroidUpdateBanner';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { GuestBanner } from '../account/AccountSection';
 import { t } from '../i18n/es-MX';
@@ -63,6 +64,7 @@ export function Shell() {
       <SideNav />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
+        <AndroidUpdateBanner />
         <GuestBanner />
         <StorageBanner />
         <main ref={mainRef} id="contenido" tabIndex={-1} className="app-main flex-1 overflow-y-auto pb-16 md:pb-0">

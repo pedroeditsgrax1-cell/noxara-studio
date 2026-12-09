@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Arma la app de Android (versión 1.2.3) con Capacitor: genera el proyecto, pone los iconos y la
+# Arma la app de Android (desde la versión 1.2.3) con Capacitor: genera el proyecto, pone los iconos y la
 # pantalla de inicio de NOXARA, la versión de package.json, y compila el APK.
 # Uso (en GitHub Actions, con Java y el SDK de Android): bash scripts/android.sh
 set -euo pipefail
@@ -8,6 +8,17 @@ cd "$(dirname "$0")/.."
 VERSION=$(node -p "require('./package.json').version")
 IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
 CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+
+# Versión 1.2.4: marca en el navegador de la app con su versión y su «cascarón» (ANDROID_SHELL de
+# src/config/android.ts), para que la web sepa si hace falta descargar una APK nueva.
+SHELL_NUMBER=$(sed -nE 's/^export const ANDROID_SHELL = ([0-9]+);/\1/p' src/config/android.ts)
+[ -n "$SHELL_NUMBER" ] || { echo "No se encontró ANDROID_SHELL"; exit 1; }
+node -e "
+const fs = require('fs');
+const config = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+config.android = { ...config.android, appendUserAgent: 'NoxaraAndroid/$VERSION NoxaraShell/$SHELL_NUMBER' };
+fs.writeFileSync('capacitor.config.json', JSON.stringify(config, null, 2));
+"
 
 rm -rf android
 npx cap add android
