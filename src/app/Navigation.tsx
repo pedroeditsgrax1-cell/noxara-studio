@@ -6,17 +6,37 @@ import { cn } from '../ui/cn';
 import { NoxaraMark } from '../ui/Bits';
 import { mainNavFor, MENU_NAV, SETTINGS_NAV, TRASH_NAV, type NavEntry } from './navItems';
 import { paths } from './paths';
+import { useOnline } from '../features/orders/online';
+
+/** Versión 1.2.3: numerito de pedidos en línea nuevos sobre el icono. */
+function Badge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="absolute -right-2 -top-1.5 grid min-w-4 place-items-center bg-accent px-1 text-[10px] leading-4 font-semibold text-on-accent" data-aviso-pedidos="">
+      {count > 9 ? '9+' : count}
+    </span>
+  );
+}
+
+function useBadge(entry: NavEntry): number {
+  const count = useOnline((state) => state.newCount);
+  return entry.to === paths.orders ? count : 0;
+}
 
 function RailLink({ entry, ariaLabel }: { entry: NavEntry; ariaLabel?: string }) {
   const Icon = entry.icon;
+  const badge = useBadge(entry);
   return (
     <NavLink
       to={entry.to}
       end={entry.end}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? (badge > 0 ? `${entry.label} (${badge} nuevos)` : undefined)}
       className="nav-item w-full flex-col items-center gap-1 py-2.5 text-[11px] font-medium"
     >
-      <Icon size={20} strokeWidth={1.75} aria-hidden />
+      <span className="relative">
+        <Icon size={20} strokeWidth={1.75} aria-hidden />
+        <Badge count={badge} />
+      </span>
       {entry.label}
     </NavLink>
   );
@@ -50,6 +70,7 @@ export function SideNav() {
 /** En móvil la navegación pasa a una barra inferior. */
 export function BottomNav() {
   const nav = mainNavFor(useAppMode((state) => state.mode));
+  const newOnline = useOnline((state) => state.newCount);
   return (
     <nav
       aria-label={t.nav.label}
@@ -57,6 +78,7 @@ export function BottomNav() {
     >
       {nav.map((entry) => {
         const Icon = entry.icon;
+        const badge = entry.to === paths.orders ? newOnline : 0;
         return (
           <NavLink
             key={entry.to}
@@ -64,7 +86,10 @@ export function BottomNav() {
             end={entry.end}
             className="nav-item min-w-0 flex-col items-center gap-0.5 py-2 text-[10px] font-medium"
           >
-            <Icon size={20} strokeWidth={1.75} aria-hidden />
+            <span className="relative">
+              <Icon size={20} strokeWidth={1.75} aria-hidden />
+              <Badge count={badge} />
+            </span>
             <span className="max-w-full truncate">{entry.label}</span>
           </NavLink>
         );

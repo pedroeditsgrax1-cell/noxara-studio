@@ -95,9 +95,9 @@ describe('manifiesto, iconos y cabeceras', () => {
     }
   });
 
-  it('vercel.json: reescritura intacta, sw.js y manifiesto sin caché, /assets inmutable', () => {
+  it('vercel.json: reescritura intacta (menos /api, versión 1.2.3), sw.js y manifiesto sin caché, /assets inmutable', () => {
     const vercel = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')) as { rewrites: unknown[]; headers: { source: string; headers: { key: string; value: string }[] }[] };
-    expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }]);
+    expect(vercel.rewrites).toEqual([{ source: '/((?!api/).*)', destination: '/index.html' }]);
     const header = (source: string) => vercel.headers.find((entry) => entry.source === source)?.headers.find((entry) => entry.key === 'Cache-Control')?.value;
     expect(header('/sw.js')).toBe('no-cache');
     expect(header('/manifest.webmanifest')).toBe('no-cache');

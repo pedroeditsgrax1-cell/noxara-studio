@@ -99,3 +99,31 @@ export async function markBackupDone(now = Date.now()): Promise<void> {
   const business = await loadBusiness();
   await saveBusiness({ ...business, lastBackupAt: now });
 }
+
+/**
+ * Versión 1.2.3: conexión con la página de pedidos (Tally). Va aparte de «negocio» para que la
+ * llave nunca salga en la copia de seguridad: se queda en la cuenta de Noxara de este aparato.
+ */
+export interface TallyLink {
+  formId: string;
+  apiKey: string;
+  /** Hasta cuándo (ms) ya se vieron los pedidos en línea. */
+  lastSeenAt: number;
+}
+
+const TALLY_KEY = 'tally';
+export const DEFAULT_TALLY_FORM = '1W9evW';
+
+export async function loadTallyLink(): Promise<TallyLink | null> {
+  const record = await runTx(['settings'], 'readonly', (tx) => tx.objectStore('settings').get(TALLY_KEY));
+  const value = record?.value as Partial<TallyLink> | undefined;
+  if (!value || typeof value.apiKey !== 'string' || typeof value.formId !== 'string') return null;
+  return { formId: value.formId, apiKey: value.apiKey, lastSeenAt: typeof value.lastSeenAt === 'number' ? value.lastSeenAt : 0 };
+}
+
+export async function saveTallyLink(link: TallyLink | null): Promise<void> {
+  await runTx(['settings'], 'readwrite', async (tx) => {
+    if (link) await tx.objectStore('settings').put({ key: TALLY_KEY, value: link });
+    else await tx.objectStore('settings').delete(TALLY_KEY);
+  });
+}
