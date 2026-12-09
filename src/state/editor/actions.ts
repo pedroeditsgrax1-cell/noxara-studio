@@ -40,6 +40,7 @@ import {
   type LayerMove,
   type ObjectPatch,
 } from '../../core/document/operations';
+import { isStraight, nearestStraight, turnBy } from '../../core/document/rotate';
 import { flipObject, type FlipAxis } from '../../core/document/flip';
 import { groupObjects } from '../../core/document/groups';
 import { catalogFont } from '../../fonts/catalog';
@@ -625,6 +626,20 @@ export function flipSelection(axis: FlipAxis): void {
     return flipped ? [{ id: object.id, patch: flipped as Partial<DocumentObject> }] : [];
   });
   if (patches.length > 0) changePage((page) => patchObjects(page, patches));
+}
+
+/** Gira cada objeto elegido sobre su propio centro (90, -90 o 180 grados). Un paso. */
+export function turnSelection(delta: number): void {
+  const objects = editableSelection();
+  if (objects.length === 0) return;
+  changePage((page) => patchObjects(page, objects.map((object) => ({ id: object.id, patch: { rotation: turnBy(object.rotation, delta) } }))));
+}
+
+/** Deja derecho (en el múltiplo de 90° más cercano) lo elegido que quedó chueco. Un paso. */
+export function straightenSelection(): void {
+  const objects = editableSelection().filter((object) => !isStraight(object.rotation));
+  if (objects.length === 0) return;
+  changePage((page) => patchObjects(page, objects.map((object) => ({ id: object.id, patch: { rotation: nearestStraight(object.rotation) } }))));
 }
 
 /** Bloquea o desbloquea todo lo seleccionado (aunque esté bloqueado). Un paso. */
