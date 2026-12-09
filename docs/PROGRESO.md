@@ -4,7 +4,7 @@ Este archivo dice en qué va el trabajo, para retomarlo si se corta (por ejemplo
 **Cuando la persona diga «continuar»:** leer este archivo, seguir desde «Siguiente paso» y actualizarlo al terminar cada parte.
 
 ## Versión en preparación: 1.2.2
-- Rama: `version-1.2.2` · Pull request en borrador: #4 (**no juntar ni publicar** hasta que la persona lo diga).
+- 1.2.2 publicada el 8 dic 2026 (PR #4 juntado con `main` a pedido de la persona). La 30 (inglés) queda pendiente para después.
 - Vista previa: https://noxara-studio-git-version-122-rolitoq132.vercel.app
 
 ### Hecho
