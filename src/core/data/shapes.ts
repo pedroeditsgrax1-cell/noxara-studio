@@ -42,7 +42,7 @@ export function label(value: string, x: number, y: number, width: number, height
 
 /** Tamaño de letra para que `chars` caracteres quepan en `width` y en `height`. */
 export function fitSize(chars: number, width: number, height: number, max = Infinity): number {
-  const byWidth = width / Math.max(1, chars * 0.58);
+  const byWidth = width / Math.max(1, chars * 0.55);
   return Math.max(6, Math.min(max, height * 0.5, byWidth));
 }
 

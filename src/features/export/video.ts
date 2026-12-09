@@ -726,5 +726,67 @@ export async function exportGif(doc: NoxaraDocument, request: GifExportRequest):
   return result.ok;
 }
 
+// ---- Hoja de sprites (versión 1.2.2, etapa 3) ----
+
+/** Cuadrículas que acepta Roblox para animar texturas (flipbook): 2×2, 4×4 y 8×8. */
+export const SPRITE_GRIDS = [2, 4, 8] as const;
+export type SpriteGrid = (typeof SPRITE_GRIDS)[number];
+/** Roblox achica las texturas a 1024 px: la hoja mide eso. */
+export const SPRITE_SHEET_SIDE = 1024;
+
+export interface SpriteSheetRequest {
+  pages: number[];
+  grid: SpriteGrid;
+  transparent: boolean;
+}
+
+/** Tamaño de cada cuadro (cabe la página entera sin deformarla). */
+export function spriteCell(doc: NoxaraDocument, grid: SpriteGrid): { side: number; width: number; height: number } {
+  const side = SPRITE_SHEET_SIDE / grid;
+  const scale = side / Math.max(doc.width, doc.height);
+  return { side, width: Math.max(1, Math.round(doc.width * scale)), height: Math.max(1, Math.round(doc.height * scale)) };
+}
+
+/**
+ * La animación de las páginas convertida en una cuadrícula de fotogramas (de izquierda a derecha
+ * y de arriba abajo), repartidos parejo en todo lo que dura. Para efectos y partículas de Roblox.
+ */
+export async function exportSpriteSheet(doc: NoxaraDocument, request: SpriteSheetRequest): Promise<boolean> {
+  const pages = request.pages.filter((index) => doc.pages[index]);
+  if (pages.length === 0) return false;
+  const count = request.grid * request.grid;
+  const timeline = buildTimeline(doc, pages);
+  // Tantos fotogramas por segundo como hagan falta para que salgan justo `count` en toda la animación.
+  const fps = (count * 1000) / Math.max(1, timeline.total);
+  const cell = spriteCell(doc, request.grid);
+  const sheet = document.createElement('canvas');
+  sheet.width = SPRITE_SHEET_SIDE;
+  sheet.height = SPRITE_SHEET_SIDE;
+  const context = sheet.getContext('2d');
+  if (!context) return false;
+  const result = await trackedFrames(count, timeline.segments.length, async (job) => {
+    await renderFrames(
+      doc,
+      pages,
+      { width: cell.width, height: cell.height },
+      fps,
+      job,
+      async (canvas, index) => {
+        if (index >= count) return;
+        const col = index % request.grid;
+        const row = Math.floor(index / request.grid);
+        context.drawImage(canvas, col * cell.side + (cell.side - cell.width) / 2, row * cell.side + (cell.side - cell.height) / 2, cell.width, cell.height);
+      },
+      request.transparent,
+    );
+    stopIfCancelled(job.signal);
+    const blob = await new Promise<Blob | null>((resolve) => sheet.toBlob(resolve, 'image/png'));
+    if (!blob) throw new NoxaraError('gif-failed');
+    downloadBlob(blob, `${baseName(doc)} sprites ${request.grid}x${request.grid}.png`);
+  });
+  if (result.ok) toastSuccess(t.exporting.doneSprites(result.seconds.toFixed(1)));
+  return result.ok;
+}
+
 /** Última velocidad medida (fotogramas y segundos), para las pruebas y el registro. */
 export let lastSpeed: { format: 'mp4' | 'webm' | 'gif'; frames: number; seconds: number } | null = null;

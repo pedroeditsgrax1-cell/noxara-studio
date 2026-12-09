@@ -95,7 +95,7 @@ function pie(points: readonly SeriesPoint[], width: number, height: number, styl
   const look: TextLook = { font: style.font, color: style.text };
   const values = points.map((point) => Math.max(0, point.value));
   const total = values.reduce((sum, value) => sum + value, 0) || 1;
-  const diameter = Math.min(height, width * 0.55);
+  const diameter = Math.min(height, width * 0.48);
   const outer = diameter / 2;
   const cx = outer;
   const cy = height / 2;
@@ -110,8 +110,9 @@ function pie(points: readonly SeriesPoint[], width: number, height: number, styl
   const legendWidth = width - legendX;
   const row = Math.min(height / points.length, height * 0.14);
   const top = (height - row * points.length) / 2;
-  const texts = points.map((point, index) => `${point.label} · ${formatNumber((values[index]! / total) * 100)} %`);
-  const size = fitSize(Math.max(...texts.map((value) => value.length)), legendWidth - row, row, row * 0.5);
+  // Porcentajes enteros: se leen mejor y caben más grandes.
+  const texts = points.map((point, index) => `${point.label} · ${Math.round((values[index]! / total) * 100)} %`);
+  const size = fitSize(Math.max(...texts.map((value) => value.length)), legendWidth - row * 0.75, row, row * 0.55);
   const legend: DocumentObject[] = [];
   points.forEach((_, index) => {
     const y = top + index * row;

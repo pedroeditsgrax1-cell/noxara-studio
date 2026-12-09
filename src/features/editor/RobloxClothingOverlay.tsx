@@ -11,7 +11,7 @@ export function RobloxClothingOverlay() {
   const enabled = useSettings((state) => state.editorHelpers.safeZones);
   const { zoom, panX, panY } = useViewport();
   if (!doc || !enabled || !isClothingSheet(doc)) return null;
-  const labelled = zoom * 64 > 34;
+  const labelled = zoom * 64 > 72;
   return (
     <div className="pin-zones" style={{ left: panX, top: panY }} aria-hidden data-guia-roblox="">
       {CLOTHING_REGIONS.map((region) => (

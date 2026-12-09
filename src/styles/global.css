@@ -2563,6 +2563,7 @@ html[data-reduce-motion='true'] .loading-mark {
   /* Guía de la ropa clásica de Roblox (versión 1.2.2): cada cara de la hoja. Nunca se exporta. */
   .roblox-region {
     position: absolute;
+    overflow: hidden;
     border: 1.5px dashed var(--color-highlight);
     outline: 1px dashed var(--color-ground);
   }
@@ -2572,6 +2573,9 @@ html[data-reduce-motion='true'] .loading-mark {
     top: 0.125rem;
     left: 0.125rem;
     padding: 0 0.2rem;
+    max-width: calc(100% - 0.25rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 0.5625rem;
     line-height: 1.2;
     white-space: nowrap;

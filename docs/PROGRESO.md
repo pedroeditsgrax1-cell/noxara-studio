@@ -56,7 +56,7 @@ Orden: 31, 32, 33, 25, 34, 35, 30 (inglés al final). Fuera por ahora: 26 (PDF s
 - [x] 33. Roblox: kit de interfaz (botones, marcos, barras de vida, inventario; PNG transparente).
   - Hecho: grupo de tamaños «Roblox» al crear (`sizes.ts`), categoría de plantillas «roblox» (`designs-roblox.ts`: icono, miniatura, insignia, pase, playera, camisa, pantalón, kit de 9 piezas), guía de caras de la ropa en el editor (`core/roblox/clothing.ts`, `RobloxClothingOverlay.tsx`).
 - [x] 25. Tablas y gráficas: botones «Tabla» y «Gráfica» en Elementos (`src/features/data/DataDialog.tsx`; núcleo en `src/core/data/`: parse, table, chart, palettes). Datos escritos o pegados de Excel/Sheets; columnas, barras, pastel, dona, líneas; se inserta como grupo editable.
-- [ ] 34. Roblox: hoja de sprites (animación → cuadrícula).
+- [x] 34. Roblox: hoja de sprites: formato «Hoja de sprites (PNG)» al exportar (`exportSpriteSheet` en `features/export/video.ts`): 2×2, 4×4 u 8×8 fotogramas en 1024 px, transparente opcional.
 - [ ] 35. Roblox: videos promocionales (TikTok / YouTube).
 - [ ] 30. Noxara en inglés.
 

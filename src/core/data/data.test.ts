@@ -65,7 +65,7 @@ describe('gráficas', () => {
 
   it('el pastel reparte el 100 % en su leyenda', () => {
     const legend = texts(buildChart('pastel', points, 800, 500, STYLE));
-    expect(legend).toEqual(['Pines · 50 %', 'Cartas · 33.33 %', 'Stickers · 16.67 %']);
+    expect(legend).toEqual(['Pines · 50 %', 'Cartas · 33 %', 'Stickers · 17 %']);
   });
 
   it('una sola rebanada de 100 % también se dibuja', () => {
