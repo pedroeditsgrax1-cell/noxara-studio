@@ -138,7 +138,7 @@ jobs:
         if: steps.version.outputs.nueva == 'si'
         # Si GitHub no la pudiera dar, la versión se publica igual (con sus huellas SHA-256).
         continue-on-error: true
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             archivos/NOXARA-STUDIO-Setup.exe
