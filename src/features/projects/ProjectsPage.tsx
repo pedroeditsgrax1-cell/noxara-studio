@@ -10,7 +10,8 @@ import { Button, ButtonLink } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { SearchField, SelectField } from '../../ui/Field';
 import { usePageTitle } from '../../ui/hooks';
-import { activeProjects, ALL_FOLDERS, applyFilter, SORTS, type ProjectFilter, type Sort } from './filtering';
+import { activeProjects, ALL_FOLDERS, applyFilter, inMode, SORTS, type ProjectFilter, type Sort } from './filtering';
+import { useAppMode } from '../../state/mode';
 import { FolderList } from './FolderList';
 import { OpenProjectButton } from './OpenProjectButton';
 import { ProjectSheet } from './ProjectTile';
@@ -25,7 +26,9 @@ const SORT_LABELS: Record<Sort, string> = {
 export function ProjectsPage() {
   usePageTitle(t.projects.title);
   const status = useData((state) => state.status);
-  const projects = useData((state) => state.projects);
+  const allProjects = useData((state) => state.projects);
+  const mode = useAppMode((state) => state.mode);
+  const projects = useMemo(() => inMode(allProjects, mode), [allProjects, mode]);
   const folders = useData((state) => state.folders);
   const [params, setParams] = useSearchParams();
 

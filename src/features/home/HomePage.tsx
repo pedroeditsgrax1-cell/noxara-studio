@@ -2,7 +2,7 @@ import { ArrowRight, PenLine, SlidersHorizontal } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { paths } from '../../app/paths';
-import { findPreset, HOME_PRESET_IDS, presetPixels } from '../../core/document/sizes';
+import { findPreset, presetPixels } from '../../core/document/sizes';
 import { t } from '../../i18n/es-MX';
 import { useData } from '../../state/data';
 import { SectionLabel } from '../../ui/Bits';
@@ -11,7 +11,9 @@ import { useBusy, usePageTitle } from '../../ui/hooks';
 import { DownloadWindowsDetail, DownloadWindowsLink } from '../desktop/DownloadWindows';
 import { AssetImage } from '../library/AssetImage';
 import { InstallAppButton } from '../pwa/InstallApp';
-import { activeProjects, recentProjects } from '../projects/filtering';
+import { activeProjects, inMode, recentProjects } from '../projects/filtering';
+import { useAppMode } from '../../state/mode';
+import { MODE_HOME_PRESETS, MODE_TEMPLATE_CATEGORIES } from '../../core/modes';
 import { OpenProjectButton } from '../projects/OpenProjectButton';
 import { createFromPreset, presetDetail, presetLabel } from '../projects/presets';
 import { ProjectStrip } from '../projects/ProjectTile';
@@ -21,8 +23,6 @@ import { TemplateDialog, TemplateTile } from '../templates/TemplateTile';
 import { BrandLogo } from '../themes/BrandLogo';
 import { TOOL_STAGES } from '../tools/catalog';
 
-const HOME_PRESETS = HOME_PRESET_IDS.map(findPreset).filter((preset) => preset !== undefined);
-const FEATURED_TEMPLATES = TEMPLATES.slice(0, 5);
 // Las etapas de imagen más recientes y la siguiente: así «Mejorar y ampliar» y el apartado de IA quedan a mano.
 const NEXT_STAGES = TOOL_STAGES.filter((stage) => stage.stage >= 5).slice(0, 4);
 
@@ -73,11 +73,13 @@ function Hero() {
 function Formats() {
   const navigate = useNavigate();
   const [busy, run] = useBusy();
+  const mode = useAppMode((state) => state.mode) ?? 'venta';
+  const presets = MODE_HOME_PRESETS[mode].map(findPreset).filter((preset) => preset !== undefined);
   return (
     <section className="border-t border-line py-8" data-guia="formatos">
       <SectionHead title={t.home.formats} to={paths.create} linkLabel={t.home.allFormats} />
       <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:px-0">
-        {HOME_PRESETS.map((preset) => (
+        {presets.map((preset) => (
           <SheetButton
             key={preset.id}
             {...presetPixels(preset)}
@@ -103,7 +105,9 @@ function Formats() {
 
 function Recent() {
   const status = useData((state) => state.status);
-  const projects = useData((state) => state.projects);
+  const allProjects = useData((state) => state.projects);
+  const mode = useAppMode((state) => state.mode);
+  const projects = useMemo(() => inMode(allProjects, mode), [allProjects, mode]);
   const recent = useMemo(() => recentProjects(projects, 8), [projects]);
   const favorites = useMemo(() => activeProjects(projects).filter((project) => project.favorite), [projects]);
 
@@ -133,11 +137,16 @@ function Recent() {
 
 function Templates() {
   const [selected, setSelected] = useState<TemplateEntry | null>(null);
+  const mode = useAppMode((state) => state.mode) ?? 'venta';
+  const featured = useMemo(() => {
+    const categories = MODE_TEMPLATE_CATEGORIES[mode];
+    return TEMPLATES.filter((template) => categories.includes(template.category)).slice(0, 5);
+  }, [mode]);
   return (
     <section className="border-t border-line py-8">
       <SectionHead title={t.home.templates} to={paths.templates} linkLabel={t.home.allTemplates} />
       <ul className="grid grid-cols-2 items-end gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {FEATURED_TEMPLATES.map((template) => (
+        {featured.map((template) => (
           <li key={template.id}>
             <TemplateTile template={template} onOpen={() => setSelected(template)} />
           </li>

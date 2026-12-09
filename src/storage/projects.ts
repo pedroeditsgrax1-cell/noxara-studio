@@ -3,6 +3,7 @@ import { cloneDocument } from '../core/document/create';
 import { DOCUMENT_SCHEMA_VERSION, collectAssetIds, type NoxaraDocument } from '../core/document/model';
 import { upgradeStoredDocument } from '../core/document/validate';
 import { NoxaraError } from '../core/errors';
+import type { AppMode } from '../core/modes';
 import { cleanName, fitName } from '../core/names';
 import { renderThumbnail } from '../core/preview/svg';
 import { t } from '../i18n/es-MX';
@@ -19,8 +20,16 @@ import {
   type ContentTx,
 } from './versions';
 
+// Versión 1.2.3: los proyectos nuevos quedan en el modo en que se crearon (Diseño y venta, Video…).
+let creationMode: AppMode | null = null;
+
+export function setCreationMode(mode: AppMode | null): void {
+  creationMode = mode;
+}
+
 function metaFromDocument(doc: NoxaraDocument): ProjectMeta {
   return {
+    ...(creationMode ? { mode: creationMode } : {}),
     id: doc.id,
     name: doc.name,
     kind: doc.kind,
@@ -210,7 +219,7 @@ export async function duplicateProject(id: string): Promise<ProjectMeta> {
     if (!meta || !doc) throw new NoxaraError('not-found');
     const copy = cloneDocument(upgradeStoredDocument(doc), fitName(t.projects.copyName(meta.name), meta.name));
     // La miniatura guardada ya lleva las imágenes: la copia la hereda.
-    const copyMeta: ProjectMeta = { ...metaFromDocument(copy), folderId: meta.folderId, thumbnail: meta.thumbnail };
+    const copyMeta: ProjectMeta = { ...metaFromDocument(copy), ...(meta.mode ? { mode: meta.mode } : {}), folderId: meta.folderId, thumbnail: meta.thumbnail };
     await projects.add(copyMeta);
     await documents.add(copy);
     return copyMeta;

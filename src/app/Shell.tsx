@@ -1,10 +1,12 @@
 // Marco general: riel, barra superior y contenido.
 import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { GuestBanner } from '../account/AccountSection';
 import { t } from '../i18n/es-MX';
 import { refreshData, useData } from '../state/data';
+import { useAppMode } from '../state/mode';
+import { paths } from './paths';
 import { errorMessage } from '../state/toasts';
 import { Button } from '../ui/Button';
 import { BottomNav, SideNav } from './Navigation';
@@ -29,6 +31,7 @@ export function Shell() {
   const mainRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const firstRender = useRef(true);
+  const mode = useAppMode((state) => state.mode);
 
   // Al cambiar de pantalla: arriba del todo y el foco en el contenido nuevo.
   useEffect(() => {
@@ -39,6 +42,9 @@ export function Shell() {
     mainRef.current?.scrollTo({ top: 0 });
     mainRef.current?.focus({ preventScroll: true });
   }, [location.pathname]);
+
+  // Versión 1.2.3: sin modo elegido (por ejemplo, un enlace directo), primero el menú principal.
+  if (!mode) return <Navigate to={paths.lobby} replace />;
 
   return (
     <div className="flex h-dvh">

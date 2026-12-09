@@ -85,3 +85,9 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 - Pegado entre piezas al arrastrar (editor-engine/snap.ts: stickX/stickY, STICK_FACTOR=2.5), con pruebas en snap.test.ts.
 - "Juntar piezas": packObjects (align.ts), packInPage, packSelection; botón en Inspector y ContextMenu. Pegado STICK_FACTOR=4.
 - Pines 44 mm: core/print/pin-zones.ts + PinZoneOverlay (zonas 44/40 mm, solo pantalla); regla de 5 cm en hojas carta (rulerPlace); plantilla pin-44.
+
+## Versión 1.2.3 (borrador, rama `version-1.2.3`)
+Pedido de la persona (8 dic 2026): dividir la app en 4 modos con un menú principal al entrar; Oficina con Word, Excel y PowerPoint que abren y guardan archivos reales; interfaz más limpia y con más aire (sobre todo el editor de video). Respuestas: archivos reales (.xlsx/.docx/.pptx), cada modo ve solo sus proyectos, siempre el menú al entrar, la interfaz se siente apretada en todo y más en video.
+- [x] Menú principal (`/`, `features/lobby/LobbyPage.tsx`) y modos (`core/modes.ts`, `state/mode.ts` en sessionStorage). Inicio del modo en `/inicio`. `ProjectMeta.mode` al crear; los viejos se deducen (`modeOfProject`). Proyectos, plantillas, tamaños e inicio filtrados por modo. Chip del modo en la barra de arriba (vuelve al menú) y «Menú principal» en el riel.
+- [ ] Oficina: Excel (.xlsx), Word (.docx), PowerPoint (.pptx).
+- [ ] Interfaz más limpia (todo; primero el editor de video).

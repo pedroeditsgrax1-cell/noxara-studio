@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { t } from '../i18n/es-MX';
 import { useData } from '../state/data';
 import { NoxaraMark } from '../ui/Bits';
-import { MAIN_NAV, SETTINGS_NAV, TRASH_NAV, type NavEntry } from './navItems';
+import { MAIN_NAV, MENU_NAV, SETTINGS_NAV, TRASH_NAV, type NavEntry } from './navItems';
 import { paths } from './paths';
 
 function RailLink({ entry, ariaLabel }: { entry: NavEntry; ariaLabel?: string }) {
@@ -30,6 +30,7 @@ export function SideNav() {
       </Link>
       <nav aria-label={t.nav.label} className="flex flex-1 flex-col justify-between gap-1 overflow-y-auto pb-3">
         <div className="flex flex-col gap-1">
+          <RailLink entry={MENU_NAV} />
           {MAIN_NAV.map((entry) => (
             <RailLink key={entry.to} entry={entry} />
           ))}

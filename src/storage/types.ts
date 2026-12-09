@@ -1,4 +1,5 @@
 // Registros de IndexedDB.
+import type { AppMode } from '../core/modes';
 import type { AssetCategory, AssetMime } from '../core/assets/types';
 import type { DesignKind, NoxaraDocument } from '../core/document/model';
 import type { Unit } from '../core/document/units';
@@ -6,6 +7,8 @@ import type { Unit } from '../core/document/units';
 /** Metadatos ligeros: es lo único que lee la galería. */
 export interface ProjectMeta {
   id: string;
+  /** Versión 1.2.3: modo en que se creó. Los de antes no lo tienen: se deduce (`modeOfProject`). */
+  mode?: AppMode;
   name: string;
   kind: DesignKind;
   width: number;

@@ -4,12 +4,14 @@ import { renderToString } from 'react-dom/server';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useData } from '../state/data';
+import { useAppMode } from '../state/mode';
 import { createProject } from '../storage/projects';
 import { makeAsset, makeDocument } from '../test/helpers';
 import { routes } from './router';
 
 const ROUTES = [
-  ['/', '¿Qué vas a crear hoy?'],
+  ['/', '¿Qué vas a hacer hoy?'],
+  ['/inicio', '¿Qué vas a crear hoy?'],
   ['/nuevo', 'Tamaño personalizado'],
   ['/proyectos', 'Proyectos'],
   ['/plantillas', 'Frase del día'],
@@ -34,6 +36,9 @@ function render(path: string): string {
 describe('rutas', () => {
   beforeEach(() => {
     seed({ status: 'ready', error: null, projects: [], folders: [], assets: [], templates: [] });
+    // Versión 1.2.3: las pantallas del marco piden un modo elegido.
+    useAppMode.setState({ mode: 'venta' });
+    Object.assign(useAppMode.getInitialState(), { mode: 'venta' });
   });
 
   it.each(ROUTES)('pinta %s vacía', (path, expected) => {

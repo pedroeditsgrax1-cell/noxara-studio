@@ -127,9 +127,24 @@ export const t = {
     projects: (count: number) => `${count} ${plural(count, 'proyecto', 'proyectos')}`,
     skipToContent: 'Saltar al contenido',
   },
+  // Versión 1.2.3: menú principal con los cuatro modos.
+  lobby: {
+    pageTitle: 'Menú principal',
+    title: '¿Qué vas a hacer hoy?',
+    greeting: (name: string) => `Hola, ${name}. ¿Qué vas a hacer hoy?`,
+    lead: 'Elige un modo. Cada uno tiene sus propios proyectos, tamaños y plantillas.',
+    count: (count: number) => `${count} ${plural(count, 'proyecto', 'proyectos')}`,
+    modes: {
+      venta: { title: 'Diseño y venta', short: 'Diseño y venta', body: 'Pines, stickers, photocards, hojas para imprimir y publicaciones.' },
+      video: { title: 'Video', short: 'Video', body: 'Videos para TikTok, Reels y YouTube, con música, subtítulos y animaciones.' },
+      oficina: { title: 'Oficina', short: 'Oficina', body: 'Excel, Word y PowerPoint: abre, edita y guarda tus archivos de Office.' },
+      roblox: { title: 'Roblox', short: 'Roblox', body: 'Iconos, miniaturas, ropa, interfaz y videos para tu juego.' },
+    },
+  },
   nav: {
     label: 'Navegación principal',
     home: 'Inicio',
+    menu: 'Menú principal',
     projects: 'Proyectos',
     templates: 'Plantillas',
     library: 'Biblioteca',

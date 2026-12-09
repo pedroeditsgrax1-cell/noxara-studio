@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AccountChip } from '../account/AccountSection';
 import { AssistantButton } from '../features/assistant/AssistantButton';
@@ -7,8 +7,22 @@ import { ThemeGear } from '../features/themes/ThemeGear';
 import { t } from '../i18n/es-MX';
 import { NoxaraMark } from '../ui/Bits';
 import { ButtonLink } from '../ui/Button';
+import { useAppMode } from '../state/mode';
 import { GlobalSearch } from './GlobalSearch';
 import { paths } from './paths';
+
+/** Versión 1.2.3: en qué modo se está y la flecha para volver al menú principal. */
+function ModeChip() {
+  const mode = useAppMode((state) => state.mode);
+  if (!mode) return null;
+  return (
+    <Link to={paths.lobby} className="mode-chip" title={t.nav.menu} data-volver-menu="">
+      <ChevronLeft size={15} aria-hidden />
+      <span className="sr-only">{t.nav.menu}: </span>
+      <span>{t.lobby.modes[mode].short}</span>
+    </Link>
+  );
+}
 
 export function TopBar() {
   return (
@@ -16,6 +30,7 @@ export function TopBar() {
       <Link to={paths.home} aria-label={t.top.homeLink} className="flex-none md:hidden">
         <NoxaraMark size={30} />
       </Link>
+      <ModeChip />
       <GlobalSearch />
       <div className="ml-auto flex flex-none items-center gap-2">
         <AssistantButton className="text-muted hover:text-content" />
