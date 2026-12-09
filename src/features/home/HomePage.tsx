@@ -1,12 +1,30 @@
-import { ArrowRight, PenLine, SlidersHorizontal } from 'lucide-react';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Camera,
+  Clapperboard,
+  FileText,
+  Gamepad2,
+  Image as ImageIcon,
+  MonitorPlay,
+  MoreHorizontal,
+  PanelTop,
+  Presentation,
+  RectangleVertical,
+  Shirt,
+  SlidersHorizontal,
+  Smartphone,
+  Square,
+  type LucideIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GlobalSearch } from '../../app/GlobalSearch';
 import { paths } from '../../app/paths';
-import { findPreset, presetPixels } from '../../core/document/sizes';
+import { findPreset } from '../../core/document/sizes';
 import { t } from '../../i18n/es-MX';
 import { useData } from '../../state/data';
 import { SectionLabel } from '../../ui/Bits';
-import { ButtonLink } from '../../ui/Button';
 import { useBusy, usePageTitle } from '../../ui/hooks';
 import { DownloadWindowsDetail, DownloadWindowsLink } from '../desktop/DownloadWindows';
 import { AssetImage } from '../library/AssetImage';
@@ -14,10 +32,8 @@ import { InstallAppButton } from '../pwa/InstallApp';
 import { activeProjects, inMode, recentProjects } from '../projects/filtering';
 import { useAppMode } from '../../state/mode';
 import { MODE_HOME_PRESETS, MODE_TEMPLATE_CATEGORIES } from '../../core/modes';
-import { OpenProjectButton } from '../projects/OpenProjectButton';
 import { createFromPreset, presetDetail, presetLabel } from '../projects/presets';
 import { ProjectStrip } from '../projects/ProjectTile';
-import { SheetButton } from '../projects/SheetButton';
 import { TEMPLATES, type TemplateEntry } from '../templates/catalog';
 import { TemplateDialog, TemplateTile } from '../templates/TemplateTile';
 import { MODE_ICONS } from '../lobby/LobbyPage';
@@ -39,30 +55,72 @@ function SectionHead({ title, to, linkLabel }: { title: string; to: string; link
   );
 }
 
-/** Versión 1.2.3: encabezado del modo, más limpio que la portada grande de antes. */
-function ModeHeader() {
+/** Icono de cada formato en la fila del inicio. */
+const PRESET_ICONS: Record<string, LucideIcon> = {
+  'doc-letter': FileText,
+  square: Square,
+  'post-portrait': RectangleVertical,
+  story: Smartphone,
+  'poster-a3': ImageIcon,
+  'photo-4x6': Camera,
+  'video-vertical': Smartphone,
+  'video-horizontal': MonitorPlay,
+  'youtube-thumb': Clapperboard,
+  'channel-cover': PanelTop,
+  'slides-16-9': Presentation,
+  'slides-4-3': Presentation,
+  'roblox-icon': Gamepad2,
+  'roblox-thumbnail': MonitorPlay,
+  'roblox-badge': BadgeCheck,
+  'roblox-shirt': Shirt,
+  'roblox-tshirt': Shirt,
+};
+
+/**
+ * Versión 1.2.3, como Canva: la pregunta grande, el buscador al centro y una fila de formatos
+ * con icono que crean el diseño con un clic.
+ */
+function ModeHero() {
+  const navigate = useNavigate();
+  const [busy, run] = useBusy();
   const mode = useAppMode((state) => state.mode) ?? 'venta';
   const Icon = MODE_ICONS[mode];
+  const presets = MODE_HOME_PRESETS[mode].map(findPreset).filter((preset) => preset !== undefined);
   return (
-    <section className="mode-header mt-6 mb-2 flex flex-wrap items-end gap-6 md:mt-10">
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        <span className="lobby-icon" aria-hidden>
-          <Icon size={26} strokeWidth={1.75} />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t.lobby.modes[mode].title}</h1>
-          <p className="mt-1 text-sm text-muted">{t.lobby.modes[mode].body}</p>
-        </div>
+    <section className="home-hero mt-4 mb-6 px-4 pt-10 pb-8 text-center md:mt-6 md:pt-14" data-guia="formatos">
+      <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-highlight uppercase">
+        <Icon size={15} aria-hidden />
+        {t.lobby.modes[mode].title}
+      </p>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight md:text-5xl">{t.lobby.questions[mode]}</h1>
+      <div className="mt-6 flex justify-center">
+        <GlobalSearch large />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {mode !== 'oficina' && (
-          <ButtonLink variant="primary" to={paths.create}>
-            <PenLine size={16} aria-hidden />
-            {t.top.create}
-          </ButtonLink>
-        )}
-        <OpenProjectButton />
-      </div>
+      {mode !== 'oficina' && (
+        <ul className="mx-auto mt-8 flex max-w-5xl flex-wrap justify-center gap-x-2 gap-y-4">
+          {presets.map((preset) => {
+            const PresetIcon = PRESET_ICONS[preset.id] ?? Square;
+            return (
+              <li key={preset.id}>
+                <button type="button" className="format-icon" disabled={busy} onClick={() => void run(() => createFromPreset(preset, navigate))} title={presetDetail(preset)}>
+                  <span className="format-icon-tile" aria-hidden>
+                    <PresetIcon size={24} strokeWidth={1.75} />
+                  </span>
+                  <span className="format-icon-label">{presetLabel(preset)}</span>
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <Link to={paths.create} className="format-icon">
+              <span className="format-icon-tile is-more" aria-hidden>
+                <MoreHorizontal size={24} strokeWidth={1.75} />
+              </span>
+              <span className="format-icon-label">{t.lobby.allFormats}</span>
+            </Link>
+          </li>
+        </ul>
+      )}
     </section>
   );
 }
@@ -78,39 +136,6 @@ function GetTheApp() {
         <SlidersHorizontal size={14} aria-hidden />
         {t.home.settingsLink}
       </Link>
-    </section>
-  );
-}
-
-function Formats() {
-  const navigate = useNavigate();
-  const [busy, run] = useBusy();
-  const mode = useAppMode((state) => state.mode) ?? 'venta';
-  const presets = MODE_HOME_PRESETS[mode].map(findPreset).filter((preset) => preset !== undefined);
-  return (
-    <section className="border-t border-line py-8" data-guia="formatos">
-      <SectionHead title={t.home.formats} to={paths.create} linkLabel={t.home.allFormats} />
-      <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pt-1 pb-2 md:mx-0 md:px-0">
-        {presets.map((preset) => (
-          <SheetButton
-            key={preset.id}
-            {...presetPixels(preset)}
-            label={presetLabel(preset)}
-            detail={presetDetail(preset)}
-            disabled={busy}
-            onClick={() => void run(() => createFromPreset(preset, navigate))}
-          />
-        ))}
-        <Link to={`${paths.create}#personalizado`} className="sheet-button flex w-36 flex-none flex-col items-start gap-3">
-          <span className="flex h-[108px] items-end">
-            <span aria-hidden className="sheet block size-[84px] border-dashed! bg-transparent!" />
-          </span>
-          <span>
-            <span className="block text-sm leading-tight font-medium">{t.home.customFormat}</span>
-            <span className="mt-0.5 block text-xs text-muted">{t.home.customFormatHint}</span>
-          </span>
-        </Link>
-      </div>
     </section>
   );
 }
@@ -225,9 +250,8 @@ export function HomePage() {
   const mode = useAppMode((state) => state.mode) ?? 'venta';
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-10 md:px-8">
-      <ModeHeader />
+      <ModeHero />
       {mode === 'oficina' && <OfficeStart />}
-      <Formats />
       <Recent />
       <Templates />
       {mode === 'venta' && <LibraryAndTools />}

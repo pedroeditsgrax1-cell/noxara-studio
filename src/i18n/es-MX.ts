@@ -134,6 +134,13 @@ export const t = {
     title: '¿Qué vas a hacer hoy?',
     greeting: (name: string) => `Hola, ${name}. ¿Qué vas a hacer hoy?`,
     lead: 'Elige un modo. Cada uno tiene sus propios proyectos, tamaños y plantillas.',
+    questions: {
+      venta: '¿Qué vamos a diseñar hoy?',
+      video: '¿Qué video hacemos hoy?',
+      oficina: '¿En qué trabajamos hoy?',
+      roblox: '¿Qué le hacemos a tu juego hoy?',
+    },
+    allFormats: 'Más tamaños',
     count: (count: number) => `${count} ${plural(count, 'proyecto', 'proyectos')}`,
     modes: {
       venta: { title: 'Diseño y venta', short: 'Diseño y venta', body: 'Pines, stickers, photocards, hojas para imprimir y publicaciones.' },
@@ -179,7 +186,7 @@ export const t = {
     allFormats: 'Ver todos los tamaños',
     customFormat: 'Personalizado',
     customFormatHint: 'Tú eliges',
-    recent: 'Tus proyectos recientes',
+    recent: 'Seguir diseñando',
     recentEmptyTitle: 'Aquí verás tus diseños recientes',
     recentEmptyBody: 'Elige un formato de arriba y tu primer diseño quedará guardado en esta computadora.',
     favorites: 'Favoritos',
