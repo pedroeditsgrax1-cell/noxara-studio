@@ -6,7 +6,7 @@ import { parseNotes, type NoteBlock } from '../../core/release-notes';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { NotesView } from './NotesView';
-import { acceptUpdate, declineUpdate, fetchReleaseNotes, releasePage, useUpdate, watchUpdates } from './state';
+import { acceptUpdate, declineUpdate, fetchReleaseNotes, releasePage, useUpdate, watchUpdates, type UpdateOffer } from './state';
 
 export function UpdateDialog() {
   const { offer, open, applying } = useUpdate();
@@ -24,11 +24,24 @@ export function UpdateDialog() {
   }, [open, offer]);
 
   if (!open || !offer) return null;
+  return <UpdateDialogView offer={offer} applying={applying} notes={notes} onYes={() => void acceptUpdate()} onNo={declineUpdate} />;
+}
+
+interface ViewProps {
+  offer: UpdateOffer;
+  applying: boolean;
+  notes: { version: string | null; blocks: NoteBlock[] } | null;
+  onYes: () => void;
+  onNo: () => void;
+}
+
+/** La ventana en sí (separada para poder probarla). */
+export function UpdateDialogView({ offer, applying, notes, onYes, onNo }: ViewProps) {
   const version = offer.version ?? notes?.version ?? null;
   return (
     <Dialog
       title="Hay una nueva actualización"
-      onClose={declineUpdate}
+      onClose={onNo}
       footer={
         <div className="flex w-full flex-wrap items-center gap-2" data-ventana-actualizar="">
           <a className="inline-flex min-h-10 items-center gap-2 px-2 text-sm text-muted hover:text-content" href={releasePage(version)} target="_blank" rel="noreferrer">
@@ -36,10 +49,10 @@ export function UpdateDialog() {
             Ver qué hay de nuevo
           </a>
           <span className="flex-1" />
-          <Button variant="ghost" disabled={applying} onClick={declineUpdate}>
+          <Button variant="ghost" disabled={applying} onClick={onNo}>
             No, ahora no
           </Button>
-          <Button variant="primary" disabled={applying} onClick={() => void acceptUpdate()} data-autofocus>
+          <Button variant="primary" disabled={applying} onClick={onYes} data-autofocus>
             <RefreshCw size={15} aria-hidden className={applying ? 'animate-spin' : undefined} />
             {applying ? 'Actualizando…' : 'Sí, actualizar'}
           </Button>
