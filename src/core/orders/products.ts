@@ -1,6 +1,6 @@
 // Pedidos (versión 1.2.3, para Pin Imperial): los productos que se imprimen en hoja carta.
 // Medidas en mm de la pieza de papel que se recorta (un pin de 44 mm lleva un círculo de 54 mm).
-export type ProductId = 'pin44' | 'pin58' | 'photocard' | 'sobre' | 'sticker5' | 'carta';
+export type ProductId = 'pin44' | 'pin58' | 'photocard' | 'cartita' | 'sobre' | 'sticker5' | 'carta';
 
 export interface Product {
   id: ProductId;
@@ -20,6 +20,7 @@ export const PRODUCTS: readonly Product[] = [
   { id: 'pin44', name: 'Pin de 44 mm', item: { width: 54, height: 54 }, shape: 'circle', gap: 6, extraCost: 3, price: 25 },
   { id: 'pin58', name: 'Pin de 58 mm', item: { width: 70, height: 70 }, shape: 'circle', gap: 6, extraCost: 4, price: 35 },
   { id: 'photocard', name: 'Photocard (55 × 85 mm)', item: { width: 55, height: 85 }, shape: 'rect', gap: 0, extraCost: 0, price: 15 },
+  { id: 'cartita', name: 'Cartita coleccionable (52 × 75 mm)', item: { width: 52, height: 75 }, shape: 'rect', gap: 0, extraCost: 0, price: 10 },
   { id: 'sobre', name: 'Sobrecito (52 × 75 mm)', item: { width: 52, height: 75 }, shape: 'rect', gap: 0, extraCost: 0, price: 10 },
   { id: 'sticker5', name: 'Sticker redondo de 5 cm', item: { width: 50, height: 50 }, shape: 'circle', gap: 2, extraCost: 0, price: 8 },
   { id: 'carta', name: 'Carta coleccionable (63 × 88 mm)', item: { width: 63, height: 88 }, shape: 'rect', gap: 0, extraCost: 0, price: 15 },

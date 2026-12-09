@@ -1,5 +1,6 @@
 // Catálogo de plantillas. Cada una es una función que construye un documento nuevo. Mejora, bloque 5:
 // cada plantilla tiene su categoría de redes (filtro de la pantalla Plantillas).
+import { cartita } from './designs-cartitas';
 import type { DesignKind, NoxaraDocument } from '../../core/document/model';
 import { renderThumbnail } from '../../core/preview/svg';
 import type { TemplateCategory } from '../../i18n/redes.es-MX';
@@ -13,6 +14,7 @@ import {
   priceTag,
   roundSticker,
   sheetCards,
+  sheetCartitas,
   sheetEnvelopes,
   sheetPhotocards,
   sheetPins54,
@@ -113,6 +115,9 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('cotizacion', 'impresos', 'factura presupuesto carta negocio', quoteLetter),
   entry('curriculum', 'impresos', 'cv empleo trabajo hoja de vida a4', simpleResume),
   // Versión 1.2.2: para negocios que imprimen y venden. Primero las hojas carta completas.
+  // Versión 1.2.5: cartitas coleccionables de Pin Imperial (52 × 75 mm).
+  entry('cartita', 'negocio', 'cartita carta coleccionable 52 75 rareza común rara épica legendaria reverso pin imperial colección', cartita),
+  entry('hoja-cartitas', 'negocio', 'hoja carta 9 cartitas coleccionables 52 75 imprimir', sheetCartitas),
   entry('hoja-pines-54', 'negocio', 'hoja carta pines botones chapas 54 mm 12 imprimir', sheetPins54),
   entry('hoja-pines-70', 'negocio', 'hoja carta pines botones chapas 58 mm 70 mm imprimir', sheetPins70),
   entry('hoja-photocards', 'negocio', 'hoja carta photocards fotocartas kpop anime 55 85 imprimir', sheetPhotocards),

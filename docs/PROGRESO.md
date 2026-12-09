@@ -86,6 +86,9 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 - "Juntar piezas": packObjects (align.ts), packInPage, packSelection; botón en Inspector y ContextMenu. Pegado STICK_FACTOR=4.
 - Pines 44 mm: core/print/pin-zones.ts + PinZoneOverlay (zonas 44/40 mm, solo pantalla); regla de 5 cm en hojas carta (rulerPlace); plantilla pin-44.
 
+## Después de 1.2.5 (web)
+- Cartitas coleccionables de Pin Imperial (pedido 9 dic): 52 × 75 mm, `designs-cartitas.ts` (4 frentes por rareza: común, rara, épica, legendaria + reverso azul marino con línea dorada y «PIN IMPERIAL»; sin brillo ni holo; capas {{imagen}}, {{nombre}}, {{numero}}), «Hoja carta · 9 cartitas», producto `cartita` en Pedidos. Ojo: `letterSpacing` va en píxeles del documento (usar mm()).
+
 ## Versión 1.2.5 (9 dic 2026)
 - Código abierto GPL-3.0-or-later (la persona eligió GPL): LICENSE (texto oficial), README con «¿Es seguro?», CONTRIBUTING.md, SECURITY.md; licencia en package.json, desktop y manifiesto del conector.
 - Publicar: SHA256SUMS.txt y constancia de origen (`actions/attest-build-provenance@v2`) en cada versión.

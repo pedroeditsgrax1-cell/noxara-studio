@@ -206,6 +206,7 @@ export const LETTER_SHEETS: Record<string, SheetSpec> = {
   pins54: { name: 'Hoja carta · 12 pines (círculo de 54 mm)', item: { width: 54, height: 54 }, shape: 'circle', cols: 3, rows: 4, gap: 6, cutLine: true },
   pins70: { name: 'Hoja carta · 6 pines de 58 mm (círculo de 70 mm)', item: { width: 70, height: 70 }, shape: 'circle', cols: 2, rows: 3, gap: 6, cutLine: true },
   photocards: { name: 'Hoja carta · 9 photocards (55 × 85 mm)', item: { width: 55, height: 85 }, shape: 'square', cols: 3, rows: 3, gap: 0, cutLine: true },
+  cartitas: { name: 'Hoja carta · 9 cartitas coleccionables (52 × 75 mm)', item: { width: 52, height: 75 }, shape: 'square', cols: 3, rows: 3, gap: 0, cutLine: true },
   envelopes: { name: 'Hoja carta · 9 sobresitos (52 × 75 mm)', item: { width: 52, height: 75 }, shape: 'square', cols: 3, rows: 3, gap: 0, cutLine: true },
   cards: { name: 'Hoja carta · 8 cartas coleccionables (63 × 88 mm)', item: { width: 63, height: 88 }, shape: 'square', cols: 3, rows: 2, gap: 0, cutLine: true },
   stickers: { name: 'Hoja carta · 20 stickers redondos de 5 cm', item: { width: 50, height: 50 }, shape: 'circle', cols: 4, rows: 5, gap: 2, cutLine: true },
@@ -215,5 +216,6 @@ export const sheetPins54 = () => letterSheet(LETTER_SHEETS.pins54!);
 export const sheetPins70 = () => letterSheet(LETTER_SHEETS.pins70!);
 export const sheetPhotocards = () => letterSheet(LETTER_SHEETS.photocards!);
 export const sheetEnvelopes = () => letterSheet(LETTER_SHEETS.envelopes!);
+export const sheetCartitas = () => letterSheet(LETTER_SHEETS.cartitas!);
 export const sheetCards = () => letterSheet(LETTER_SHEETS.cards!);
 export const sheetStickers = () => letterSheet(LETTER_SHEETS.stickers!);
