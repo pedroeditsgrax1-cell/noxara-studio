@@ -49,6 +49,7 @@ export const pedidos = {
     empty: (count: number) => `${plural(count, 'Sobra', 'Sobran')} ${count} ${plural(count, 'lugar', 'lugares')} en la última hoja.`,
     emptyFilled: (count: number) => `Los ${count} ${plural(count, 'lugar que sobra se rellena', 'lugares que sobran se rellenan')} con tu stock.`,
     wholesale: (from: number) => `Precio de mayoreo desde ${from} piezas.`,
+    packs: 'Con paquetes, el precio c/u sale de repartir el precio del paquete.',
     saved: 'Pedido guardado.',
   },
   picker: {
@@ -81,6 +82,21 @@ export const pedidos = {
     stockCount: (count: number) => (count === 0 ? 'Ninguno' : `${count} ${plural(count, 'diseño', 'diseños')}`),
     saved: 'Precios guardados.',
     note: 'Los cálculos son aproximados: ajusta la tinta según lo que te dura el cartucho.',
+    packs: 'Paquetes',
+    packsCount: (count: number) => (count === 0 ? 'Agregar' : `${count} ${plural(count, 'paquete', 'paquetes')}`),
+    packsLead: 'Con paquetes, el producto ya no usa el mayoreo: el pedido se cobra con tus paquetes.',
+  },
+  packs: {
+    title: (product: string) => `Paquetes · ${product}`,
+    lead: (price: string) =>
+      `Pon cuántas piezas lleva cada paquete y cuánto cobras por todo. En un pedido se usan primero los paquetes más grandes que quepan, y lo que sobra va a ${price} c/u.`,
+    pieces: 'Piezas',
+    price: 'Precio del paquete ($)',
+    add: 'Agregar paquete',
+    remove: 'Quitar paquete',
+    clear: 'Quitar todos',
+    save: 'Guardar paquetes',
+    example: (pieces: number, total: string) => `Ejemplo: ${pieces} piezas = ${total}.`,
   },
   catalog: {
     title: 'Catálogo de un clic',
