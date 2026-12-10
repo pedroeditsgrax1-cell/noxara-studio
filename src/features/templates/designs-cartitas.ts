@@ -1,8 +1,8 @@
-// Cartitas coleccionables de Pin Imperial (versión 1.2.5): 52 × 75 mm, más chicas que las
+// Cartitas coleccionables (versión 1.2.5): 52 × 75 mm, más chicas que las
 // photocards. Más diseño que información: casi toda la carta es la imagen, con un marco del color
 // de la rareza, el nombre abajo, el número de colección y una gema chiquitos, y la firma de la
 // marca en la orilla. Sin brillos ni holo (en impresora de casa no salen bien).
-// Reverso sencillo: azul marino, una línea dorada y «PIN IMPERIAL».
+// Reverso sencillo: azul marino, una línea dorada y «TU MARCA» para cambiarlo por el nombre de la persona.
 // El marco de la imagen se llama {{imagen}} y los textos traen {{nombre}} y {{numero}} en su
 // capa para «Crear en lote» (un renglón por carta).
 import { DPI_PRINT, toPixels } from '../../core/document/units';
@@ -61,7 +61,7 @@ function front(rarity: Rarity) {
     text('01/30', [mm(4.2), mm(4.95), mm(11.5), mm(3.2)], { size: mm(2.4), weight: 700, font: 'Poppins', color: CREAM, align: 'center', name: '{{numero}}' }),
     polygon([mm(W - 9.6), mm(3.9), mm(5.4), mm(5.4)], rarity.gem, 4, { name: `Gema · ${rarity.name}`, stroke: '#FFFFFF', strokeWidth: mm(0.45) }),
     // Firma de la marca en la orilla de abajo.
-    text('PIN IMPERIAL', [mm(2), mm(69.6), mm(W - 4), mm(3)], {
+    text('TU MARCA', [mm(2), mm(69.6), mm(W - 4), mm(3)], {
       size: mm(2.1),
       weight: 700,
       font: 'Lora Variable',
@@ -78,8 +78,8 @@ function back() {
   return page('Reverso', solid(NAVY), [
     // Línea dorada sencilla a 3 mm de la orilla.
     rect([mm(3), mm(3), mm(W - 6), mm(H - 6)], NAVY, { name: 'Línea dorada', radius: mm(2.4), stroke: GOLD, strokeWidth: mm(0.5) }),
-    text('PIN', [mm(4), mm(27), mm(W - 8), mm(9)], { size: mm(8.2), weight: 700, font: 'Lora Variable', color: GOLD, align: 'center', spacing: mm(1), name: 'Marca' }),
-    text('IMPERIAL', [mm(4), mm(36.2), mm(W - 8), mm(6)], { size: mm(4.6), weight: 600, font: 'Lora Variable', color: GOLD, align: 'center', spacing: mm(0.9), name: 'Marca' }),
+    text('TU', [mm(4), mm(27), mm(W - 8), mm(9)], { size: mm(8.2), weight: 700, font: 'Lora Variable', color: GOLD, align: 'center', spacing: mm(1), name: 'Marca' }),
+    text('MARCA', [mm(4), mm(36.2), mm(W - 8), mm(6)], { size: mm(4.6), weight: 600, font: 'Lora Variable', color: GOLD, align: 'center', spacing: mm(0.9), name: 'Marca' }),
     rect([mm(W / 2 - 6), mm(44.6), mm(12), mm(0.4)], GOLD, { name: 'Separador' }),
     text('Cartas coleccionables', [mm(4), mm(46.4), mm(W - 8), mm(4)], { size: mm(2.5), weight: 400, font: 'Poppins', color: CREAM, align: 'center', spacing: mm(0.15), name: 'Texto' }),
   ]);

@@ -120,7 +120,6 @@ export interface TallyLink {
 }
 
 const TALLY_KEY = 'tally';
-export const DEFAULT_TALLY_FORM = '1W9evW';
 
 export async function loadTallyLink(): Promise<TallyLink | null> {
   const record = await runTx(['settings'], 'readonly', (tx) => tx.objectStore('settings').get(TALLY_KEY));

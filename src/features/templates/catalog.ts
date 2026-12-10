@@ -115,8 +115,8 @@ export const TEMPLATES: readonly TemplateEntry[] = [
   entry('cotizacion', 'impresos', 'factura presupuesto carta negocio', quoteLetter),
   entry('curriculum', 'impresos', 'cv empleo trabajo hoja de vida a4', simpleResume),
   // Versión 1.2.2: para negocios que imprimen y venden. Primero las hojas carta completas.
-  // Versión 1.2.5: cartitas coleccionables de Pin Imperial (52 × 75 mm).
-  entry('cartita', 'negocio', 'cartita carta coleccionable 52 75 rareza común rara épica legendaria reverso pin imperial colección', cartita),
+  // Versión 1.2.5: cartitas coleccionables (52 × 75 mm).
+  entry('cartita', 'negocio', 'cartita carta coleccionable 52 75 rareza común rara épica legendaria reverso colección', cartita),
   entry('hoja-cartitas', 'negocio', 'hoja carta 9 cartitas coleccionables 52 75 imprimir', sheetCartitas),
   entry('hoja-pines-54', 'negocio', 'hoja carta pines botones chapas 54 mm 12 imprimir', sheetPins54),
   entry('hoja-pines-70', 'negocio', 'hoja carta pines botones chapas 58 mm 70 mm imprimir', sheetPins70),

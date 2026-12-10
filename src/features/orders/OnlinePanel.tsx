@@ -1,11 +1,10 @@
 // Pestaña «En línea»: los pedidos que llegan por la página de Tally de la persona.
 import { ImageDown, Mail, MessageCircle, RefreshCw, Send, Unplug } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import type { OnlineKind, OnlineOrder } from '../../core/orders/tally';
+import { formIdFrom, type OnlineKind, type OnlineOrder } from '../../core/orders/tally';
 import { enLinea as tx } from '../../i18n/pedidos.es-MX';
 import { askConfirm } from '../../state/dialogs';
 import { toastError, toastSuccess } from '../../state/toasts';
-import { DEFAULT_TALLY_FORM } from '../../storage/orders';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { TextField } from '../../ui/Field';
@@ -15,7 +14,7 @@ import { useOrders } from './state';
 
 function Setup() {
   const [key, setKey] = useState('');
-  const [form, setForm] = useState(DEFAULT_TALLY_FORM);
+  const [form, setForm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const connect = async () => {
@@ -48,9 +47,9 @@ function Setup() {
         }}
       >
         <TextField label={tx.key} type="password" autoComplete="off" value={key} onChange={(event) => setKey(event.target.value)} error={error} placeholder="tly-…" />
-        <TextField label={tx.form} hint={tx.formHint} value={form} onChange={(event) => setForm(event.target.value)} />
+        <TextField label={tx.form} hint={tx.formHint} value={form} onChange={(event) => setForm(event.target.value)} placeholder="tally.so/r/…" />
         <div>
-          <Button type="submit" variant="primary" disabled={busy || !key.trim().startsWith('tly-')}>
+          <Button type="submit" variant="primary" disabled={busy || !key.trim().startsWith('tly-') || !formIdFrom(form)}>
             {busy ? tx.connecting : tx.connect}
           </Button>
         </div>

@@ -132,7 +132,7 @@ export const enLinea = {
   ],
   key: 'Llave de Tally',
   form: 'Código de tu página',
-  formHint: 'Lo que va después de tally.so/r/ en tu link.',
+  formHint: 'Pega el link de tu página de Tally o solo lo que va después de tally.so/r/.',
   connect: 'Conectar',
   connecting: 'Conectando…',
   connected: 'Listo: tu página está conectada.',

@@ -1,4 +1,4 @@
-// Pedidos (versión 1.2.3, para Pin Imperial): los productos que se imprimen en hoja carta.
+// Pedidos (versión 1.2.3): los productos que se imprimen en hoja carta.
 // Medidas en mm de la pieza de papel que se recorta (un pin de 44 mm lleva un círculo de 54 mm).
 export type ProductId = 'pin44' | 'pin58' | 'photocard' | 'cartita' | 'sobre' | 'sticker5' | 'carta';
 
