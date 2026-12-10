@@ -36,6 +36,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       # Solo lo que va dentro de la app (no las herramientas de desarrollo). Falla con fallas graves.
       - run: npm audit --omit=dev --audit-level=critical

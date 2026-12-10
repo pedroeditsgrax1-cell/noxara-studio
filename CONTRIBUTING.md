@@ -10,7 +10,7 @@
 
 ## Preparar tu equipo
 
-Necesitas [Node.js 22](https://nodejs.org) o más nuevo.
+Necesitas [Node.js 24](https://nodejs.org) o más nuevo.
 
 ```bash
 git clone https://github.com/pedroeditsgrax1-cell/noxara-studio.git

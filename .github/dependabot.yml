@@ -8,6 +8,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Versión 1.3.0: las piezas de Capacitor solo funcionan si suben juntas (va antes de «menores»).
+      capacitor:
+        patterns: ["@capacitor/*"]
       menores:
         update-types: [minor, patch]
   - package-ecosystem: npm
