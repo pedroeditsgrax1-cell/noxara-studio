@@ -91,6 +91,12 @@ Pruebas puras sin red: `/tmp/.../scratchpad/vt/run.sh src/ruta/archivo.test.ts` 
 - Colección de cartitas en la app de PC de la persona (proyecto «Colección Pin Imperial · 18 cartitas», hecho con el conector): 90 cartitas (18 épicas, 36 raras, 36 comunes), 10 hojas de frentes + 2 de reversos, números «NN/90». Sobres de 5 (1 épica, 2 raras, 2 comunes, animes distintos): 18 sobres por vuelta sin repetir; la lista y el reparto se verificaron con un script.
 - Fotos solo en marcos (pedido 9 dic): `pickPhotoTarget` en `core/document/photo-target.ts`. Si la página tiene marcos, una foto soltada o movida solo entra en un marco (aunque haya textos o figuras encima); sin marcos sigue lo de 1.2.2 (figura → marco).
 
+## Versión 1.3.0 (rama capacitor-9, 10 dic 2026)
+- Capacitor 7.6.11 → 9.1.1 (core, android y cli juntos; Dependabot los agrupa en `capacitor`). Node 24 en `engines`, en los flujos y en CONTRIBUTING (la CLI 9 no arranca con Node 22). Android 8 mínimo (API 26), API 37, Gradle 9.8.2, AGP 9.4.1: todo lo pone `cap add` en `android.sh`. Paso `sdkmanager` para API 37 y build-tools 36. `SystemBars.style = DARK`; los márgenes siguen con `env(safe-area-inset-*)` (modo `native`).
+- Firma fija de la APK: las APK 1.2.3–1.2.5 tenían cada una una llave de pruebas distinta, así que no se instalaban encima. `android.sh` arma «release» y firma con los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; sin ellos arma la de prueba, y en `main` falla para no publicar otra APK sin la firma fija.
+- `ANDROID_SHELL = 2`; `androidUpdateNeeded` no avisa en Android 6 y 7. El aviso pide copia de seguridad y desinstalar por única vez.
+- PC: `desktop/package-lock.json` y `npm ci` en el flujo (antes cada compilación tomaba lo más nuevo de electron-builder/updater).
+
 ## Versión 1.2.5 (9 dic 2026)
 - Código abierto GPL-3.0-or-later (la persona eligió GPL): LICENSE (texto oficial), README con «¿Es seguro?», CONTRIBUTING.md, SECURITY.md; licencia en package.json, desktop y manifiesto del conector.
 - Publicar: SHA256SUMS.txt y constancia de origen (`actions/attest-build-provenance@v2`) en cada versión.

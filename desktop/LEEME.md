@@ -12,7 +12,7 @@ A mano, en Windows:
 ```
 npm ci && npm run build          # en la carpeta principal
 cd desktop
-npm install
+npm ci
 npm run instalador               # deja desktop/salida/NOXARA-STUDIO-Setup.exe
 ```
 Para probarla sin instalar: `npm start` dentro de `desktop/`.

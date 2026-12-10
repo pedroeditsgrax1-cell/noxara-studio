@@ -8,5 +8,10 @@
   },
   "android": {
     "backgroundColor": "#000000"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
   }
 }

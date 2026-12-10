@@ -275,7 +275,7 @@ Los temas solo cambian la app: tus diseños, la página del lienzo, las miniatur
 
 ## Cómo arrancarla
 
-Necesitas Node.js 22.12 o más reciente. Dentro de esta carpeta (`app/`):
+Necesitas Node.js 24 o más reciente. Dentro de esta carpeta (`app/`):
 
 ```powershell
 npm install

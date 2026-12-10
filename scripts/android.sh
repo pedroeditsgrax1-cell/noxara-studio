@@ -47,6 +47,32 @@ sed -i -E "s/versionCode [0-9]+/versionCode $CODE/; s/versionName \"[^\"]+\"/ver
 npx cap sync android
 cd android
 chmod +x gradlew
-./gradlew assembleDebug --no-daemon
-cp app/build/outputs/apk/debug/app-debug.apk ../NOXARA-STUDIO.apk
-echo "APK listo: NOXARA-STUDIO.apk ($VERSION, código $CODE)"
+
+# Versión 1.3.0: firma fija. Antes cada APK salía con una llave de pruebas nueva y Android no dejaba
+# instalarla encima de la anterior. Con los secretos ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD se arma la versión «release» y se firma siempre con la misma llave.
+if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+  : "${ANDROID_KEYSTORE_PASSWORD:?Falta el secreto ANDROID_KEYSTORE_PASSWORD}"
+  : "${ANDROID_KEY_ALIAS:?Falta el secreto ANDROID_KEY_ALIAS}"
+  : "${ANDROID_KEY_PASSWORD:?Falta el secreto ANDROID_KEY_PASSWORD}"
+  BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+  KEYSTORE=$(mktemp)
+  trap 'rm -f "$KEYSTORE"' EXIT
+  echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+  ./gradlew assembleRelease --no-daemon
+  "$BUILD_TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/alineada.apk
+  "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+    --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+    --out ../NOXARA-STUDIO.apk app/build/outputs/apk/release/alineada.apk
+  "$BUILD_TOOLS/apksigner" verify ../NOXARA-STUDIO.apk
+  echo "APK listo y firmado: NOXARA-STUDIO.apk ($VERSION, código $CODE)"
+else
+  # Sin llave no se publica: otra APK con llave de pruebas obligaría a desinstalar otra vez.
+  if [ "${GITHUB_EVENT_NAME:-}" = "push" ] && [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+    echo "Falta la llave de firma (secreto ANDROID_KEYSTORE_BASE64): no se publica una APK sin ella."
+    exit 1
+  fi
+  ./gradlew assembleDebug --no-daemon
+  cp app/build/outputs/apk/debug/app-debug.apk ../NOXARA-STUDIO.apk
+  echo "APK de prueba (llave de pruebas, sin la firma fija): NOXARA-STUDIO.apk ($VERSION, código $CODE)"
+fi
