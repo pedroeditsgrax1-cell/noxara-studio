@@ -1,6 +1,8 @@
 # Revisión de seguridad (versión 1.2.5): CodeQL busca fallas en el código (inyección, XSS, secretos…)
 # en cada cambio y cada semana. Gratis porque el repositorio es público. Los resultados salen en la
 # pestaña Security → Code scanning.
+# En un repositorio privado GitHub no da CodeQL gratis, así que ahí se salta solo
+# (la revisión de piezas con npm audit sigue).
 name: Seguridad
 
 on:
@@ -22,12 +24,20 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - name: ¿Repositorio público?
+        id: visibilidad
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "publico=$(gh api "repos/$GITHUB_REPOSITORY" --jq '(.private | not)')" >> "$GITHUB_OUTPUT"
+      - if: steps.visibilidad.outputs.publico == 'true'
+        uses: actions/checkout@v4
+      - if: steps.visibilidad.outputs.publico == 'true'
+        uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript, actions
           queries: security-extended
-      - uses: github/codeql-action/analyze@v3
+      - if: steps.visibilidad.outputs.publico == 'true'
+        uses: github/codeql-action/analyze@v3
 
   piezas:
     name: Piezas con fallas conocidas (npm audit)

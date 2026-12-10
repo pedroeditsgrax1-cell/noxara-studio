@@ -47,6 +47,9 @@ jobs:
   escritorio:
     name: Instalador de Windows
     needs: revisar
+    # Con el repositorio privado los minutos de GitHub cuentan (Windows, doble), así
+    # que en los PR solo se arma si el repositorio es público. En main se arma siempre.
+    if: github.event_name != 'pull_request' || !github.event.repository.private
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -142,7 +145,8 @@ jobs:
         working-directory: archivos
         run: sha256sum NOXARA-STUDIO-Setup.exe NOXARA-STUDIO.apk noxara.mcpb > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Constancia de origen
-        if: steps.version.outputs.nueva == 'si'
+        # Solo en repositorios públicos (en uno privado GitHub no la da gratis).
+        if: steps.version.outputs.nueva == 'si' && !github.event.repository.private
         # Si GitHub no la pudiera dar, la versión se publica igual (con sus huellas SHA-256).
         continue-on-error: true
         uses: actions/attest-build-provenance@v2

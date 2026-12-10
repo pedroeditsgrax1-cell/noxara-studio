@@ -47,6 +47,8 @@ const CONTENT_FILES = [
   /^\/src\/core\/office\//,
   // Versión 1.2.3: línea de corte gris y colores del catálogo (contenido impreso o compartido).
   /^\/src\/core\/orders\//,
+  // Página de la clave familiar: la manda el servidor de Vercel antes de la app, sin los temas.
+  /^\/src\/familia\/puerta\.ts$/,
 ];
 
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;
