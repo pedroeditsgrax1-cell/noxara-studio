@@ -3,11 +3,11 @@ import { checkLock, createLock, isLock, validLock } from './lock';
 
 describe('clave secreta de Pedidos', () => {
   it('solo la clave correcta abre; la clave no se guarda', async () => {
-    const lock = await createLock('Pines-Imperial-2026', 2000);
+    const lock = await createLock('Pines-Ejemplo-2026', 2000);
     expect(isLock(lock)).toBe(true);
     expect(JSON.stringify(lock)).not.toContain('Pines');
-    expect(await checkLock(lock, 'Pines-Imperial-2026')).toBe(true);
-    expect(await checkLock(lock, 'pines-imperial-2026')).toBe(false);
+    expect(await checkLock(lock, 'Pines-Ejemplo-2026')).toBe(true);
+    expect(await checkLock(lock, 'pines-ejemplo-2026')).toBe(false);
     expect(await checkLock(lock, '')).toBe(false);
   });
 

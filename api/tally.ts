@@ -2,7 +2,7 @@
 // Esta función solo pasa la petición a Tally con la llave que manda la app (la llave vive en la
 // cuenta de Noxara de la persona; aquí no se guarda nada). También baja las imágenes de los
 // pedidos, que Tally no deja leer directo desde el navegador.
-//   GET /api/tally?form=1W9evW&page=1      → respuestas (JSON de Tally)
+//   GET /api/tally?form=<código>&page=1     → respuestas (JSON de Tally)
 //   GET /api/tally?file=<url de storage.tally.so> → la imagen
 // Encabezado obligatorio: x-tally-key: tly-…
 

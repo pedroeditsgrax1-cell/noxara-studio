@@ -66,7 +66,7 @@ describe('precios', () => {
 });
 
 describe('precios por paquete', () => {
-  // Los de la página de Pin Imperial: 1 por $20, 5 por $90, 10 por $160, 20 por $310 y 30 por $460.
+  // De ejemplo: 1 por $20, 5 por $90, 10 por $160, 20 por $310 y 30 por $460.
   const packs: PricePack[] = [
     { pieces: 30, price: 460 },
     { pieces: 5, price: 90 },

@@ -3,10 +3,10 @@
 import { create } from 'zustand';
 import { newId } from '../../core/ids';
 import { emptyOrder } from '../../core/orders/model';
-import { countNew, onlineNotes, parseTally, type OnlineOrder, type TallyPage } from '../../core/orders/tally';
+import { countNew, formIdFrom, onlineNotes, parseTally, type OnlineOrder, type TallyPage } from '../../core/orders/tally';
 import { mutate } from '../../state/data';
 import { addAssets } from '../../storage/assets';
-import { DEFAULT_TALLY_FORM, loadTallyLink, saveTallyLink, type TallyLink } from '../../storage/orders';
+import { loadTallyLink, saveTallyLink, type TallyLink } from '../../storage/orders';
 import { prepareAsset } from '../library/prepare';
 import { gateOpen } from './gate';
 import { storeOrder } from './state';
@@ -77,8 +77,9 @@ export async function refreshOnline(quiet = false): Promise<void> {
 }
 
 /** Prueba la llave y, si sirve, la guarda en la cuenta. Devuelve el error, o null si conectó. */
-export async function connectOnline(apiKey: string, formId = DEFAULT_TALLY_FORM): Promise<OnlineError | null> {
-  const link: TallyLink = { apiKey: apiKey.trim(), formId: formId.trim() || DEFAULT_TALLY_FORM, lastSeenAt: 0 };
+export async function connectOnline(apiKey: string, formId: string): Promise<OnlineError | null> {
+  const link: TallyLink = { apiKey: apiKey.trim(), formId: formIdFrom(formId), lastSeenAt: 0 };
+  if (!link.formId) return 'tally';
   try {
     const orders = await fetchAll(link);
     await saveTallyLink(link);

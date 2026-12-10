@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { countNew, kindOf, onlineNotes, parseTally } from './tally';
+import { countNew, formIdFrom, kindOf, onlineNotes, parseTally } from './tally';
 
-// Forma real de la página de Pin Imperial (datos inventados).
+// Forma de una página de pedidos de ejemplo (datos inventados).
 const PAGE = {
   questions: [
     { id: 'Od4aAY', type: 'MULTIPLE_CHOICE', label: '¿Qué quieres hacer?' },
@@ -81,5 +81,20 @@ describe('pedidos de la página de Tally', () => {
     const orders = parseTally(PAGE);
     expect(countNew(orders, Date.parse('2026-12-03T00:00:00Z'))).toBe(1);
     expect(onlineNotes(orders[1]!)).toBe('Para regalar · Grupo 1-G, Turno matutino · Entrega: 2026-12-03 · Pidió 3');
+  });
+});
+
+describe('código de la página', () => {
+  it('acepta el código solo o el link completo', () => {
+    expect(formIdFrom(' abc123 ')).toBe('abc123');
+    expect(formIdFrom('https://tally.so/r/abc123')).toBe('abc123');
+    expect(formIdFrom('tally.so/forms/abc123/edit')).toBe('abc123');
+    expect(formIdFrom('https://tally.so/embed/abc123?alignLeft=1')).toBe('abc123');
+  });
+
+  it('no inventa uno si no lo reconoce', () => {
+    expect(formIdFrom('')).toBe('');
+    expect(formIdFrom('https://example.com/r/abc123')).toBe('');
+    expect(formIdFrom('no es un código')).toBe('');
   });
 });

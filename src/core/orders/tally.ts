@@ -148,3 +148,14 @@ export function onlineNotes(order: OnlineOrder): string {
   ];
   return parts.filter(Boolean).join(' · ');
 }
+
+/**
+ * El código de la página de Tally: acepta el código solo («abc123») o el link completo
+ * («https://tally.so/r/abc123», «tally.so/forms/abc123/edit»…). Devuelve '' si no se reconoce.
+ */
+export function formIdFrom(input: string): string {
+  const value = input.trim();
+  const fromLink = /tally\.so\/(?:r|forms|embed)\/([A-Za-z0-9]+)/i.exec(value);
+  const id = fromLink ? fromLink[1] ?? '' : value;
+  return /^[A-Za-z0-9]{3,16}$/.test(id) ? id : '';
+}

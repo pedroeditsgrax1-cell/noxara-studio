@@ -27,7 +27,7 @@ const COPY = {
   kind: 'Tipo de gráfica',
   kinds: { columnas: 'Columnas', barras: 'Barras', pastel: 'Pastel', dona: 'Dona', lineas: 'Líneas' } satisfies Record<ChartKind, string>,
   palette: 'Colores',
-  palettes: { vivos: 'Vivos', imperial: 'Pin Imperial (azul y dorado)', pastel: 'Pastel', grises: 'Grises' } satisfies Record<DataPalette, string>,
+  palettes: { vivos: 'Vivos', imperial: 'Imperial (azul y dorado)', pastel: 'Pastel', grises: 'Grises' } satisfies Record<DataPalette, string>,
   ink: 'Fondo del diseño',
   inks: { claro: 'Claro (letras oscuras)', oscuro: 'Oscuro (letras claras)' } satisfies Record<DataInk, string>,
   header: 'La primera fila es el encabezado',
