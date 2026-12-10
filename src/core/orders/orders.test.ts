@@ -90,10 +90,11 @@ describe('precios por paquete', () => {
     expect(packTotal(20, packs, 30)).toBe(460);
   });
 
-  it('usa primero el paquete más grande y lo que sobra a precio de una pieza', () => {
+  it('usa el paquete más grande que quepa una vez y lo que sobra a precio de una pieza', () => {
     expect(packTotal(20, packs, 7)).toBe(130);
-    expect(packTotal(20, packs, 15)).toBe(250);
-    expect(packTotal(20, packs, 60)).toBe(920);
+    expect(packTotal(20, packs, 15)).toBe(260);
+    expect(packTotal(20, packs, 25)).toBe(410);
+    expect(packTotal(20, packs, 60)).toBe(1060);
     expect(packTotal(20, packs, 0)).toBe(0);
   });
 

@@ -61,18 +61,15 @@ export function cleanPacks(packs: readonly PricePack[] | undefined): PricePack[]
 }
 
 /**
- * Total de `quantity` piezas con paquetes: primero los paquetes más grandes que quepan (se pueden
- * repetir) y lo que sobra, a precio de una pieza. Ej.: 5 por $90 y $20 c/u → 7 piezas = $90 + $40.
+ * Total de `quantity` piezas con paquetes: el paquete más grande que quepa, una sola vez, y las
+ * piezas que sobran a precio de una pieza. Ej.: 5 por $90, 10 por $160 y $20 c/u →
+ * 7 piezas = $90 + $40; 15 piezas = $160 + $100.
  */
 export function packTotal(price: number, packs: readonly PricePack[], quantity: number): number {
-  let left = Math.max(0, Math.floor(quantity));
-  let total = 0;
-  for (const pack of [...cleanPacks(packs)].reverse()) {
-    const times = Math.floor(left / pack.pieces);
-    total += times * pack.price;
-    left -= times * pack.pieces;
-  }
-  return Math.round((total + left * price) * 100) / 100;
+  const count = Math.max(0, Math.floor(quantity));
+  const pack = [...cleanPacks(packs)].reverse().find((entry) => entry.pieces <= count);
+  const total = pack ? pack.price + (count - pack.pieces) * price : count * price;
+  return Math.round(total * 100) / 100;
 }
 
 /**

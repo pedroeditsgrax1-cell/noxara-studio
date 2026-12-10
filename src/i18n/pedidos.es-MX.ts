@@ -89,7 +89,7 @@ export const pedidos = {
   packs: {
     title: (product: string) => `Paquetes · ${product}`,
     lead: (price: string) =>
-      `Pon cuántas piezas lleva cada paquete y cuánto cobras por todo. En un pedido se usan primero los paquetes más grandes que quepan, y lo que sobra va a ${price} c/u.`,
+      `Pon cuántas piezas lleva cada paquete y cuánto cobras por todo. En un pedido se usa el paquete más grande que quepa, una sola vez, y las piezas que sobran van a ${price} c/u.`,
     pieces: 'Piezas',
     price: 'Precio del paquete ($)',
     add: 'Agregar paquete',
