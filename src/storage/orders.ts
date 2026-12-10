@@ -1,7 +1,7 @@
 // Pedidos y ajustes del negocio (versión 1.2.3). Los pedidos van en su propio almacén; los
 // precios, costos y diseños de stock, en «settings» con la llave «negocio».
 import type { Order } from '../core/orders/model';
-import { DEFAULT_COSTS, type CostSettings } from '../core/orders/pricing';
+import { cleanPacks, DEFAULT_COSTS, type CostSettings, type PricePack } from '../core/orders/pricing';
 import { PRODUCTS, type ProductId } from '../core/orders/products';
 import type { DesignRef } from '../core/orders/sheets';
 import { isLock, type OrdersLock } from '../core/orders/lock';
@@ -28,6 +28,8 @@ export async function deleteOrder(id: string): Promise<void> {
 export interface ProductPrices {
   price: number;
   extraCost: number;
+  /** Precios por paquete (5 por $90…). Si hay, se usan en vez del mayoreo. */
+  packs?: PricePack[];
 }
 
 export interface BusinessSettings {
@@ -61,7 +63,12 @@ export function parseBusiness(value: unknown): BusinessSettings {
   const products = { ...base.products };
   for (const product of PRODUCTS) {
     const entry = (raw.products as Record<string, Partial<ProductPrices>> | undefined)?.[product.id];
-    if (entry) products[product.id] = { price: num(entry.price, product.price), extraCost: num(entry.extraCost, product.extraCost) };
+    if (entry) {
+      const packs = Array.isArray(entry.packs)
+        ? cleanPacks(entry.packs.filter((pack): pack is PricePack => typeof pack === 'object' && pack !== null && typeof pack.pieces === 'number' && typeof pack.price === 'number'))
+        : [];
+      products[product.id] = { price: num(entry.price, product.price), extraCost: num(entry.extraCost, product.extraCost), ...(packs.length > 0 ? { packs } : {}) };
+    }
   }
   const stock: BusinessSettings['stock'] = {};
   for (const product of PRODUCTS) {

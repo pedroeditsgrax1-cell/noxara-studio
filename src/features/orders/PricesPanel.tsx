@@ -8,6 +8,7 @@ import { toastError } from '../../state/toasts';
 import type { BusinessSettings } from '../../storage/orders';
 import { Button } from '../../ui/Button';
 import { DesignPicker } from './DesignPicker';
+import { PacksDialog } from './PacksDialog';
 import { money, storeBusiness, useOrders } from './state';
 
 const numberOr = (text: string, fallback: number) => {
@@ -37,6 +38,7 @@ function Money({ label, value, onChange, data }: { label: string; value: number;
 export function PricesPanel() {
   const business = useOrders((state) => state.business);
   const [stockFor, setStockFor] = useState<ProductId | null>(null);
+  const [packsFor, setPacksFor] = useState<ProductId | null>(null);
   const per = useMemo(() => new Map(PRODUCTS.map((product) => [product.id, perSheet(product)])), []);
 
   const save = (next: BusinessSettings) => void storeBusiness(next).catch(toastError);
@@ -70,7 +72,7 @@ export function PricesPanel() {
       <section>
         <h2 className="mb-3 text-base font-semibold">{tx.prices.productsTitle}</h2>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[46rem] text-sm">
+          <table className="w-full min-w-[52rem] text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs text-muted">
                 <th className="py-2 pr-3 font-medium">&nbsp;</th>
@@ -81,6 +83,7 @@ export function PricesPanel() {
                 <th className="w-28 py-2 pr-3 font-medium">{tx.prices.price}</th>
                 <th className="py-2 pr-3 font-medium">{tx.prices.profit}</th>
                 <th className="py-2 pr-3 font-medium">{tx.prices.wholesale}</th>
+                <th className="py-2 pr-3 font-medium">{tx.prices.packs}</th>
                 <th className="py-2 font-medium">{tx.prices.stockTitle}</th>
               </tr>
             </thead>
@@ -102,7 +105,12 @@ export function PricesPanel() {
                       <Money key={`p${prices.price}`} label={`${tx.prices.price} · ${product.name}`} value={prices.price} onChange={(price) => setProduct(product.id, { price })} />
                     </td>
                     <td className="py-2 pr-3 font-medium" data-ganancia="">{money(result.profit)}</td>
-                    <td className="py-2 pr-3">{money(result.wholesale)}</td>
+                    <td className="py-2 pr-3 text-muted">{(prices.packs?.length ?? 0) > 0 ? '—' : money(result.wholesale)}</td>
+                    <td className="py-2 pr-3">
+                      <Button className="min-h-9 px-3" onClick={() => setPacksFor(product.id)} data-paquetes-producto="">
+                        {tx.prices.packsCount(prices.packs?.length ?? 0)}
+                      </Button>
+                    </td>
                     <td className="py-2">
                       <Button className="min-h-9 px-3" onClick={() => setStockFor(product.id)}>
                         {tx.prices.stockCount(stock.length)}
@@ -114,8 +122,23 @@ export function PricesPanel() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-muted">{tx.prices.stockLead}</p>
+        <p className="mt-2 text-xs text-muted">{tx.prices.packsLead}</p>
+        <p className="mt-1 text-xs text-muted">{tx.prices.stockLead}</p>
       </section>
+      {packsFor && (
+        <PacksDialog
+          product={PRODUCTS.find((product) => product.id === packsFor)?.name ?? ''}
+          price={business.products[packsFor].price}
+          packs={business.products[packsFor].packs ?? []}
+          onClose={() => setPacksFor(null)}
+          onSave={(packs) => {
+            const current = business.products[packsFor];
+            const next = packs.length > 0 ? { price: current.price, extraCost: current.extraCost, packs } : { price: current.price, extraCost: current.extraCost };
+            save({ ...business, products: { ...business.products, [packsFor]: next } });
+            setPacksFor(null);
+          }}
+        />
+      )}
       {stockFor && (
         <DesignPicker
           initial={(business.stock[stockFor] ?? []).map((design) => design.projectId)}

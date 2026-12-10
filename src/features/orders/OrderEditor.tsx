@@ -57,7 +57,8 @@ export function OrderEditor({ initial, onClose }: { initial: Order; onClose: () 
     items.map((item) => {
       if (!touched.includes(item.product)) return item;
       const quantity = items.filter((entry) => entry.product === item.product).reduce((sum, entry) => sum + entry.copies, 0);
-      return { ...item, unitPrice: unitPriceFor(business.costs, business.products[item.product].price, quantity) };
+      const prices = business.products[item.product];
+      return { ...item, unitPrice: unitPriceFor(business.costs, prices.price, quantity, prices.packs) };
     });
 
   const setItem = (id: string, change: Partial<OrderItem>, reprice: boolean) =>
@@ -265,7 +266,9 @@ export function OrderEditor({ initial, onClose }: { initial: Order; onClose: () 
               <p className="mt-1 flex justify-between font-medium">
                 <span>{orderDue(order) > 0 ? tx.due(money(orderDue(order))) : tx.paidAll}</span>
               </p>
-              <p className="mt-2 text-xs text-muted">{tx.editor.wholesale(business.costs.wholesaleFrom)}</p>
+              <p className="mt-2 text-xs text-muted">
+                {order.items.some((item) => (business.products[item.product].packs?.length ?? 0) > 0) ? tx.editor.packs : tx.editor.wholesale(business.costs.wholesaleFrom)}
+              </p>
             </div>
           )}
         </div>

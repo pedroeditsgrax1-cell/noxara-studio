@@ -43,8 +43,45 @@ export function priceFor(costs: CostSettings, perSheet: number, extraCost: numbe
   return { printCost: money(printCost), unitCost: money(unitCost), suggested, profit: money(price - unitCost), wholesale };
 }
 
-/** Precio por pieza según la cantidad: mayoreo desde `wholesaleFrom`. */
-export function unitPriceFor(costs: CostSettings, price: number, quantity: number): number {
+/** Un paquete: cuántas piezas y cuánto cuestan juntas (por ejemplo, 5 pines por $90). */
+export interface PricePack {
+  pieces: number;
+  price: number;
+}
+
+/** Deja solo paquetes válidos (2 piezas o más, precio mayor que 0), uno por cantidad, de menor a mayor. */
+export function cleanPacks(packs: readonly PricePack[] | undefined): PricePack[] {
+  const byPieces = new Map<number, number>();
+  for (const pack of packs ?? []) {
+    const pieces = Math.floor(pack.pieces);
+    if (!(pieces >= 2) || !(pack.price > 0) || !Number.isFinite(pack.price)) continue;
+    byPieces.set(pieces, Math.round(pack.price * 100) / 100);
+  }
+  return [...byPieces].map(([pieces, price]) => ({ pieces, price })).sort((a, b) => a.pieces - b.pieces);
+}
+
+/**
+ * Total de `quantity` piezas con paquetes: el paquete más grande que quepa, una sola vez, y las
+ * piezas que sobran a precio de una pieza. Ej.: 5 por $90, 10 por $160 y $20 c/u →
+ * 7 piezas = $90 + $40; 15 piezas = $160 + $100.
+ */
+export function packTotal(price: number, packs: readonly PricePack[], quantity: number): number {
+  const count = Math.max(0, Math.floor(quantity));
+  const pack = [...cleanPacks(packs)].reverse().find((entry) => entry.pieces <= count);
+  const total = pack ? pack.price + (count - pack.pieces) * price : count * price;
+  return Math.round(total * 100) / 100;
+}
+
+/**
+ * Precio por pieza según la cantidad. Si el producto tiene paquetes, sale de repartir el total del
+ * paquete (con 4 decimales, para que la suma dé el total exacto); si no, mayoreo desde `wholesaleFrom`.
+ */
+export function unitPriceFor(costs: CostSettings, price: number, quantity: number, packs: readonly PricePack[] = []): number {
+  const count = Math.floor(quantity);
+  if (cleanPacks(packs).length > 0) {
+    if (count <= 0) return price;
+    return Math.round((packTotal(price, packs, count) / count) * 10000) / 10000;
+  }
   if (costs.wholesaleFrom > 0 && quantity >= costs.wholesaleFrom) return roundPrice(price * (1 - costs.wholesaleDiscount / 100), 1);
   return price;
 }

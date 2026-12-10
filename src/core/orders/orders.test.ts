@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyOrder, itemsByProduct, orderDue, orderMessage, orderPieces, orderTotal, type Order } from './model';
-import { DEFAULT_COSTS, priceFor, roundPrice, unitPriceFor } from './pricing';
+import { cleanPacks, DEFAULT_COSTS, packTotal, priceFor, roundPrice, unitPriceFor, type PricePack } from './pricing';
 import { PRODUCTS, productById } from './products';
 import { perSheet, planMixedSheets } from './sheets';
 
@@ -62,6 +62,48 @@ describe('precios', () => {
     expect(roundPrice(25)).toBe(25);
     expect(unitPriceFor(DEFAULT_COSTS, 25, 9)).toBe(25);
     expect(unitPriceFor(DEFAULT_COSTS, 25, 10)).toBe(22);
+  });
+});
+
+describe('precios por paquete', () => {
+  // Los de la página de Pin Imperial: 1 por $20, 5 por $90, 10 por $160, 20 por $310 y 30 por $460.
+  const packs: PricePack[] = [
+    { pieces: 30, price: 460 },
+    { pieces: 5, price: 90 },
+    { pieces: 10, price: 160 },
+    { pieces: 20, price: 310 },
+  ];
+
+  it('limpia, ordena y deja uno por cantidad', () => {
+    expect(cleanPacks([{ pieces: 10, price: 160 }, { pieces: 1, price: 20 }, { pieces: 5, price: 0 }, { pieces: 5, price: 90 }, { pieces: 10, price: 150 }])).toEqual([
+      { pieces: 5, price: 90 },
+      { pieces: 10, price: 150 },
+    ]);
+    expect(cleanPacks(undefined)).toEqual([]);
+  });
+
+  it('cobra el paquete exacto', () => {
+    expect(packTotal(20, packs, 1)).toBe(20);
+    expect(packTotal(20, packs, 5)).toBe(90);
+    expect(packTotal(20, packs, 10)).toBe(160);
+    expect(packTotal(20, packs, 20)).toBe(310);
+    expect(packTotal(20, packs, 30)).toBe(460);
+  });
+
+  it('usa el paquete más grande que quepa una vez y lo que sobra a precio de una pieza', () => {
+    expect(packTotal(20, packs, 7)).toBe(130);
+    expect(packTotal(20, packs, 15)).toBe(260);
+    expect(packTotal(20, packs, 25)).toBe(410);
+    expect(packTotal(20, packs, 60)).toBe(1060);
+    expect(packTotal(20, packs, 0)).toBe(0);
+  });
+
+  it('el precio c/u suma el total exacto y reemplaza al mayoreo', () => {
+    const unit = unitPriceFor(DEFAULT_COSTS, 20, 7, packs);
+    expect(Math.round(unit * 7 * 100) / 100).toBe(130);
+    expect(unitPriceFor(DEFAULT_COSTS, 20, 10, packs)).toBe(16);
+    expect(unitPriceFor(DEFAULT_COSTS, 20, 3, packs)).toBe(20);
+    expect(unitPriceFor(DEFAULT_COSTS, 20, 10)).toBe(17);
   });
 });
 
